@@ -1,6 +1,6 @@
-// @tenvideo/captions: captions as data, as a layer, and from speech.
+// @tensorworks-net/tenvideo-captions: captions as data, as a layer, and from speech.
 //
-//   import { captions, transcription, writeCaptionFiles } from '@tenvideo/captions';
+//   import { captions, transcription, writeCaptionFiles } from '@tensorworks-net/tenvideo-captions';
 //
 //   layer(audio('talk.wav')),
 //   layer(captions(transcription('talk.wav'), { look: 'karaoke' }))

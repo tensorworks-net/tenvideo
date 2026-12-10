@@ -1,4 +1,4 @@
-// @tenvideo/map: maps as Tenvideo layers. See map.ts for the source, items.ts for what is drawn on one,
+// @tensorworks-net/tenvideo-map: maps as Tenvideo layers. See map.ts for the source, items.ts for what is drawn on one,
 // camera.ts for how it moves, style.ts for how it looks.
 export { map, type MapOptions, type MapSource, type ReliefOptions } from './map.ts';
 export { between, flight, isFlight, type FitTarget, type Flight, type FlightOptions, type FlightStop, type ViewLike } from './camera.ts';

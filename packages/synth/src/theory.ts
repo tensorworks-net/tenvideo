@@ -1,5 +1,5 @@
 // Notes, chords and scales by name. Pitches are MIDI numbers: 60 is middle C (C4), 69 is the A above it (A4).
-import { TenvideoError } from 'tenvideo';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
 
 export type NoteLike = number | string;
 

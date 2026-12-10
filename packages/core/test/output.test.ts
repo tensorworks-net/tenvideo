@@ -98,10 +98,16 @@ test('AV1, and mp4 at 4:4:4, at a bitrate, at a preset', { skip: noFfmpeg }, asy
 });
 
 test('hardware encoders are tried, and one that is asked for and missing says so', { skip: noFfmpeg }, async () => {
-  // (the test machine has no GPU: auto falls back to x264, and VAAPI by name is an error that says what to do)
-  const result = await render(moving(), { ...quiet, out: join(dir, 'auto.mp4'), formats: [mp4({ encoder: 'auto' })] });
+  // (auto uses a GPU where one works and x264 where none does; VAAPI by name, where there is none, is an error that
+  // says what to do)
+  const result = await render(moving(1, [256, 256]), { ...quiet, out: join(dir, 'auto.mp4'), formats: [mp4({ encoder: 'auto' })] });
   assert.deepEqual(result.problems, []);
-  if (!existsSync('/dev/dri/renderD128')) await assert.rejects(render(moving(), { ...quiet, out: join(dir, 'vaapi.mp4'), formats: [mp4({ encoder: 'vaapi' })] }), /no working h264_vaapi.*use encoder: 'auto' or 'software'/);
+  if (!existsSync('/dev/dri/renderD128')) await assert.rejects(render(moving(1, [256, 256]), { ...quiet, out: join(dir, 'vaapi.mp4'), formats: [mp4({ encoder: 'vaapi' })] }), /no working h264_vaapi.*use encoder: 'auto' or 'software'/);
+  // a small frame never goes to hardware (a GTX 1060's NVENC refuses 32×32): auto encodes it with x264, and a GPU
+  // insisted on says why it cannot
+  const small = await render(moving(1, [32, 32]), { ...quiet, out: join(dir, 'small.mp4'), formats: [mp4({ encoder: 'auto' })] });
+  assert.deepEqual(small.problems, []);
+  await assert.rejects(render(moving(1, [32, 32]), { ...quiet, out: join(dir, 'small-gpu.mp4'), formats: [mp4({ encoder: 'gpu' })] }), /32×32 is too small for the hardware encoders/);
   assert.throws(() => mp4({ encoder: 'cuda' as never }), /encoder is one of/);
 });
 

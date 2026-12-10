@@ -2,7 +2,7 @@
 // its outlines at a time (those can morph into another picture's) or draws itself with the canvas (those
 // cross-fade).
 //
-//   import { layer, morph, outline, parted, sequence } from 'tenvideo';
+//   import { layer, morph, outline, parted, sequence } from '@tensorworks-net/tenvideo';
 //
 //   const one = parted({ size: [854, 480], background: '#111', parts: [
 //     { name: 'door', outlines: () => [outline.box(100, 100, 200, 300, { fill: '#e11d48' })] }

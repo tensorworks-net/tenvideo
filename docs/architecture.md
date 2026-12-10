@@ -30,9 +30,9 @@ Frame *n* shows the composition at *n / fps* seconds, and drawing it depends on 
 
 This is what makes renders repeatable, lets any frame be drawn alone (`tenvideo still`), lets a stretch be rendered without what precedes it (`--from`), and lets frames be drawn on several threads at once, in any order (`parallel.ts`).
 
-Sources that cannot honour it directly are the interesting case. A web page cannot be asked for its state at 3.2 seconds; it has to be driven there. Such sources **bake**: during `prepare`, before the first frame, they play through once and keep their frames in the cache folder. From then on they are footage and random access is trivial. `FrameStoreWriter` and `frames()` are the shared machinery for this; `@tenvideo/browser` is its main user.
+Sources that cannot honour it directly are the interesting case. A web page cannot be asked for its state at 3.2 seconds; it has to be driven there. Such sources **bake**: during `prepare`, before the first frame, they play through once and keep their frames in the cache folder. From then on they are footage and random access is trivial. `FrameStoreWriter` and `frames()` are the shared machinery for this; `@tensorworks-net/tenvideo-browser` is its main user.
 
-A shader with a buffer that reads itself is the other case: its frame 100 is built on frames 0 to 99. `@tenvideo/shader` draws such a shader in order and, when asked for a frame out of order, replays it from the start of its layer without reading the pictures back. A full render pays nothing for this; a still late in a long layer pays for every frame before it. A source or a transition replays each frame with its own input (a transition redraws its clips at those moments); an effect cannot redraw the layer it is on, so its replay is given the layer's present picture, which is exact only where the layer is still.
+A shader with a buffer that reads itself is the other case: its frame 100 is built on frames 0 to 99. `@tensorworks-net/tenvideo-shader` draws such a shader in order and, when asked for a frame out of order, replays it from the start of its layer without reading the pictures back. A full render pays nothing for this; a still late in a long layer pays for every frame before it. A source or a transition replays each frame with its own input (a transition redraws its clips at those moments); an effect cannot redraw the layer it is on, so its replay is given the layer's present picture, which is exact only where the layer is still.
 
 ## How a frame is drawn
 
@@ -60,9 +60,9 @@ Durations are resolved once, at `prepare`, bottom up: a source learns its length
 
 Sound is not rendered frame by frame. A source reports `AudioClip`s (a file, a place in time, a trim, a speed, a volume, fades); layers and groups map those through their timing on the way up, the same way they map pictures; a sequence adds the crossfades. At the root there is a flat list of clips in output time, which becomes one FFmpeg filter graph, mixed while the video is encoded. Nothing is decoded in Node.
 
-A source that makes sound rather than reading it does so the way a baked picture source does: `@tenvideo/synth` renders its score to a WAV in the cache during `prepare` and reports that file as its clip.
+A source that makes sound rather than reading it does so the way a baked picture source does: `@tensorworks-net/tenvideo-synth` renders its score to a WAV in the cache during `prepare` and reports that file as its clip.
 
-A picture of sound does need the samples. `@tenvideo/visualizer` has FFmpeg decode them to floats, once, into the cache (a source's clips are mixed with the same filter graph the render will use), and works out each frame's spectrum or level from the frame's time alone.
+A picture of sound does need the samples. `@tensorworks-net/tenvideo-visualizer` has FFmpeg decode them to floats, once, into the cache (a source's clips are mixed with the same filter graph the render will use), and works out each frame's spectrum or level from the frame's time alone.
 
 ## Encoding
 
@@ -72,15 +72,15 @@ Frames are piped as raw RGBA to one FFmpeg process per output format, all fed fr
 
 ```
 packages/core       tenvideo            the compositor, the built-in sources/effects/transitions, render(), the CLI
-packages/3d         @tenvideo/3d        3D scenes drawn by three.js in headless Chromium (dependency: three; peer dependencies: tenvideo, playwright)
-packages/browser    @tenvideo/browser   browser recordings (peer dependencies: tenvideo, playwright)
-packages/lottie     @tenvideo/lottie    Lottie animations (peer dependency: tenvideo)
-packages/map        @tenvideo/map       maps, their cameras and what is drawn on them (peer dependency: tenvideo; includes the world's data)
-packages/shader     @tenvideo/shader    GLSL shaders as sources, effects and transitions (peer dependencies: tenvideo, playwright)
-packages/synth      @tenvideo/synth     synthesized music and sound effects (peer dependency: tenvideo)
-packages/midi       @tenvideo/midi      MIDI music played from a SoundFont (peer dependencies: tenvideo, @tenvideo/synth; includes a soundfont)
-packages/captions   @tenvideo/captions  captions as data and as a layer, and transcription with whisper.cpp (peer dependency: tenvideo)
-packages/visualizer @tenvideo/visualizer  spectrums, waveforms, meters; levels, onsets and beats for driving other things (peer dependency: tenvideo)
+packages/3d         @tensorworks-net/tenvideo-3d        3D scenes drawn by three.js in headless Chromium (dependency: three; peer dependencies: tenvideo, playwright)
+packages/browser    @tensorworks-net/tenvideo-browser   browser recordings (peer dependencies: tenvideo, playwright)
+packages/lottie     @tensorworks-net/tenvideo-lottie    Lottie animations (peer dependency: tenvideo)
+packages/map        @tensorworks-net/tenvideo-map       maps, their cameras and what is drawn on them (peer dependency: tenvideo; includes the world's data)
+packages/shader     @tensorworks-net/tenvideo-shader    GLSL shaders as sources, effects and transitions (peer dependencies: tenvideo, playwright)
+packages/synth      @tensorworks-net/tenvideo-synth     synthesized music and sound effects (peer dependency: tenvideo)
+packages/midi       @tensorworks-net/tenvideo-midi      MIDI music played from a SoundFont (peer dependencies: tenvideo, @tensorworks-net/tenvideo-synth; includes a soundfont)
+packages/captions   @tensorworks-net/tenvideo-captions  captions as data and as a layer, and transcription with whisper.cpp (peer dependency: tenvideo)
+packages/visualizer @tensorworks-net/tenvideo-visualizer  spectrums, waveforms, meters; levels, onsets and beats for driving other things (peer dependency: tenvideo)
 examples/                                 compositions that use them
 ```
 
@@ -94,7 +94,7 @@ The packages are TypeScript, run from source during development (Node strips the
 
 **Not a browser.** Rendering every frame in headless Chromium would give CSS and the whole web platform for layout, at the price of a 300 MB runtime, a slow screenshot per frame and a second process to keep in step. Here the browser is one source among others, used when a web page is the subject.
 
-**Shaders run in Chromium's WebGL, not in a GL of Node's own.** The compositor is on the CPU, so a shader needs a GL context from somewhere. A native binding would keep everything in one process, but the one there is offers WebGL 1 only, has no prebuilt binary for current Node, and needs a display server on Linux. Chromium's WebGL 2 is the compiler that Shadertoy, gl-transitions and ISF code is written against, has a software renderer for machines with no GPU, and is a dependency `@tenvideo/browser` already has. The cost is a second process and moving pixels to it and back: through a file both sides have open that is about a millisecond a frame, and a 1080p frame costs 25 ms or so in all before the shader's own work. Only layers that use a shader pay it.
+**Shaders run in Chromium's WebGL, not in a GL of Node's own.** The compositor is on the CPU, so a shader needs a GL context from somewhere. A native binding would keep everything in one process, but the one there is offers WebGL 1 only, has no prebuilt binary for current Node, and needs a display server on Linux. Chromium's WebGL 2 is the compiler that Shadertoy, gl-transitions and ISF code is written against, has a software renderer for machines with no GPU, and is a dependency `@tensorworks-net/tenvideo-browser` already has. The cost is a second process and moving pixels to it and back: through a file both sides have open that is about a millisecond a frame, and a 1080p frame costs 25 ms or so in all before the shader's own work. Only layers that use a shader pay it.
 
 **8-bit sRGB, composited as encoded.** Blending is done on gamma-encoded values, as in CSS and most image editors by default. Linear-light compositing and HDR are not there.
 

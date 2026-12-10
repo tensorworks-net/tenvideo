@@ -8,7 +8,7 @@
 //
 //   import { hello } from './hello.ts';
 //   sequence([layer(hello({ title: 'Part one' })), crossfade(), layer(hello({ title: 'Part two', colors: ['#022c22', '#065f46'] }))])
-import { composition, fade, layer, linearGradient, slide, solid, text, type Composition } from 'tenvideo';
+import { composition, fade, layer, linearGradient, slide, solid, text, type Composition } from '@tensorworks-net/tenvideo';
 
 export interface HelloOptions {
   title?: string;

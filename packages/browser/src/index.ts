@@ -1,6 +1,6 @@
-// @tenvideo/browser: frame-exact recordings of real web pages, as Tenvideo sources.
+// @tensorworks-net/tenvideo-browser: frame-exact recordings of real web pages, as Tenvideo sources.
 //
-//   import { browser } from '@tenvideo/browser';
+//   import { browser } from '@tensorworks-net/tenvideo-browser';
 //
 //   export default browser({
 //     name: 'sign-up',

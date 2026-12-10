@@ -11,7 +11,7 @@
 // nothing more is needed. When they do not, say how far into the sound this layer's start is, with `offset`: a
 // layer starting at 4 s, over music starting at 0, has `offset: 4`. syncOffset(musicLayer, thisLayer) works it out
 // from the two layers (in the same group), whatever their starts, trims and speeds.
-import { read, resolve, type Animatable, type Animation, type Layer, type Lazy } from 'tenvideo';
+import { read, resolve, type Animatable, type Animation, type Layer, type Lazy } from '@tensorworks-net/tenvideo';
 import { levelAt, levelTrack, type LevelTrackOptions } from './analysis.ts';
 import { loadAudioNow, type AudioData, type AudioInput, type DecodeOptions } from './audio.ts';
 

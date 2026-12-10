@@ -1,4 +1,4 @@
-// A custom object for @tenvideo/3d (see custom() there): a cloud of small lights drifting round the middle of
+// A custom object for @tensorworks-net/tenvideo-3d (see custom() there): a cloud of small lights drifting round the middle of
 // a scene. It runs in the engine's page, with the engine's three.js; update() sets it from its values and the
 // time alone, so a frame is the same whenever it is drawn.
 //

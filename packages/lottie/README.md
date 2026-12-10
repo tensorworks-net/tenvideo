@@ -1,14 +1,14 @@
-# @tenvideo/lottie
+# @tensorworks-net/tenvideo-lottie
 
 Lottie animations as [Tenvideo](https://www.npmjs.com/package/tenvideo) layers.
 
 ```sh
-npm install tenvideo @tenvideo/lottie
+npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-lottie
 ```
 
 ```ts
-import { composition, layer, solid } from 'tenvideo';
-import { lottie } from '@tenvideo/lottie';
+import { composition, layer, solid } from '@tensorworks-net/tenvideo';
+import { lottie } from '@tensorworks-net/tenvideo-lottie';
 
 export default composition({
   size: [1920, 1080],
@@ -50,7 +50,7 @@ Text layers are drawn with the fonts installed on the machine, by the family the
 `animatedEmoji(emoji, options)` plays one of [Google's Noto animated emoji](https://googlefonts.github.io/noto-emoji-animation/), by its character or a name:
 
 ```ts
-import { animatedEmoji } from '@tenvideo/lottie';
+import { animatedEmoji } from '@tensorworks-net/tenvideo-lottie';
 
 layer(animatedEmoji('🎉', { size: 200 }), { position: [960, 540] })
 animatedEmoji('thumbs-up', { size: 200, loop: false })

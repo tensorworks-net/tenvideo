@@ -1,7 +1,7 @@
 // Outlines: shapes as data. An outline is a list of corners with a fill, a stroke or both, and because it is
 // only numbers, one can be mixed with another: that is what a morph is made of (transitions/morph.ts).
 //
-//   import { drawOutline, mixOutline, outline } from 'tenvideo';
+//   import { drawOutline, mixOutline, outline } from '@tensorworks-net/tenvideo';
 //
 //   const door = outline.box(100, 100, 200, 300, { fill: '#e11d48' });
 //   const moon = outline.circle(600, 200, 90, { fill: '#1d4ed8' });

@@ -1,14 +1,14 @@
-# @tenvideo/synth
+# @tensorworks-net/tenvideo-synth
 
 Music and sound effects for [Tenvideo](https://www.npmjs.com/package/tenvideo) videos, synthesized from code. There are no samples and no audio files: a polyphonic synthesizer plays what you write, and the sound is rendered along with the picture.
 
 ```sh
-npm install tenvideo @tenvideo/synth
+npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-synth
 ```
 
 ```ts
-import { composition, layer, solid } from 'tenvideo';
-import { chords, drums, melody, sfx, song } from '@tenvideo/synth';
+import { composition, layer, solid } from '@tensorworks-net/tenvideo';
+import { chords, drums, melody, sfx, song } from '@tensorworks-net/tenvideo-synth';
 
 const music = song({
   bpm: 96,
@@ -38,7 +38,7 @@ Sounds are layers. They take `start`, `duration`, `trim` and `volume` like any o
 **Ask for it.** `generate` writes a piece in a style from a seed: chords, a bass line, a melody built from a repeated motif, drums. The same seed is always the same piece.
 
 ```ts
-import { generate, song } from '@tenvideo/synth';
+import { generate, song } from '@tensorworks-net/tenvideo-synth';
 
 layer(song(generate({ style: 'lofi', seed: 7 }), { loop: true, fadeOut: 2 }), { volume: 0.5 })
 ```
@@ -73,7 +73,7 @@ sound('pad', 'Dm9', { duration: 4 })         // a chord, held four seconds
 sound('marimba', 'C5', { velocity: 0.4 })    // played softly: quieter
 ```
 
-`cues` puts many sounds on one layer, each at its time. The list can be a function, read when the render starts, so it can follow something only known then, such as the clicks and keystrokes of a [browser recording](https://www.npmjs.com/package/@tenvideo/browser):
+`cues` puts many sounds on one layer, each at its time. The list can be a function, read when the render starts, so it can follow something only known then, such as the clicks and keystrokes of a [browser recording](https://www.npmjs.com/package/@tensorworks-net/tenvideo-browser):
 
 ```ts
 layers: [
@@ -105,7 +105,7 @@ Drums: `kick`, `snare`, `hat`, `openHat`, `clap`, `rim`, `tomLow`, `tomMid`, `to
 An instrument is a plain object, a `Patch`, so you can change one or write your own:
 
 ```ts
-import { instruments, type Patch } from '@tenvideo/synth';
+import { instruments, type Patch } from '@tensorworks-net/tenvideo-synth';
 
 const darkPad: Patch = { ...instruments.pad, filter: { ...instruments.pad.filter!, cutoff: 500 } };
 

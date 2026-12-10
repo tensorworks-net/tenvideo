@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { composition, createCanvas, createRenderer, hasFont, layer, silentLogger, type Source } from 'tenvideo';
+import { composition, createCanvas, createRenderer, hasFont, layer, silentLogger, type Source } from '@tensorworks-net/tenvideo';
 import { animatedEmoji, emojiCodepoints, emojiNames, lottie, lottieMarkers } from '../src/index.ts';
 
 // a 100×100, one-second animation: a 20×20 red square crossing from x = 20 to x = 80 at a steady pace

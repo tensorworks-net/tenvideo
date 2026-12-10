@@ -1,6 +1,6 @@
-// @tenvideo/shader: GLSL shaders as layers, effects and transitions.
+// @tensorworks-net/tenvideo-shader: GLSL shaders as layers, effects and transitions.
 //
-//   import { shader, shaderEffect, shaderTransition } from '@tenvideo/shader';
+//   import { shader, shaderEffect, shaderTransition } from '@tensorworks-net/tenvideo-shader';
 //
 //   layer(shader(code, { uniforms: { speed: 0.4, tint: '#8cb0ff' } }))                 a shader draws the layer
 //   layer(photo, { effects: [shaderEffect(code)] })                                   a shader changes a layer

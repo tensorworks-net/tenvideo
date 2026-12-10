@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { composition, createCanvas, createRenderer, TenvideoError, layer, paint, silentLogger, solid, type Source } from 'tenvideo';
+import { composition, createCanvas, createRenderer, TenvideoError, layer, paint, silentLogger, solid, type Source } from '@tensorworks-net/tenvideo';
 import { near, pixel, pixels } from '../../core/test/helpers.ts';
 import {
   ambient, boundsOf, box, chrome, closeScenes, configureScenes, custom, extrude, floor, group3d, matte, model, modelInfo, orbit, pathShapes, plane, point, projectPoint, scene, sceneInfo,

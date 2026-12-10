@@ -5,7 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readSync, rmSync, statfsSync, statSync, writeSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { TenvideoError, type Logger, type PrepareContext, type Source } from 'tenvideo';
+import { TenvideoError, type Logger, type PrepareContext, type Source } from '@tensorworks-net/tenvideo';
 import { engine, type EngineConfig, type Filter, type PassRequest, type UniformInfo, type Wrap } from './engine.ts';
 import { openLink, type Link } from './socket.ts';
 
@@ -71,7 +71,7 @@ export class Runner {
   private async open(log?: Logger): Promise<void> {
     let playwright: typeof import('playwright');
     try { playwright = await import('playwright'); }
-    catch { throw new TenvideoError('@tenvideo/shader runs shaders in Chromium, through Playwright, which is not installed. Run: npm install playwright && npx playwright install chromium'); }
+    catch { throw new TenvideoError('@tensorworks-net/tenvideo-shader runs shaders in Chromium, through Playwright, which is not installed. Run: npm install playwright && npx playwright install chromium'); }
 
     const config: EngineConfig = { socket: '', marker: `tenvideo-shader-${randomBytes(16).toString('hex')}` };
     const pages = {
@@ -108,7 +108,7 @@ export class Runner {
     });
     let context: Awaited<ReturnType<typeof launch>>;
     try {
-      // (the full build first: it is the one @tenvideo/browser uses. Then Playwright's headless shell)
+      // (the full build first: it is the one @tensorworks-net/tenvideo-browser uses. Then Playwright's headless shell)
       context = settings.channel || settings.executablePath ? await launch(settings.channel) : await launch('chromium').catch(() => launch(undefined));
     } catch (error) {
       if (/Executable doesn't exist|install/.test((error as Error).message)) throw new TenvideoError('Chromium is not installed for this version of Playwright. Run: npx playwright install chromium');

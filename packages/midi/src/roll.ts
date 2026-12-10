@@ -1,6 +1,6 @@
 // The music, drawn: a piano roll that scrolls past a line marking now. Each note is a bar, as long as it is held
 // and as high as it is pitched, coloured by its track; the ones sounding light up.
-import { toSize, type SizeLike, type Source } from 'tenvideo';
+import { toSize, type SizeLike, type Source } from '@tensorworks-net/tenvideo';
 import type { MidiSource, PlayedNote } from './source.ts';
 
 export interface PianoRollOptions {

@@ -10,7 +10,7 @@
 import {
   composition, defineEffect, defineSource, defineTransition, easeInOutCubic, layer, param, pixelEffect, sequence, solid, text,
   type Animatable, type Composition, type Effect, type Source, type Transition, type TransitionOptions
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 
 // ---- a source: a ring that fills as its layer's time passes ------------------------------------------------------
 export function countdown({ size = 300, color = '#38bdf8', seconds = 3 }: { size?: number; color?: string; seconds?: number } = {}): Source {

@@ -1,6 +1,6 @@
-// @tenvideo/sketch: drawings that look drawn by hand, and draw themselves on.
+// @tensorworks-net/tenvideo-sketch: drawings that look drawn by hand, and draw themselves on.
 //
-//   import { annotate, roughArrow, roughRect, sketch } from '@tenvideo/sketch';
+//   import { annotate, roughArrow, roughRect, sketch } from '@tensorworks-net/tenvideo-sketch';
 //
 //   layer(sketch([roughRect({ x: 40, y: 40, width: 300, height: 160, fill: '#fde68a' }), roughArrow([340, 120], [600, 120])], { duration: 2 }))
 //   annotate(titleLayer, { type: 'underline', start: 1 })

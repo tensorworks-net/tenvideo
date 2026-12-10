@@ -9,7 +9,7 @@
 // To burn captions into the picture, there is nothing to write: they are a layer (captions(), source.ts).
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, basename } from 'node:path';
-import { TenvideoError, runFfmpeg } from 'tenvideo';
+import { TenvideoError, runFfmpeg } from '@tensorworks-net/tenvideo';
 import type { Caption } from './caption.ts';
 import { paginate, pagesToCaptions, type PageOptions } from './pages.ts';
 import { parseSubtitles, toSrt, toVtt, type VttOptions } from './subtitles.ts';

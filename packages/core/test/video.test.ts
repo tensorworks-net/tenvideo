@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { composition, createRenderer, hasEncoder, layer, silentLogger, video, type VideoOptions } from '../src/index.ts';
+import { decodesAnimatedWebp } from '../src/sources/video.ts';
 import { noFfmpeg, pixel } from './helpers.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'tenvideo-video-'));
@@ -77,11 +78,9 @@ test('an APNG has a length though its file does not say one; loop goes round', {
   assert.equal((await at('numbered.png', 2.1, 16, 16, {}, { loop: true }))[0], 40, 'the layer\'s own loop does the same');
 });
 
-test('an animated WebP needs a newer FFmpeg, and says so', { skip: noFfmpeg }, async () => {
-  const version = execFileSync('ffmpeg', ['-version'], { encoding: 'utf8' }).split(' ')[2];
-  const [major, minor] = version.split(/[.-]/).map(Number);
-  if (major > 7 || (major === 7 && minor >= 1)) assert.ok((await at('animated.webp', 0.1))[0] > 240);
-  else await assert.rejects(at('animated.webp', 0.1), /animated WebP, which FFmpeg decodes from version 7\.1/);
+test('an animated WebP plays where FFmpeg decodes it, and says so where it does not', { skip: noFfmpeg }, async () => {
+  if (decodesAnimatedWebp()) assert.ok((await at('animated.webp', 0.1))[0] > 240);
+  else await assert.rejects(at('animated.webp', 0.1), /animated WebP, which this FFmpeg \(.+\) cannot decode/);
 });
 
 test('a variable frame rate: each frame when the file says', { skip: noFfmpeg }, async () => {

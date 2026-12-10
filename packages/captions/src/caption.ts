@@ -5,7 +5,7 @@
 //   const lines: Caption[] = [{ text: 'Hello there.', start: 0.4, end: 1.6 }];
 //   shiftCaptions(lines, 2.5)                      the same, two and a half seconds later
 //   wordsOf(lines[0])                              its words, timed by estimate when the caption has none
-import { TenvideoError } from 'tenvideo';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
 
 export interface Word {
   text: string;            // the word as written, with its punctuation, without spaces around it

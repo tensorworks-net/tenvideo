@@ -5,7 +5,7 @@
 //
 // It is made of parts (the core's `parted`): 'shell', 'label' (an outline: the white strip its name is written on) and
 // 'type'. In a sequence with morph() after it, the label turns into the next clip's first hero.
-import { easeInOutCubic, easeOutBack, outline, parted } from 'tenvideo';
+import { easeInOutCubic, easeOutBack, outline, parted } from '@tensorworks-net/tenvideo';
 import { print, TAU } from './draw.ts';
 import { SLEEVE, type Sleeve } from './sleeves.ts';
 

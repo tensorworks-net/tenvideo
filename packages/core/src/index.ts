@@ -1,6 +1,6 @@
 // Tenvideo: video from code.
 //
-//   import { composition, layer, solid, text, fade, render } from 'tenvideo';
+//   import { composition, layer, solid, text, fade, render } from '@tensorworks-net/tenvideo';
 //
 //   const hello = composition({
 //     size: [1920, 1080], duration: 3,

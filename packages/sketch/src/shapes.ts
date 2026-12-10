@@ -3,7 +3,7 @@
 // shape is a source, and drawn on over time it is drawn the way a person would: the outline first, edge by edge
 // or round in one go, then the fill.
 //
-//   import { roughArrow, roughCircle, roughRect, sketch } from '@tenvideo/sketch';
+//   import { roughArrow, roughCircle, roughRect, sketch } from '@tensorworks-net/tenvideo-sketch';
 //
 //   layer(roughCircle({ center: [120, 120], radius: 100, fill: '#f43f5e', duration: 1.5 }))     // one shape, drawn on in 1.5 s
 //   layer(sketch([                                                                              // a diagram, drawn in order
@@ -19,7 +19,7 @@
 import {
   clamp, TenvideoError, flattenPath, resolve, toEase, toSize, easeInOutSine,
   type Animatable, type DrawContext, type EaseLike, type Rect, type SizeLike, type Source, type Vec2
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import { fillMarks, type FillStyle } from './fill.ts';
 import { drawMarks, lineMark, pace, type Mark, type PaceOptions, areaMark } from './marks.ts';
 import { distance, hashSeed, lengthsOf, quadratic, random, roughen, roughOval, trimLine, type HandOptions, type OvalOptions } from './rough.ts';

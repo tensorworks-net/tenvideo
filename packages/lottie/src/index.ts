@@ -1,6 +1,6 @@
-// @tenvideo/lottie: Lottie animations as Tenvideo sources.
+// @tensorworks-net/tenvideo-lottie: Lottie animations as Tenvideo sources.
 //
-//   import { lottie } from '@tenvideo/lottie';
+//   import { lottie } from '@tensorworks-net/tenvideo-lottie';
 //   layer(lottie('confetti.json'), { start: 2, scale: 2 })
 //   lottie('intro.json', { segment: 'logo', speed: 1.5, text: { Title: 'Hello' } })
 //   animatedEmoji('🎉')
@@ -11,7 +11,7 @@
 // stretch of it that `segment` names, at the speed asked for).
 import { readFileSync } from 'node:fs';
 import { basename, dirname, extname, resolve as resolvePath } from 'node:path';
-import { clamp, TenvideoError, native, toSize, type Fit, type SizeLike, type Source } from 'tenvideo';
+import { clamp, TenvideoError, native, toSize, type Fit, type SizeLike, type Source } from '@tensorworks-net/tenvideo';
 
 export interface LottieOptions {
   name?: string;

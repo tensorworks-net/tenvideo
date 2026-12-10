@@ -1,9 +1,10 @@
 {
-  "name": "@tenvideo/browser",
+  "name": "@tensorworks-net/tenvideo-browser",
   "version": "0.1.0",
   "description": "Tenvideo module: frame-exact recordings of real web pages, driven with Playwright on a virtual clock",
   "keywords": ["tenvideo", "video", "playwright", "screen-recording", "demo-video", "chromium"],
   "license": "MIT",
+  "publishConfig": { "access": "public" },
   "type": "module",
   "engines": { "node": ">=22.18" },
   "exports": {
@@ -16,7 +17,7 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "tenvideo": "^0.1.0",
+    "@tensorworks-net/tenvideo": "^0.1.0",
     "playwright": ">=1.49"
   }
 }

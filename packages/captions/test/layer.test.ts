@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { composition, createRenderer, layer, silentLogger, solid, type Source } from 'tenvideo';
+import { composition, createRenderer, layer, silentLogger, solid, type Source } from '@tensorworks-net/tenvideo';
 import { captions, type Caption, type CaptionsOptions } from '../src/index.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'tenvideo-captions-'));

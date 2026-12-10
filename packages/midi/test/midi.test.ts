@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { composition, createRenderer, layer, probe, render, silentLogger, solid, TenvideoError } from 'tenvideo';
+import { composition, createRenderer, layer, probe, render, silentLogger, solid, TenvideoError } from '@tensorworks-net/tenvideo';
 import { near, noFfmpeg, pixel } from '../../core/test/helpers.ts';
 import {
   bundledSoundfont, chords, compile, configureMidi, drums, generalMidi, instruments, kits, melody, midiFile, midiSong, noteNumber, notesOf, percussion, percussionHits, pianoRoll,
@@ -240,7 +240,7 @@ test('a render is normalized, repeatable, rings on, and loops without a seam', a
   const short = await play(score, { tail: 0.5 });
   assert.ok(short.duration <= 4.51);
   // an effect from the synth on the whole mix
-  const { highCut } = await import('@tenvideo/synth');
+  const { highCut } = await import('@tensorworks-net/tenvideo-synth');
   const dull = await play({ bpm: 120, bars: 1, tracks: [{ percussion: true, play: percussionHits({ 'closed hi-hat': 'xxxx' }), reverb: 0 }] }, { effects: [highCut(400)], normalize: false });
   const bright = await play({ bpm: 120, bars: 1, tracks: [{ percussion: true, play: percussionHits({ 'closed hi-hat': 'xxxx' }), reverb: 0 }] }, { normalize: false });
   assert.ok(level(dull, 0, 1) < level(bright, 0, 1) * 0.3);

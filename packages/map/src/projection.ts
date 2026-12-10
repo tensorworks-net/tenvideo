@@ -5,7 +5,7 @@ import {
   geoGnomonic, geoMercator, geoNaturalEarth1, geoOrthographic, geoPath, geoStereographic, geoTransverseMercator, type GeoPermissibleObjects, type GeoProjection
 } from 'd3-geo';
 import { geoAitoff, geoEckert4, geoHammer, geoKavrayskiy7, geoMiller, geoMollweide, geoPatterson, geoRobinson, geoSatellite, geoSinusoidal, geoWinkel3 } from 'd3-geo-projection';
-import { TenvideoError, type Size } from 'tenvideo';
+import { TenvideoError, type Size } from '@tensorworks-net/tenvideo';
 import type { LonLat } from './data.ts';
 
 // How each is centred on a place: by turning the globe under it (the place becomes the middle of the projection,

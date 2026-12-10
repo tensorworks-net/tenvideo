@@ -3,7 +3,7 @@
 //
 // Use these actions rather than Playwright's own click/fill/type: Playwright's wait in real time and send input
 // without timestamps on the page's virtual clock. Locators are Playwright's.
-import { easeInOutCubic, reach, seeded, type Ease, type Logger, type Rect } from 'tenvideo';
+import { easeInOutCubic, reach, seeded, type Ease, type Logger, type Rect } from '@tensorworks-net/tenvideo';
 import type { Locator, Page } from 'playwright';
 import { contains, type Camera } from './camera.ts';
 import type { Input, Point } from './input.ts';

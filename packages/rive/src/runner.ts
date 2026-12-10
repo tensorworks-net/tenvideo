@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TenvideoError, type Logger, type PrepareContext } from 'tenvideo';
+import { TenvideoError, type Logger, type PrepareContext } from '@tensorworks-net/tenvideo';
 import { engine, type EngineConfig } from './engine.ts';
 import { openLink, type Link, type Served } from './socket.ts';
 
@@ -35,7 +35,7 @@ const TYPES: Record<string, string> = { '.mjs': 'text/javascript', '.js': 'text/
 function runtimeFolder(): string {
   let main: string;
   try { main = fileURLToPath(import.meta.resolve('@rive-app/canvas-advanced')); }
-  catch { throw new TenvideoError('@tenvideo/rive draws with Rive\'s runtime, @rive-app/canvas-advanced, which is not installed. Run: npm install @rive-app/canvas-advanced'); }
+  catch { throw new TenvideoError('@tensorworks-net/tenvideo-rive draws with Rive\'s runtime, @rive-app/canvas-advanced, which is not installed. Run: npm install @rive-app/canvas-advanced'); }
   return dirname(main);
 }
 const inside = (folder: string, path: string): string | undefined => { const full = normalize(join(folder, path)); return full.startsWith(folder + sep) ? full : undefined; };
@@ -64,7 +64,7 @@ export class Runner {
     const folder = runtimeFolder();
     let playwright: typeof import('playwright');
     try { playwright = await import('playwright'); }
-    catch { throw new TenvideoError('@tenvideo/rive draws in Chromium, through Playwright, which is not installed. Run: npm install playwright && npx playwright install chromium'); }
+    catch { throw new TenvideoError('@tensorworks-net/tenvideo-rive draws in Chromium, through Playwright, which is not installed. Run: npm install playwright && npx playwright install chromium'); }
 
     const config: EngineConfig = { socket: '', wasm: '' };
     const page = () => `<!doctype html><meta charset="utf-8"><title>Tenvideo Rive</title>

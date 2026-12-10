@@ -1,16 +1,16 @@
-# @tenvideo/browser
+# @tensorworks-net/tenvideo-browser
 
 Frame-exact recordings of real web pages, as [Tenvideo](https://www.npmjs.com/package/tenvideo) layers.
 
 A screen recorder samples a page in real time, so a slow frame is a dropped frame. This module stops the page's clock instead and moves it one frame at a time: timers, `requestAnimationFrame`, CSS animations and transitions, Web Animations, `Date` and `performance.now()` all advance by exactly 1/fps between captures. Frame *n* is the page at *n*/fps seconds however long Chromium took to draw it. A 60 fps 4K recording comes out smooth on a slow machine; it only takes longer.
 
 ```sh
-npm install tenvideo @tenvideo/browser playwright
+npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-browser playwright
 npx playwright install chromium
 ```
 
 ```ts
-import { browser } from '@tenvideo/browser';
+import { browser } from '@tensorworks-net/tenvideo-browser';
 
 export default browser({
   name: 'sign up',
@@ -81,7 +81,7 @@ layer(text('Sent'), { start: timeOf(screen, recording.marker('sent')) })
 
 - `recording.marker(name)` is the time of a `demo.mark(name)`, usable as a layer's timing before the recording exists.
 - `recording.pointerAt(time)` is where the pointer is in the picture, for placing other layers at it.
-- `recording.moments` lists every click and keystroke with its time, once the recording has been made. With [`@tenvideo/synth`](https://www.npmjs.com/package/@tenvideo/synth), `cues(() => recording.moments.map(...))` gives each one a sound.
+- `recording.moments` lists every click and keystroke with its time, once the recording has been made. With [`@tensorworks-net/tenvideo-synth`](https://www.npmjs.com/package/@tensorworks-net/tenvideo-synth), `cues(() => recording.moments.map(...))` gives each one a sound.
 - `recording.store` is the folder of frames and their metadata.
 
 ## Caching

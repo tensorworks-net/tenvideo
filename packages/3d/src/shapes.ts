@@ -1,6 +1,6 @@
 // Flat shapes to give depth to: from an SVG path, from points, from text. A shape is an outline and the holes in
 // it, in the scene's units with y up, which is what extrude() (scene.ts) takes.
-import { TenvideoError, flattenPath, native, type Path, type Vec2 } from 'tenvideo';
+import { TenvideoError, flattenPath, native, type Path, type Vec2 } from '@tensorworks-net/tenvideo';
 
 export interface Shape { outer: Vec2[]; holes: Vec2[][] }
 

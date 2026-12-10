@@ -1,4 +1,4 @@
-// Epic: a minute of orchestral music composed in code, played by @tenvideo/midi from the soundfont that comes
+// Epic: a minute of orchestral music composed in code, played by @tensorworks-net/tenvideo-midi from the soundfont that comes
 // with it, and drawn as it plays.
 //
 //   npx tenvideo render examples/epic.ts
@@ -17,11 +17,11 @@
 //   { instrument: 'oboe', play: theme() }                                     the tune, for a score of your own
 //   { instrument: 'strings', play: drive('Am F C G', { octave: 2 }) }         the driving figure under other chords
 //   epicMusic().save('epic.mid')                                              the whole thing as a MIDI file
-import { composition, fade, keyframes, layer, linearGradient, radialGradient, solid, text, type Composition, type Layer } from 'tenvideo';
+import { composition, fade, keyframes, layer, linearGradient, radialGradient, solid, text, type Composition, type Layer } from '@tensorworks-net/tenvideo';
 import {
   arpeggio, bass, chords, join, melody, midiSong, percussionHits, pianoRoll, rest, roll, stack,
   type MidiScore, type MidiSoundOptions, type MidiSource, type MidiTrack, type Pattern
-} from '@tenvideo/midi';
+} from '@tensorworks-net/tenvideo-midi';
 
 const BAR = 4;
 // the theme's harmony, a bar each: i VI III VII, then i VI V i

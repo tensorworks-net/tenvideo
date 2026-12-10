@@ -3,7 +3,7 @@
 // from the line, bends long lines, starts and stops a little off the mark and runs past the ends; a closed
 // curve goes on past where it began and does not quite meet itself.
 //
-//   import { hashSeed, random, roughen, roughOval } from '@tenvideo/sketch';
+//   import { hashSeed, random, roughen, roughOval } from '@tensorworks-net/tenvideo-sketch';
 //
 //   const next = random(hashSeed(1, 'my line', 0, 0, 400, 0));
 //   const once = roughen([[0, 0], [400, 0]], { roughness: 1 }, next);       // a line, as a person draws it
@@ -12,7 +12,7 @@
 // Everything is in units and the random sequence is seeded from the shape's own numbers, so the same shape has
 // the same strokes at any render scale, in a still and in a render. Each call takes the same number of values
 // from the sequence whatever the roughness, so animating the roughness changes the strokes smoothly.
-import { seeded, type Vec2 } from 'tenvideo';
+import { seeded, type Vec2 } from '@tensorworks-net/tenvideo';
 
 const TAU = Math.PI * 2;
 

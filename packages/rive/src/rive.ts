@@ -17,7 +17,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { basename, resolve as resolvePath } from 'node:path';
-import { TenvideoError, ImageData, resolve, toSize, type Animatable, type AnimationInfo, type SizeLike, type Size, type Source } from 'tenvideo';
+import { TenvideoError, ImageData, resolve, toSize, type Animatable, type AnimationInfo, type SizeLike, type Size, type Source } from '@tensorworks-net/tenvideo';
 import type { InputKind, RiveAnimationInfo, RiveArtboardInfo, RiveFileInfo, WireFire, WireSet, WireStep, WireText } from './engine.ts';
 import { keeper, useRunner, type Runner } from './runner.ts';
 

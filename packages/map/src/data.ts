@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { geoArea, geoCentroid, geoDistance } from 'd3-geo';
-import { TenvideoError } from 'tenvideo';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
 import type { Feature, FeatureCollection, LineString, MultiLineString, MultiPolygon, Polygon } from 'geojson';
 import { feature, merge, mesh } from 'topojson-client';
 import type { GeometryCollection, Topology } from 'topojson-specification';

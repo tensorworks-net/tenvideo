@@ -8,8 +8,8 @@
 //
 // Threads, not processes: a frame goes from a worker to the main thread by moving its memory (an ArrayBuffer is
 // transferred, not copied), and the threads share one Node and one copy of Skia's fonts. A worker still has its
-// own module instances, so anything a module starts for itself (the Chromium that @tenvideo/shader and
-// @tenvideo/3d draw with) is started once per worker.
+// own module instances, so anything a module starts for itself (the Chromium that @tensorworks-net/tenvideo-shader and
+// @tensorworks-net/tenvideo-3d draw with) is started once per worker.
 //
 //   for await (const frame of parallelFrames({ ref, workers: 4, first: 0, last: 300, ... })) sink.write(frame.opaque!)
 import { availableParallelism, freemem } from 'node:os';

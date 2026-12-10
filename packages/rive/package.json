@@ -1,9 +1,10 @@
 {
-  "name": "@tenvideo/rive",
+  "name": "@tensorworks-net/tenvideo-rive",
   "version": "0.1.0",
   "description": "Tenvideo module: Rive animations (.riv) as layers, with state machines driven by inputs over time",
   "keywords": ["tenvideo", "video", "rive", "riv", "animation", "state-machine"],
   "license": "MIT",
+  "publishConfig": { "access": "public" },
   "type": "module",
   "engines": { "node": ">=22.18" },
   "exports": {
@@ -19,7 +20,7 @@
     "@rive-app/canvas-advanced": "2.59.0"
   },
   "peerDependencies": {
-    "tenvideo": "^0.1.0",
+    "@tensorworks-net/tenvideo": "^0.1.0",
     "playwright": ">=1.49"
   }
 }

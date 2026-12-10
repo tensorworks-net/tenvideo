@@ -1,7 +1,7 @@
 // The shaders that come with the module: each compiles, draws something, and leaves a picture alone when told to do nothing.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { composition, createRenderer, layer, paint, sequence, silentLogger, type Effect, type LayerLike, type Transition } from 'tenvideo';
+import { composition, createRenderer, layer, paint, sequence, silentLogger, type Effect, type LayerLike, type Transition } from '@tensorworks-net/tenvideo';
 import { near, pixel } from '../../core/test/helpers.ts';
 import {
   bulge, chromaticAberration, closeShaders, configureShaders, crt, displace, flowGradient, glitch, glitchCut, glsl, halftone, kaleidoscope, lightRays, liquid, mosaic,

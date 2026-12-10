@@ -1,15 +1,15 @@
-# @tenvideo/3d
+# @tensorworks-net/tenvideo-3d
 
 3D scenes in [Tenvideo](https://www.npmjs.com/package/tenvideo): models, shapes, words with depth, materials, lights, shadows and cameras, as a layer like any other. Drawn by [three.js](https://threejs.org).
 
 ```sh
-npm install tenvideo @tenvideo/3d playwright
+npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-3d playwright
 npx playwright install chromium
 ```
 
 ```ts
-import { composition, layer, text } from 'tenvideo';
-import { box, floor, gold, model, orbit, scene, sun, text3d } from '@tenvideo/3d';
+import { composition, layer, text } from '@tensorworks-net/tenvideo';
+import { box, floor, gold, model, orbit, scene, sun, text3d } from '@tensorworks-net/tenvideo-3d';
 
 export default composition({
   size: [1920, 1080],
@@ -78,7 +78,7 @@ animation: [{ clip: 'Walk', weight: t => 1 - fade(t) }, { clip: 'Run', weight: f
 `materials` replaces its materials by name (the material's, or the mesh's): `materials: { Body: chrome() }`. To see what a model has:
 
 ```ts
-import { closeScenes, modelInfo } from '@tenvideo/3d';
+import { closeScenes, modelInfo } from '@tensorworks-net/tenvideo-3d';
 console.log(await modelInfo('fox.glb'));     // { clips: [{ name, duration }], materials: […], meshes: […], size, center }
 await closeScenes();
 ```
@@ -166,12 +166,12 @@ custom(new URL('./sparks.js', import.meta.url).pathname, { props: { size: 0.05, 
 
 ## How it is drawn
 
-three.js needs WebGL 2, which Node has not got, so the scene is drawn in a headless Chromium: the one Playwright installs, which `@tenvideo/browser` and `@tenvideo/shader` use too. The module starts it when the first scene is prepared, serves it three.js from `node_modules` (as it is: nothing is bundled) and the files a scene names (with the folders they are in, for what a model names beside itself), sends each frame's values over a socket on this machine, and gets the pixels back the same way. The server listens on this machine only, at an address with a random secret in it, and is gone when the render ends. It closes when the render ends.
+three.js needs WebGL 2, which Node has not got, so the scene is drawn in a headless Chromium: the one Playwright installs, which `@tensorworks-net/tenvideo-browser` and `@tensorworks-net/tenvideo-shader` use too. The module starts it when the first scene is prepared, serves it three.js from `node_modules` (as it is: nothing is bundled) and the files a scene names (with the folders they are in, for what a model names beside itself), sends each frame's values over a socket on this machine, and gets the pixels back the same way. The server listens on this machine only, at an address with a random secret in it, and is gone when the render ends. It closes when the render ends.
 
 Without a GPU, Chromium draws in software (SwiftShader). That is what the tests and the example film use; it is exact and repeatable, and slow for heavy scenes. To try a real GPU:
 
 ```ts
-import { configureScenes, sceneInfo } from '@tenvideo/3d';
+import { configureScenes, sceneInfo } from '@tensorworks-net/tenvideo-3d';
 configureScenes({ args: ['--use-angle=vulkan'] });     // or '--use-angle=gl'
 console.log(await sceneInfo());                        // { renderer, browser, three, maxTexture }
 ```

@@ -1,7 +1,7 @@
 // Patterns: notes laid out in beats. Everything that makes music here returns a Pattern (its events and its
 // length), and patterns combine: one after another (join), on top of each other (stack), again and again (repeat).
 // A track plays one pattern, repeated for as long as the song lasts.
-import { TenvideoError } from 'tenvideo';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
 import type { DrumName } from './drums.ts';
 import { rng } from './dsp.ts';
 import { chord, chordRoot, midi } from './theory.ts';

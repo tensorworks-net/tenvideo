@@ -9,7 +9,7 @@
 import { mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { TenvideoError, runFfmpeg } from 'tenvideo';
+import { TenvideoError, runFfmpeg } from '@tensorworks-net/tenvideo';
 import type { Caption } from './caption.ts';
 import { fromOpenAI, type OpenAITranscription } from './transcripts.ts';
 

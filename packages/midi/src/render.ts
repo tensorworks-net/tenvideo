@@ -1,5 +1,5 @@
 // MIDI into sound: a soundfont's instruments play it, as fast as the machine can go.
-import { applyEffect, effectTail, limit, type Fx } from '@tenvideo/synth';
+import { applyEffect, effectTail, limit, type Fx } from '@tensorworks-net/tenvideo-synth';
 import { SpessaSynthProcessor, SpessaSynthSequencer, type BasicMIDI } from 'spessasynth_core';
 import { loadSoundfont } from './soundfont.ts';
 
@@ -8,7 +8,7 @@ export interface MidiRenderOptions {
   soundfont?: string;        // a .sf2 or .sf3 file. Default: the one that comes with the module (or configureMidi's)
   reverb?: number;           // how loud the reverb is: 1 as the soundfont player has it, 0 none, 2 twice. Default 1
   chorus?: number;           // …and the chorus. Default 1
-  effects?: Fx[];            // on the whole mix, from @tenvideo/synth: reverb({ size: 0.9 }), compressor()…
+  effects?: Fx[];            // on the whole mix, from @tensorworks-net/tenvideo-synth: reverb({ size: 0.9 }), compressor()…
   // The loudest moment is brought to this level (0 to 1): a soundfont player's output is quiet, and how quiet
   // depends on how much is playing. false leaves it as it comes out. Default 0.89 (-1 dB)
   normalize?: number | false;

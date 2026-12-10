@@ -1,7 +1,7 @@
-// Patterns that percussion and an orchestra want and @tenvideo/synth's notation does not have: hits by a
+// Patterns that percussion and an orchestra want and @tensorworks-net/tenvideo-synth's notation does not have: hits by a
 // drum's General MIDI name, and rolls.
-import { TenvideoError } from 'tenvideo';
-import { midi, type NoteEvent, type NoteLike, type Pattern } from '@tenvideo/synth';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
+import { midi, type NoteEvent, type NoteLike, type Pattern } from '@tensorworks-net/tenvideo-synth';
 import { percussionKey, percussionNames, type PercussionName } from './instruments.ts';
 
 export interface HitOptions {

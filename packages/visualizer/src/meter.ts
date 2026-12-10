@@ -3,7 +3,7 @@
 //
 //   layer(meter(music, { size: [60, 400] }), { position: [1800, 540] })
 //   layer(pulse(music, { band: 'kick', size: [400, 400], color: '#f472b6' }))
-import { fillStyle, linearGradient, resolve, toSize, type Animatable, type Fill, type SizeLike, type Source } from 'tenvideo';
+import { fillStyle, linearGradient, resolve, toSize, type Animatable, type Fill, type SizeLike, type Source } from '@tensorworks-net/tenvideo';
 import { levelAt, levelTrack, levelValue, peakAt, type Band, type LevelTrack } from './analysis.ts';
 import type { AudioData, AudioInput, DecodeOptions } from './audio.ts';
 import { describeSound, prepareSound, soundTime } from './common.ts';

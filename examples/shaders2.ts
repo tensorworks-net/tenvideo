@@ -1,4 +1,4 @@
-// More ready-made shaders from @tenvideo/shader: light, weather, noise and patterns; effects that need a GPU
+// More ready-made shaders from @tensorworks-net/tenvideo-shader: light, weather, noise and patterns; effects that need a GPU
 // to be practical; and the newer transitions.
 //
 //   npx tenvideo render examples/shaders2.ts
@@ -15,11 +15,11 @@
 //
 //   import { landscape, weather } from './shaders2.ts';
 //   layer(landscape({ sky: ['#111', '#335'] }))
-import { composition, fade, group, layer, paint, sequence, solid, text, type Composition, type Effect, type Group, type Source } from 'tenvideo';
+import { composition, fade, group, layer, paint, sequence, solid, text, type Composition, type Effect, type Group, type Source } from '@tensorworks-net/tenvideo';
 import {
   checkerboard, crossZoom, cylinder, dotGrid, doorway, filmBurn, filmBurnCut, fractalNoise, lensBlur, lightLeak, lightning, pageCurl, rain, rings, roughenEdges,
   shine, snow, sphere, starburst, tiltShift, tvSwitchOff, zigzag
-} from '@tenvideo/shader';
+} from '@tensorworks-net/tenvideo-shader';
 import { FRAME, heading, score, swatch, type Look, type MusicOptions } from './shaders.ts';
 
 const INK = '#f8fafc', DIM = '#a8b3c7', FONT = 'Inter, sans-serif';
@@ -135,7 +135,7 @@ export function effectsScene({ shown = effects, background = '#0b1020', ...look 
 }
 
 // ---- 5. the end card ----
-export function endCard({ title = '@tenvideo/shader', line = 'more shaders, ready-made', ink = INK, dim = DIM, font = FONT, off = 0.7 }: Look & { title?: string; line?: string; off?: number } = {}): Group {
+export function endCard({ title = '@tensorworks-net/tenvideo-shader', line = 'more shaders, ready-made', ink = INK, dim = DIM, font = FONT, off = 0.7 }: Look & { title?: string; line?: string; off?: number } = {}): Group {
   return group({
     name: 'end card', size: FRAME, background: '#000',
     layers: [

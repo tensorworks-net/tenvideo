@@ -1,7 +1,7 @@
 // Names for what MIDI knows by number: the 128 General MIDI instruments, the percussion sounds of a drum channel
 // and the drum kits. A soundfont's own names work too (see soundfont.ts): these are the ones every General MIDI
 // soundfont has.
-import type { DrumName } from '@tenvideo/synth';
+import type { DrumName } from '@tensorworks-net/tenvideo-synth';
 
 // An instrument in a soundfont: its program (0 to 127) and, for the variations a font has beyond General MIDI, a bank
 export interface Patch { program: number; bank?: number }
@@ -73,7 +73,7 @@ export const percussion: Readonly<Record<string, number>> = Object.freeze({ ...P
 const PERCUSSION_BY = new Map(Object.entries(PERCUSSION).map(([name, key]) => [plain(name), key]));
 export const percussionKey = (name: string): number | undefined => PERCUSSION_BY.get(plain(name));
 
-// the drums of @tenvideo/synth's drums() patterns, as General MIDI keys: the same pattern plays on either
+// the drums of @tensorworks-net/tenvideo-synth's drums() patterns, as General MIDI keys: the same pattern plays on either
 export const SYNTH_DRUMS: Record<DrumName, number> = {
   kick: 36, snare: 38, hat: 42, openHat: 46, clap: 39, rim: 37, tomLow: 45, tomMid: 47, tomHigh: 50, crash: 49, ride: 51, shaker: 82, cowbell: 56, clave: 75
 };

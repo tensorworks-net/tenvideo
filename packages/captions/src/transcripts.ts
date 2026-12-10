@@ -7,7 +7,7 @@
 //   fromTranscript(json)        any of these, told apart by their shape
 //
 // Each takes the parsed JSON. `readCaptions(file)` (files.ts) reads a file of any kind, subtitles included.
-import { TenvideoError } from 'tenvideo';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
 import { sentences, type Caption, type Word } from './caption.ts';
 
 const mean = (values: readonly number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : undefined);

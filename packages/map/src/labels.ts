@@ -1,6 +1,6 @@
 // Writing on a map: one label, and the names of countries and cities, chosen so that the important ones come
 // first and none lies over another.
-import { clamp, type Context2D } from 'tenvideo';
+import { clamp, type Context2D } from '@tensorworks-net/tenvideo';
 import { cities } from './data.ts';
 import type { MapFrame } from './frame.ts';
 import type { LabelStyle } from './style.ts';

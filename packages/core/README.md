@@ -3,12 +3,12 @@
 Video from code: a layer compositor with animation, effects, masks, transitions and audio, rendered frame by frame to MP4, ProRes, WebM, GIF or PNG.
 
 ```sh
-npm install tenvideo        # needs Node 22.18+ and FFmpeg on the PATH
+npm install @tensorworks-net/tenvideo        # needs Node 22.18+ and FFmpeg on the PATH
 ```
 
 ```ts
 // hello.ts
-import { composition, fade, layer, linearGradient, slide, solid, text } from 'tenvideo';
+import { composition, fade, layer, linearGradient, slide, solid, text } from '@tensorworks-net/tenvideo';
 
 export default composition({
   size: [1920, 1080],
@@ -31,8 +31,8 @@ npx tenvideo render hello.ts
 
 This package is the core: layers, timing, animation, the built-in sources (fills, shapes, text, images, video, audio), effects, masks, sequences with transitions, the renderer and the `tenvideo` command. Other kinds of source are separate packages:
 
-- [`@tenvideo/browser`](https://www.npmjs.com/package/@tenvideo/browser): frame-exact recordings of web pages
-- [`@tenvideo/lottie`](https://www.npmjs.com/package/@tenvideo/lottie): Lottie animations
+- [`@tensorworks-net/tenvideo-browser`](https://www.npmjs.com/package/@tensorworks-net/tenvideo-browser): frame-exact recordings of web pages
+- [`@tensorworks-net/tenvideo-lottie`](https://www.npmjs.com/package/@tensorworks-net/tenvideo-lottie): Lottie animations
 
 The guide, the architecture notes and how to write a module are in the repository's `docs/` folder.
 

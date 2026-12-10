@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { Worker } from 'node:worker_threads';
-import { composition, createRenderer, layer, probe, render, silentLogger, solid } from 'tenvideo';
+import { composition, createRenderer, layer, probe, render, silentLogger, solid } from '@tensorworks-net/tenvideo';
 import {
   arpeggio, bass, beatTime, chord, chords, cues, delay, drumNames, drums, encodeWav, frequency, generate, highCut, instrumentNames, join as joinPatterns, melody, midi,
   noteName, instruments, parseKey, renderScore, repeat, rest, reverb, scale, scoreBeats, scoreKey, sfx, song, sound, stack, styles, transpose, writeWav, type Patch, type Pattern, type Rendered, type Score

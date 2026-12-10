@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { ffmpegVersion } from 'tenvideo';
+import { ffmpegVersion } from '@tensorworks-net/tenvideo';
 import { embedCaptions, formatCaptions, parseSrt, readCaptions, writeCaptionFiles, writeCaptions, type Caption } from '../src/index.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'tenvideo-caption-files-'));

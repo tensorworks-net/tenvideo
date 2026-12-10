@@ -2,7 +2,7 @@
 //
 //   ctx.beginPath(); traceSmooth(ctx, points); ctx.stroke();
 //   path(smoothPath(points), { stroke: '#fff' })             // as SVG path data, for the core's path() or a Path2D
-import type { Vec2 } from 'tenvideo';
+import type { Vec2 } from '@tensorworks-net/tenvideo';
 
 // What a curve can be drawn into: a canvas context, a Path2D, or the string builder smoothPath uses
 export interface PathSink {

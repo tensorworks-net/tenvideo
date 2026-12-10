@@ -1,5 +1,5 @@
 // What the visualizer sources share: getting their sound ready when the render prepares, and the sound's clock.
-import { isSource, read, type DrawContext, type Lazy, type PrepareContext } from 'tenvideo';
+import { isSource, read, type DrawContext, type Lazy, type PrepareContext } from '@tensorworks-net/tenvideo';
 import { loadAudioNow, type AudioData, type AudioInput, type DecodeOptions } from './audio.ts';
 
 // Prepares a source with sound first (once, however many layers use it), then decodes its sound into the render's

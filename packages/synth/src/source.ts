@@ -3,7 +3,7 @@
 // is never synthesized twice.
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { audioClip, TenvideoError, type AudioClip, type PrepareContext, type Source } from 'tenvideo';
+import { audioClip, TenvideoError, type AudioClip, type PrepareContext, type Source } from '@tensorworks-net/tenvideo';
 import type { Fx } from './effects.ts';
 import type { InstrumentName } from './instruments.ts';
 import type { Patch } from './patch.ts';

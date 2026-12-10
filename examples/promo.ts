@@ -13,9 +13,9 @@
 import {
   clipRect, composition, crossfade, dropShadow, fade, group, grow, layer, linearGradient, radialGradient, rect, sequence, slide,
   solid, text, timeOf, zoom, type Composition, type Fill, type Layer, type Source, type Vec2
-} from 'tenvideo';
-import type { BrowserSource } from '@tenvideo/browser';
-import { cues, generate, sfx, song, type GenerateOptions } from '@tenvideo/synth';
+} from '@tensorworks-net/tenvideo';
+import type { BrowserSource } from '@tensorworks-net/tenvideo-browser';
+import { cues, generate, sfx, song, type GenerateOptions } from '@tensorworks-net/tenvideo-synth';
 import { launchList } from './browser.ts';
 import { burst } from './lottie.ts';
 

@@ -6,7 +6,7 @@
 //   map({ style: mapStyle('atlas', { ripples: false, countryLabel: { size: 18 } }) })
 //
 // Widths and sizes are in units of the picture, whatever the zoom: a border is as thick far out as close in.
-import { TenvideoError } from 'tenvideo';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
 import type { Imagery } from './imagery.ts';
 
 export interface LabelStyle {

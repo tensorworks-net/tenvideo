@@ -1,14 +1,14 @@
-# @tenvideo/map
+# @tensorworks-net/tenvideo-map
 
 Maps in [Tenvideo](https://www.npmjs.com/package/tenvideo): the world in any projection and any style, a camera that flies, routes that draw themselves, markers, countries picked out or coloured by numbers, and street-level detail when the camera comes close.
 
 ```sh
-npm install tenvideo @tenvideo/map
+npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-map
 ```
 
 ```ts
-import { composition, tween } from 'tenvideo';
-import { flight, highlight, map, marker, route } from '@tenvideo/map';
+import { composition, tween } from '@tensorworks-net/tenvideo';
+import { flight, highlight, map, marker, route } from '@tensorworks-net/tenvideo-map';
 
 export default composition({
   size: [1920, 1080],
@@ -125,7 +125,7 @@ All take the same camera. On a globe and the "from a point" ones, `center` is th
 A style is a plain object of colours, widths and a few switches. Start from one and change what you like:
 
 ```ts
-import { mapStyle, styles } from '@tenvideo/map';
+import { mapStyle, styles } from '@tensorworks-net/tenvideo-map';
 
 map({ style: mapStyle('dark', { land: '#1f2937', accent: '#f59e0b', countryLabel: { size: 18 } }) })
 map({ style: { ...styles.atlas, ripples: false } })
@@ -157,7 +157,7 @@ Widths and sizes are in the picture's units whatever the zoom.
 Everything in `show` is an item: a function with options, each of which takes a value or a function of time where it could move.
 
 ```ts
-import { bubbles, caption, choropleth, geo, highlight, marker, night, route, timed } from '@tenvideo/map';
+import { bubbles, caption, choropleth, geo, highlight, marker, night, route, timed } from '@tensorworks-net/tenvideo-map';
 ```
 
 | | |
@@ -181,7 +181,7 @@ Areas of colour (`highlight`, `choropleth`, `night`) lie under the borders and n
 An item is anything with a `draw` that takes the map's frame:
 
 ```ts
-import type { MapItem } from '@tenvideo/map';
+import type { MapItem } from '@tensorworks-net/tenvideo-map';
 
 const quake = (at: [number, number], size: number): MapItem => ({
   kind: 'quake',
@@ -203,8 +203,8 @@ const quake = (at: [number, number], size: number): MapItem => ({
 `mapPath(what, { size })` is the outline of a country, several, a continent or any GeoJSON, as SVG path data fitted in a box. The core's shapes and masks take that:
 
 ```ts
-import { clipPath, layer, morph, path, sequence, video } from 'tenvideo';
-import { mapPath } from '@tenvideo/map';
+import { clipPath, layer, morph, path, sequence, video } from '@tensorworks-net/tenvideo';
+import { mapPath } from '@tensorworks-net/tenvideo-map';
 
 const italy = path(mapPath('Italy', { size: [600, 600] }), { size: [600, 600], fill: '#16a34a' });
 const japan = path(mapPath('Japan', { size: [600, 600] }), { size: [600, 600], fill: '#dc2626' });
@@ -244,7 +244,7 @@ They come from [OpenFreeMap](https://openfreemap.org), which is free to use with
 **Pictures.** `rasterTiles(url)` uses any service that cuts pictures the usual way, as the style's imagery:
 
 ```ts
-import { blueMarbleTiles, mapStyle, rasterTiles } from '@tenvideo/map';
+import { blueMarbleTiles, mapStyle, rasterTiles } from '@tensorworks-net/tenvideo-map';
 
 map({ style: mapStyle('satellite', { imagery: blueMarbleTiles() }), center: [10, 46.5], zoom: 7 })      // NASA, good to about zoom 9
 map({ style: mapStyle('satellite', { imagery: rasterTiles('https://example.com/{z}/{x}/{y}.jpg', { maxZoom: 18, attribution: '© Example' }) }) })
@@ -253,7 +253,7 @@ map({ style: mapStyle('satellite', { imagery: rasterTiles('https://example.com/{
 Several sets lie one over another, and NASA serves two that bring the camera close:
 
 ```ts
-import { blueMarbleTiles, landsatTiles, mapStyle } from '@tenvideo/map';
+import { blueMarbleTiles, landsatTiles, mapStyle } from '@tensorworks-net/tenvideo-map';
 
 map({ style: mapStyle('satellite', { imagery: [blueMarbleTiles(), landsatTiles()] }), center: [7.66, 45.98], zoom: 11 })
 ```
@@ -290,6 +290,6 @@ Imagery is drawn by asking, for each pixel, which place on Earth is there. The p
 
 ## Data and licences
 
-MIT for the module. What comes with it: Natural Earth (public domain) and NASA's Blue Marble (public domain); see [`data/SOURCE.md`](data/SOURCE.md). `npm run data -w @tenvideo/map` builds both again from their sources. d3-geo, d3-geo-projection and topojson-client are ISC; @mapbox/vector-tile and pbf are BSD-3-Clause.
+MIT for the module. What comes with it: Natural Earth (public domain) and NASA's Blue Marble (public domain); see [`data/SOURCE.md`](data/SOURCE.md). `npm run data -w @tensorworks-net/tenvideo-map` builds both again from their sources. d3-geo, d3-geo-projection and topojson-client are ISC; @mapbox/vector-tile and pbf are BSD-3-Clause.
 
 What is fetched, and only when asked for: streets from OpenFreeMap (© OpenStreetMap contributors, ODbL, credit required), and Blue Marble tiles, Landsat and relief from NASA's GIBS (acknowledgement asked for). None of it is kept in the module.

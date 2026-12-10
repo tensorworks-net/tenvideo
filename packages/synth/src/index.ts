@@ -1,6 +1,6 @@
-// @tenvideo/synth: music and sound effects, synthesized, as Tenvideo layers.
+// @tensorworks-net/tenvideo-synth: music and sound effects, synthesized, as Tenvideo layers.
 //
-//   import { chords, drums, melody, sfx, song } from '@tenvideo/synth';
+//   import { chords, drums, melody, sfx, song } from '@tensorworks-net/tenvideo-synth';
 //
 //   const music = song({
 //     bpm: 96,

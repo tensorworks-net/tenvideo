@@ -1,6 +1,6 @@
-// @tenvideo/midi: music composed as MIDI and played by a soundfont's recorded instruments, as Tenvideo layers.
+// @tensorworks-net/tenvideo-midi: music composed as MIDI and played by a soundfont's recorded instruments, as Tenvideo layers.
 //
-//   import { chords, melody, midiSong, percussionHits } from '@tenvideo/midi';
+//   import { chords, melody, midiSong, percussionHits } from '@tensorworks-net/tenvideo-midi';
 //
 //   const music = midiSong({
 //     bpm: 96,
@@ -24,8 +24,8 @@ export {
 export { percussionHits, roll, type HitOptions, type RollOptions } from './patterns.ts';
 export { pianoRoll, type PianoRollOptions } from './roll.ts';
 export { trackLevels, type TrackLevel } from './mix.ts';
-// The notation is @tenvideo/synth's: a pattern written for one plays on the other.
+// The notation is @tensorworks-net/tenvideo-synth's: a pattern written for one plays on the other.
 export {
   arpeggio, bass, chord, chords, drums, join, melody, midi as noteNumber, noteName, repeat, rest, scale, stack, transpose,
   type ArpeggioOptions, type BassOptions, type ChordOptions, type NoteEvent, type NoteLike, type Pattern, type PlayOptions
-} from '@tenvideo/synth';
+} from '@tensorworks-net/tenvideo-synth';

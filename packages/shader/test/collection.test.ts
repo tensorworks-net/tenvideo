@@ -2,7 +2,7 @@
 // used, draws what it should, follows its options, and leaves a picture alone when told to do nothing.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { composition, createRenderer, layer, paint, sequence, silentLogger, solid, type Effect, type LayerLike, type Transition } from 'tenvideo';
+import { composition, createRenderer, layer, paint, sequence, silentLogger, solid, type Effect, type LayerLike, type Transition } from '@tensorworks-net/tenvideo';
 import {
   burlap, checkerboard, closeShaders, configureShaders, contourLines, crossZoom, cylinder, doorway, dotGrid, dreamyZoom, edgeDetect, emboss, filmBurn, filmBurnCut, fisheye,
   fractalNoise, gridlines, halftone, lensBlur, lightLeak, lightning, magnify, nightVision, pageCurl, paper, pixelDissolve, progressiveBlur, rain, rings, rippleWipe, roughenEdges,

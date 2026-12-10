@@ -139,16 +139,16 @@ test('renderStill gives one frame as a PNG, and motions show in it', async () =>
 
 test('the command line: info, still, render', { skip: noFfmpeg }, () => {
   const file = join(dir, 'comp.ts');
-  writeFileSync(file, `import { composition, layer, solid, text, fade } from 'tenvideo';
+  writeFileSync(file, `import { composition, layer, solid, text, fade } from '@tensorworks-net/tenvideo';
 export default composition({ size: [64, 36], fps: 10, duration: 1, layers: [solid('#102030'), layer(text('Hi', { size: 20 }), { enter: fade() })] });
 export const other = composition({ size: [32, 32], fps: 10, duration: 0.5, layers: [solid('#f00')] });
 export const film = ({ words = 'Hi', seconds = 1, look = { size: [64, 36] } } = {}) => composition({ size: look.size, fps: 10, duration: seconds, layers: [solid('#000'), text(words, { size: 12 })] });
 `);
   const cli = join(import.meta.dirname, '..', 'src', 'cli.ts');
   const run = (...args: string[]) => spawnSync(process.execPath, ['--conditions=source', cli, ...args], { encoding: 'utf8', cwd: dir, env: { ...process.env, NODE_PATH: join(import.meta.dirname, '..', '..', '..', 'node_modules') } });
-  // (the fixture lives outside the workspace: point its import of 'tenvideo' at this checkout)
-  execFileSync('mkdir', ['-p', join(dir, 'node_modules')]);
-  execFileSync('ln', ['-sfn', join(import.meta.dirname, '..'), join(dir, 'node_modules', 'tenvideo')]);
+  // (the fixture lives outside the workspace: point its import of '@tensorworks-net/tenvideo' at this checkout)
+  execFileSync('mkdir', ['-p', join(dir, 'node_modules', '@tensorworks-net')]);
+  execFileSync('ln', ['-sfn', join(import.meta.dirname, '..'), join(dir, 'node_modules', '@tensorworks-net', 'tenvideo')]);
   const info = run('info', file);
   assert.equal(info.status, 0, info.stderr);
   assert.match(info.stdout, /comp \[composition\]\s+64×36 units → 64×36 px, 10 fps, 1\.000s \(10 frames\)/);
@@ -160,7 +160,7 @@ export const film = ({ words = 'Hi', seconds = 1, look = { size: [64, 36] } } = 
   assert.equal(probe(join(dir, 'other.mp4'), { countFrames: true }).video!.frames, 5);
   // (--crf: the encoder's quality number. A worse one makes a smaller file of the same frames)
   const noisy = join(dir, 'noisy.ts');
-  writeFileSync(noisy, `import { composition, paint } from 'tenvideo';
+  writeFileSync(noisy, `import { composition, paint } from '@tensorworks-net/tenvideo';
 export default composition({ size: [160, 90], fps: 10, duration: 1, layers: [paint((ctx, { time }) => { for (let i = 0; i < 400; i++) { ctx.fillStyle = 'hsl(' + ((i * 47 + time * 900) % 360) + ', 80%, 50%)'; ctx.fillRect((i * 37) % 160, (i * 53 + Math.round(time * 40)) % 90, 9, 9); } }, { size: [160, 90] })] });
 `);
   const sizes = ['4', '40'].map(crf => {

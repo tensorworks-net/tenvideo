@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 import {
   adjustment, clipRect, composition, createRenderer, TenvideoError, layer, masked, matte, paint, sequence, silentLogger, solid,
   type Source
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import { near, pixel, pixels, type Pixel } from '../../core/test/helpers.ts';
 import { closeShaders, configureShaders, detectDialect, noiseTexture, shader, shaderEffect, shaderInfo, shaderTransition, shadertoy, uniformDefaults } from '../src/index.ts';
 import { isfSize } from '../src/glsl.ts';

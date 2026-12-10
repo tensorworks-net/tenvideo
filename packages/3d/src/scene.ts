@@ -1,7 +1,7 @@
 // A 3D scene as a source: objects, lights and a camera, drawn by three.js and handed to Tenvideo as a picture
 // like any other, to be placed, timed, masked, blended and filtered.
 //
-//   import { box, orbit, scene, sun, text3d } from '@tenvideo/3d';
+//   import { box, orbit, scene, sun, text3d } from '@tensorworks-net/tenvideo-3d';
 //
 //   layer(scene({
 //     objects: [box({ size: 1, material: { color: '#e11d48' }, rotation: t => [0, t * 40, 0] }), floor({ y: -0.5 })],
@@ -20,7 +20,7 @@ import { extname, resolve as resolvePath } from 'node:path';
 import {
   TenvideoError, ImageData, isSource, resolve, toSize,
   type Animatable, type AnimationInfo, type Path, type PrepareContext, type Size, type SizeLike, type Source, type Vec2
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import { keeper, useRunner, type Runner } from './runner.ts';
 import { pathShapes, textShapes, type PathShapeOptions, type Shape, type TextShapeOptions } from './shapes.ts';
 import type { ModelInfo, V3, WireGeometry, WireLight, WireLightState, WireMaterial, WireNode, WireNodeState, WireScene, WireState, WireTexture } from './wire.ts';

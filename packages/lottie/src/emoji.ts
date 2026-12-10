@@ -11,7 +11,7 @@
 // gives it (fetched once and kept too, for names this file does not know).
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { defaultCacheDir, TenvideoError, type PrepareContext } from 'tenvideo';
+import { defaultCacheDir, TenvideoError, type PrepareContext } from '@tensorworks-net/tenvideo';
 import { lottie, type LottieOptions, type LottieSource } from './index.ts';
 
 const CDN = 'https://fonts.gstatic.com/s/e/notoemoji/latest';

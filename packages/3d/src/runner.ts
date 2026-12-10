@@ -4,7 +4,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, extname, join, normalize, resolve as resolvePath, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TenvideoError, type Logger, type PrepareContext, type Source } from 'tenvideo';
+import { TenvideoError, type Logger, type PrepareContext, type Source } from '@tensorworks-net/tenvideo';
 import { engine, type EngineConfig } from './engine.ts';
 import { openLink, type Link, type Served } from './socket.ts';
 
@@ -81,7 +81,7 @@ export class Runner {
   private async open(log?: Logger): Promise<void> {
     let playwright: typeof import('playwright');
     try { playwright = await import('playwright'); }
-    catch { throw new TenvideoError('@tenvideo/3d draws scenes in Chromium, through Playwright, which is not installed. Run: npm install playwright && npx playwright install chromium'); }
+    catch { throw new TenvideoError('@tensorworks-net/tenvideo-3d draws scenes in Chromium, through Playwright, which is not installed. Run: npm install playwright && npx playwright install chromium'); }
 
     const config: EngineConfig = { socket: '', base: '' };
     const page = () => `<!doctype html><meta charset="utf-8"><title>Tenvideo 3D</title>

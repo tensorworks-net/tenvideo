@@ -5,8 +5,8 @@
 //   npx tenvideo render examples/transitions.ts --set style=house --set seed=9
 //
 // The cards are `titleCard` from lib/cards.ts, which any script can import.
-import { composition, cover, crossfade, dip, irisWipe, layer, push, sequence, wipe, zoom, type Composition } from 'tenvideo';
-import { generate, song, type Style } from '@tenvideo/synth';
+import { composition, cover, crossfade, dip, irisWipe, layer, push, sequence, wipe, zoom, type Composition } from '@tensorworks-net/tenvideo';
+import { generate, song, type Style } from '@tensorworks-net/tenvideo-synth';
 import { titleCard } from './lib/cards.ts';
 
 export interface TransitionsOptions {

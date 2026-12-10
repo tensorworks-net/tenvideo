@@ -1,7 +1,7 @@
 // Annotations: the marks a presenter makes on a slide with a pen. An underline, a box, a circle round something,
 // a highlighter stroke behind it, a strike-through, a cross, a bracket, drawn on over a moment.
 //
-//   import { annotate, annotateInTurn } from '@tenvideo/sketch';
+//   import { annotate, annotateInTurn } from '@tensorworks-net/tenvideo-sketch';
 //
 //   const title = layer(text('Ship it on Friday', { size: 120 }), { position: [960, 400] });
 //   layers: [
@@ -19,7 +19,7 @@
 import {
   TenvideoError, isLayer, isSource, layer, read, resolve, toSize,
   type Animatable, type Animation, type BlendMode, type DrawContext, type EaseLike, type Insets, type Layer, type Lazy, type Rect, type Size, type SizeLike, type Source, type Vec2
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import { drawMarks, lineMark, type Mark } from './marks.ts';
 import { hashSeed, random, roughen, roughOval } from './rough.ts';
 import { progressAt } from './shapes.ts';

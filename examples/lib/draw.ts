@@ -2,7 +2,7 @@
 // beat, and type set the way a tape sleeve sets it.
 //
 //   import { beatPulse, print, progress } from './lib/draw.ts';
-import { easeOutCubic, type Context2D, type Ease } from 'tenvideo';
+import { easeOutCubic, type Context2D, type Ease } from '@tensorworks-net/tenvideo';
 
 export const TAU = Math.PI * 2;
 export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));

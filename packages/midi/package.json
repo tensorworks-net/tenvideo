@@ -1,9 +1,10 @@
 {
-  "name": "@tenvideo/midi",
+  "name": "@tensorworks-net/tenvideo-midi",
   "version": "0.1.0",
   "description": "Tenvideo module: music composed as MIDI and played by sampled instruments from a SoundFont (an orchestral one is included)",
   "keywords": ["tenvideo", "video", "audio", "midi", "soundfont", "sf2", "sf3", "music", "orchestra"],
   "license": "MIT",
+  "publishConfig": { "access": "public" },
   "type": "module",
   "engines": { "node": ">=22.18" },
   "exports": {
@@ -19,7 +20,7 @@
     "spessasynth_core": "4.4.16"
   },
   "peerDependencies": {
-    "@tenvideo/synth": "^0.1.0",
-    "tenvideo": "^0.1.0"
+    "@tensorworks-net/tenvideo-synth": "^0.1.0",
+    "@tensorworks-net/tenvideo": "^0.1.0"
   }
 }

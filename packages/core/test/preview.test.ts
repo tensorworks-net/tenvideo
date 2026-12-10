@@ -11,13 +11,13 @@ import { near } from './helpers.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'tenvideo-preview-'));
 after(() => rmSync(dir, { recursive: true, force: true }));
-// (the module lives outside the workspace: its import of 'tenvideo' is pointed at this checkout)
-mkdirSync(join(dir, 'node_modules'));
-execFileSync('ln', ['-sfn', join(import.meta.dirname, '..'), join(dir, 'node_modules', 'tenvideo')]);
+// (the module lives outside the workspace: its import of '@tensorworks-net/tenvideo' is pointed at this checkout)
+mkdirSync(join(dir, 'node_modules', '@tensorworks-net'), { recursive: true });
+execFileSync('ln', ['-sfn', join(import.meta.dirname, '..'), join(dir, 'node_modules', '@tensorworks-net', 'tenvideo')]);
 
 const colourFile = join(dir, 'colour.ts'), file = join(dir, 'film.ts');
 writeFileSync(colourFile, `export const colour = '#ff0000';\n`);
-writeFileSync(file, `import { composition, paint, solid } from 'tenvideo';
+writeFileSync(file, `import { composition, paint, solid } from '@tensorworks-net/tenvideo';
 import { colour } from './colour.ts';
 export default composition({ size: [64, 36], fps: 10, duration: 2, layers: [solid(colour), paint((ctx, frame) => { ctx.fillStyle = '#fff'; ctx.fillRect(frame.frame * 2, 0, 2, 36); })] });
 export function card({ background = '#0000ff', seconds = 1, words = 'Hello, there' }: { background?: string; seconds?: number; words?: string } = {}) {

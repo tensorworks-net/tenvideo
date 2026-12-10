@@ -1,6 +1,6 @@
-// @tenvideo/visualizer: sound made visible, and pictures that move with the music.
+// @tensorworks-net/tenvideo-visualizer: sound made visible, and pictures that move with the music.
 //
-//   import { beats, level, spectrum, waveform } from '@tenvideo/visualizer';
+//   import { beats, level, spectrum, waveform } from '@tensorworks-net/tenvideo-visualizer';
 //
 //   const music = song(generate({ style: 'synthwave', seed: 3 }));            // or 'music.mp3', or a midiSong()
 //   layers: [

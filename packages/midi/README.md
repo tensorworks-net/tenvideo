@@ -1,14 +1,14 @@
-# @tenvideo/midi
+# @tensorworks-net/tenvideo-midi
 
 Music composed as MIDI and played by recorded instruments from a SoundFont, as [Tenvideo](https://www.npmjs.com/package/tenvideo) layers. An orchestra's worth of instruments comes with it.
 
 ```sh
-npm install tenvideo @tenvideo/synth @tenvideo/midi
+npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-synth @tensorworks-net/tenvideo-midi
 ```
 
 ```ts
-import { composition, layer, solid } from 'tenvideo';
-import { bass, chords, melody, midiSong, percussionHits, roll } from '@tenvideo/midi';
+import { composition, layer, solid } from '@tensorworks-net/tenvideo';
+import { bass, chords, melody, midiSong, percussionHits, roll } from '@tensorworks-net/tenvideo-midi';
 
 const music = midiSong({
   bpm: 100,
@@ -26,7 +26,7 @@ export default composition({ size: [1920, 1080], duration: 8, layers: [solid('#1
 music.save('theme.mid');      // the same music as a standard MIDI file
 ```
 
-A score is the same shape as [`@tenvideo/synth`](../synth)'s and takes the same patterns: `melody`, `chords`, `arpeggio`, `bass`, `drums`, `join`, `stack`, `repeat`, `rest`, `transpose` are all exported from here too. What differs is what plays them. A synth track is an oscillator patch; a MIDI track is an instrument someone recorded, and the score becomes real MIDI on the way: notes, programs and controllers that any sequencer or notation program reads.
+A score is the same shape as [`@tensorworks-net/tenvideo-synth`](../synth)'s and takes the same patterns: `melody`, `chords`, `arpeggio`, `bass`, `drums`, `join`, `stack`, `repeat`, `rest`, `transpose` are all exported from here too. What differs is what plays them. A synth track is an oscillator patch; a MIDI track is an instrument someone recorded, and the score becomes real MIDI on the way: notes, programs and controllers that any sequencer or notation program reads.
 
 ## Scores
 
@@ -112,7 +112,7 @@ for (const track of await trackLevels(score)) console.log(track.name, track.loud
 ## MIDI files
 
 ```ts
-import { midiFile } from '@tenvideo/midi';
+import { midiFile } from '@tensorworks-net/tenvideo-midi';
 
 layer(midiFile('theme.mid', { volume: 0.7, fadeOut: 2 }))
 ```

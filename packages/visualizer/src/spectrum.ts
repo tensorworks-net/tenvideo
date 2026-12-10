@@ -7,7 +7,7 @@
 //
 // The sound is a file or any source with sound (a synth song, a MIDI piece, a composition). Its time is the
 // layer's: set `offset` when the sound starts at another moment (see level.ts). Every number can change over time.
-import { fillStyle, resolve, toSize, type Animatable, type Fill, type SizeLike, type Source } from 'tenvideo';
+import { fillStyle, resolve, toSize, type Animatable, type Fill, type SizeLike, type Source } from '@tensorworks-net/tenvideo';
 import { bandReader, type BandLevelOptions, type BandReader } from './analysis.ts';
 import type { AudioData, AudioInput, DecodeOptions } from './audio.ts';
 import { describeSound, prepareSound, soundTime } from './common.ts';

@@ -1,6 +1,6 @@
 // An audiogram: the square video a podcast episode or a new single is shared with. A mark in the middle swells on
 // every kick drum, the spectrum goes round it, a ring goes out from it on each beat, and the waveform scrolls past
-// along the bottom with the time beside it. The music is written by @tenvideo/synth, so there is no audio file.
+// along the bottom with the time beside it. The music is written by @tensorworks-net/tenvideo-synth, so there is no audio file.
 //
 //   npx tenvideo render examples/visualizer.ts
 //   npx tenvideo render examples/visualizer.ts --set style=house --set seed=4 --set title="Episode 13"
@@ -12,9 +12,9 @@
 //   layer(mark({ letters: 'AB', colors: ['#f97316', '#db2777'] }), { scale: map(level(music, { band: 'kick' }), v => 1 + 0.1 * v) })
 //   layer(beatRing((await beats(music)).times, { color: '#fff' }))
 //   audiogram({ music: song(...), title: 'Your title' })            any song, MIDI piece or audio() source
-import { composition, ellipse, fade, group, layer, linearGradient, map, radialGradient, rect, solid, text, type Composition, type Layer, type Source, type Vec2 } from 'tenvideo';
-import { generate, song, type Style } from '@tenvideo/synth';
-import { beats, level, pulse, spectrum, waveform } from '@tenvideo/visualizer';
+import { composition, ellipse, fade, group, layer, linearGradient, map, radialGradient, rect, solid, text, type Composition, type Layer, type Source, type Vec2 } from '@tensorworks-net/tenvideo';
+import { generate, song, type Style } from '@tensorworks-net/tenvideo-synth';
+import { beats, level, pulse, spectrum, waveform } from '@tensorworks-net/tenvideo-visualizer';
 
 const font = 'Inter, sans-serif';
 

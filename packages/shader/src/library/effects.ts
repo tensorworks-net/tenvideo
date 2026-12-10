@@ -9,7 +9,7 @@
 //
 // They work in colour multiplied by alpha, so a layer's transparent edges stay clean. Lengths are in units,
 // points are fractions of the layer's box, angles are degrees clockwise.
-import { resolve, type Animatable, type Effect, type Vec2 } from 'tenvideo';
+import { resolve, type Animatable, type Effect, type Vec2 } from '@tensorworks-net/tenvideo';
 import type { ShaderInfo, UniformInput } from '../program.ts';
 import { shaderEffect } from '../shader.ts';
 import { clockwise, COLOR, GRADIENT, made, NOISE, paletteOf, PALETTE, point, px, seedOf } from './shared.ts';

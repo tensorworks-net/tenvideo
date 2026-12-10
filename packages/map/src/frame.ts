@@ -2,7 +2,7 @@
 // map what a source is to a composition: anything with a `draw` that takes the map's frame. The ones in items.ts
 // are written against this and nothing else, so anyone can write another.
 import type { GeoPath, GeoPermissibleObjects, GeoProjection } from 'd3-geo';
-import type { AnimationInfo, Context2D, Size, Vec2 } from 'tenvideo';
+import type { AnimationInfo, Context2D, Size, Vec2 } from '@tensorworks-net/tenvideo';
 import type { Detail, LonLat, Place, World } from './data.ts';
 import type { View } from './projection.ts';
 import type { MapStyle } from './style.ts';

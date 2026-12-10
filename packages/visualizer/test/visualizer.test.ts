@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { audio, composition, createRenderer, layer, silentLogger, solid, type Source } from 'tenvideo';
-import { drums, song } from '@tenvideo/synth';
+import { audio, composition, createRenderer, layer, silentLogger, solid, type Source } from '@tensorworks-net/tenvideo';
+import { drums, song } from '@tensorworks-net/tenvideo-synth';
 import {
   analyser, bandEdges, bandLevels, beats, findBeats, findOnsets, level, loadAudio, meter, onsets, pulse, realFft, smoothPath, spectrum, syncOffset, waveform, waveformAt, windowFunction
 } from '../src/index.ts';

@@ -5,7 +5,7 @@
 //   transform.power(samples, power, windowFunction('hann', 4096));    // power[k] is the strength at k × rate / 4096 Hz
 //
 // Sizes are powers of two. The tables a size needs are made once and kept, so asking again is free.
-import { TenvideoError } from 'tenvideo';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
 
 export interface ComplexFft {
   readonly size: number;

@@ -6,7 +6,7 @@
 //   layer(waveform(music, { mode: 'scope', size: [800, 300], lineWidth: 3 }))              // the wave, now
 //
 // Heights are normalized: the loudest moment of the sound reaches the edge (times `gain`).
-import { fillStyle, resolve, toSize, type Animatable, type Context2D, type DrawContext, type Fill, type SizeLike, type Source, type Vec2 } from 'tenvideo';
+import { fillStyle, resolve, toSize, type Animatable, type Context2D, type DrawContext, type Fill, type SizeLike, type Source, type Vec2 } from '@tensorworks-net/tenvideo';
 import { envelope, envelopeLevel, type Envelope } from './analysis.ts';
 import type { AudioData, AudioInput, DecodeOptions } from './audio.ts';
 import { describeSound, prepareSound, soundTime } from './common.ts';

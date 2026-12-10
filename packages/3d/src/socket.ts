@@ -1,6 +1,6 @@
 // A WebSocket server of one connection, on this machine only: how pixels get to the page that draws the scenes
 // and back, with a small HTTP server beside it for what that page loads (three.js, models, textures).
-// (The socket is @tenvideo/shader's, which has the same need; modules do not depend on each other, so it is here too.) (Pictures are megabytes a frame. Through the browser's debugging protocol they would travel as
+// (The socket is @tensorworks-net/tenvideo-shader's, which has the same need; modules do not depend on each other, so it is here too.) (Pictures are megabytes a frame. Through the browser's debugging protocol they would travel as
 // base64 inside JSON, several times slower.) Only what this needs of the protocol: binary messages, whole or in
 // fragments, from one client that must know the path it was given.
 import { createHash, randomBytes } from 'node:crypto';

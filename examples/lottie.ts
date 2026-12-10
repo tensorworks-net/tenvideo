@@ -3,8 +3,8 @@
 //   npx tenvideo render examples/lottie.ts
 //
 // `burst()` is exported: the animation in assets/, as a source, for any script (promo.ts uses it).
-import { composition, hueRotate, layer, linearGradient, solid, text, type Composition, type Source } from 'tenvideo';
-import { lottie, type LottieOptions } from '@tenvideo/lottie';
+import { composition, hueRotate, layer, linearGradient, solid, text, type Composition, type Source } from '@tensorworks-net/tenvideo';
+import { lottie, type LottieOptions } from '@tensorworks-net/tenvideo-lottie';
 import { join } from 'node:path';
 
 export const burst = (options: LottieOptions = {}): Source => lottie(join(import.meta.dirname, 'assets/burst.json'), options);
