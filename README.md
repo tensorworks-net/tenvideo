@@ -1,0 +1,173 @@
+# Tenvideo
+
+Video from code. Tenvideo is a layer compositor you program: sources are placed on layers, layers are timed, animated, masked and filtered, clips are joined with transitions, and the result is rendered frame by frame to a video file.
+
+Made by [Tensorworks](https://tensorworks.net).
+
+```ts
+import { composition, fade, layer, linearGradient, slide, solid, text } from 'tenvideo';
+
+export default composition({
+  size: [1920, 1080],
+  fps: 60,
+  duration: 4,
+  layers: [
+    solid(linearGradient(['#0f172a', '#312e81'], { angle: 135 })),
+    layer(text('Hello, Tenvideo', { size: 150, weight: 700 }), {
+      position: [960, 500],
+      enter: slide({ from: 'bottom', distance: 60, duration: 0.8 }),
+      exit: fade({ duration: 0.5 })
+    })
+  ]
+});
+```
+
+```sh
+npx tenvideo render hello.ts          # → out/hello.mp4
+```
+
+Every frame is a pure function of the composition and the frame number: frame *n* is the composition at exactly *n / fps* seconds. Renders are repeatable, and any frame can be drawn on its own.
+
+## What is in it
+
+**The core** (`tenvideo`) has what every video needs:
+
+| | |
+|---|---|
+| Layers | position, anchor, scale, rotation, opacity, fit, blend modes, groups and nested compositions |
+| Time | start, duration, trim, speed, loop; everything is in seconds |
+| Animation | any property can be a function of time: `keyframes`, `tween`, `wiggle`; named easings, cubic béziers, steps and springs |
+| Sources | solid fills and gradients, shapes and paths, text, images, video files, image sequences, audio, your own drawing code |
+| Effects | blur, colour adjustments, drop shadow, glow, tint, vignette, pixelate, grain, levels, colour matrix, chroma key |
+| Masks | clip to a rectangle, ellipse or path; matte by another layer's alpha or brightness |
+| Adjustment layers | effects applied to everything beneath, and backdrop effects such as frosted glass |
+| Motions | how a layer arrives and leaves: fade, slide, grow, pop, reveal, iris, focus |
+| Sequences | clips one after another, with transitions between them: crossfade, dip, wipe, push, cover, iris, zoom |
+| Morphing | a transition in which the shapes of one scene turn into the shapes of the next (experimental) |
+| Audio | sound from audio and video files, placed, trimmed, sped, faded, crossfaded and mixed |
+| Output | MP4 (H.264 or HEVC, on the GPU where there is one), ProRes, WebM, GIF, PNG sequences; transparency where the format has it |
+
+**Modules** add kinds of source, effect and transition. Each is its own package:
+
+| Package | |
+|---|---|
+| [`@tenvideo/3d`](packages/3d) | 3D scenes as layers, drawn by three.js: models (glTF with bones and animations, OBJ, STL, PLY, FBX), shapes, words and SVG paths with depth, physical materials, lights, shadows and cameras. Any Tenvideo source can be a texture, and 2D layers can be pinned to 3D places. |
+| [`@tenvideo/browser`](packages/browser) | Frame-exact recordings of real web pages, driven with Playwright. The page's clock is stopped and moved a frame at a time, so the recording is smooth however slowly the page draws. |
+| [`@tenvideo/captions`](packages/captions) | Captions as data and as a layer: subtitles, or a few words at a time with the spoken word lit up, popping in, or one word at a time. Reads and writes SRT and WebVTT, reads transcripts from whisper.cpp, OpenAI and ElevenLabs, and transcribes speech on your own machine with whisper.cpp. |
+| [`@tenvideo/lottie`](packages/lottie) | Lottie animations, played from their vectors at whatever size they are shown: segments by marker, speed, direction, loops, text and images replaced. Google's animated emoji by name or character. |
+| [`@tenvideo/map`](packages/map) | Maps in any of 24 projections and 16 styles, from a globe down to streets: a camera that flies and leans back for flyovers, routes that draw themselves, markers, countries picked out or coloured by numbers. The world (Natural Earth) and a photograph of it (NASA's Blue Marble) are included. |
+| [`@tenvideo/midi`](packages/midi) | Music composed as MIDI and played by recorded instruments from a SoundFont: an orchestra's sections, brass, choir and percussion are included. Reads and writes `.mid` files, and draws the music as a piano roll. |
+| [`@tenvideo/rive`](packages/rive) | Rive files as layers: an artboard's animations, or a state machine driven by inputs that change over time, with its text runs filled in. Drawn by Rive's own runtime. |
+| [`@tenvideo/shader`](packages/shader) | GLSL shaders as layers, effects, masks and transitions. Code written for Shadertoy, gl-transitions and ISF runs as it is, and a set of ready-made shaders comes with it. |
+| [`@tenvideo/sketch`](packages/sketch) | Hand-drawn shapes, arrows and fills (hatching, cross-hatching, zigzag, dots) that draw themselves on the way a person would, and annotations: underline, box, circle, highlight, strike-through, cross and bracket, on any layer or box. |
+| [`@tenvideo/synth`](packages/synth) | Music and sound effects from a polyphonic synthesizer: written as notes and chords, or generated in a style from a seed. No audio files. |
+| [`@tenvideo/visualizer`](packages/visualizer) | Sound made visible: spectrum bars (straight, mirrored, as a line or round a circle), waveforms that scroll or fill as they play, oscilloscopes and level meters. Any property can follow the music's loudness or a band of it (a logo that swells on the kick drum), and onsets and beats are found for cutting to it. Works on files and on music written in code. |
+
+A module is a function that returns a `Source`, an `Effect` or a `Transition`. [Writing one](docs/modules.md) takes a few dozen lines.
+
+## Install
+
+Tenvideo needs Node 22.18 or later and [FFmpeg](https://ffmpeg.org) on the `PATH`.
+
+```sh
+npm install tenvideo
+npm install @tenvideo/lottie                     # if you want Lottie
+npm install @tenvideo/map                        # if you want maps
+npm install @tenvideo/captions                   # if you want captions (and transcription with whisper.cpp)
+npm install @tenvideo/sketch                     # if you want hand-drawn shapes and annotations
+npm install @tenvideo/synth                      # if you want synthesized music and sound effects
+npm install @tenvideo/synth @tenvideo/midi     # if you want sampled instruments (an orchestra) and MIDI files
+npm install @tenvideo/visualizer                 # if you want spectrums, waveforms and pictures that move with the music
+npm install @tenvideo/browser playwright         # if you want browser recordings
+npm install @tenvideo/shader playwright          # if you want shaders
+npm install @tenvideo/3d playwright              # if you want 3D scenes
+npm install @tenvideo/rive playwright            # if you want Rive animations
+npx playwright install chromium
+npx tenvideo doctor                              # checks what is installed and working
+```
+
+Compositions are TypeScript or JavaScript files. Node runs the TypeScript directly; there is no build step.
+
+## A longer example
+
+A browser recording, set in a window on a gradient, with a caption timed to a moment in the recording:
+
+```ts
+import { clipRect, composition, dropShadow, fade, layer, linearGradient, solid, text, timeOf } from 'tenvideo';
+import { browser } from '@tenvideo/browser';
+
+const recording = browser({
+  name: 'sign up',
+  url: 'http://localhost:3000',
+  async play(demo) {
+    await demo.click(demo.page.getByLabel('Email'));
+    await demo.type('ada@example.com');
+    await demo.press('Enter');
+    demo.mark('sent');
+    await demo.pause(2);
+  }
+});
+
+const screen = layer(recording, {
+  scale: 0.8,
+  mask: clipRect({ radius: 28 }),
+  effects: [dropShadow({ y: 40, blur: 90 })]
+});
+
+export default composition({
+  size: [1920, 1080],
+  layers: [
+    solid(linearGradient(['#4338ca', '#db2777'], { angle: 120 })),
+    screen,
+    layer(text('That is all it takes', { size: 48, weight: 600 }), {
+      position: [960, 1010],
+      start: timeOf(screen, recording.marker('sent')),
+      enter: fade()
+    })
+  ]
+});
+```
+
+More in [`examples/`](examples): layers and effects, every transition, Lottie, a browser recording, music written in code, and a short promo that uses all of them.
+
+## The command line
+
+```
+tenvideo render <file> [options]     render a composition to video (or sound, or frames)
+tenvideo still <file> --at <seconds> one frame, as a PNG (or .jpg, .webp)
+tenvideo preview <file>              a live preview in the browser, reloaded when the file changes
+tenvideo list <file>                 the compositions it exports, with their size and length
+tenvideo info <file>                 its size, length and layer tree
+tenvideo formats                     the output formats this machine can write
+tenvideo doctor                      what is installed and working
+```
+
+`render` takes `--format mp4,gif,wav` for several outputs from one pass, `--scale 2` for 4K from a 1080p composition (or `--width 1280`), `--from`/`--to` or `--frames 0-59` for a stretch of it, `--crf 10` for a master to keep (lower is better and bigger; mp4's default is 14), `--chroma 4:4:4` for sharp screen recordings, `--set name=value` and `--props file.json` for a script's options, `--muted`, and `--preview` for a quick look. Frames are drawn on several threads, one per core but one; `-j 1` keeps to one. `tenvideo --help` lists the rest.
+
+The same thing from code:
+
+```ts
+import { gif, mp4, render } from 'tenvideo';
+import intro from './intro.ts';
+
+const result = await render(intro, { out: 'out', formats: [mp4(), gif({ width: 640 })], scale: 2 });
+await render({ module: 'intro.ts' }, { concurrency: 'auto' });      // on several threads: each loads the module
+```
+
+## Documentation
+
+- [Guide](docs/guide.md): compositions, layers, time, animation, effects, masks, sequences, audio and output
+- [Architecture](docs/architecture.md): how a frame is made, and why it is built this way
+- [Writing a module](docs/modules.md): sources, effects and transitions of your own
+
+## Status
+
+Tenvideo is at 0.1: the API may still change between minor versions. Rendering is on the CPU through Skia, with frames drawn on several threads. The live preview shows frames as they are drawn, without sound. Colour management beyond 8-bit sRGB is not there yet.
+
+## Contributing
+
+Bug reports, modules and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)
