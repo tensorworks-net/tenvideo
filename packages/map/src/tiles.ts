@@ -181,12 +181,16 @@ function cover(view: View, size: Size, level: number): Cover {
     for (let x = Math.max(0, Math.floor((cx - rx) / side)); x <= Math.min(count - 1, Math.ceil((cx + rx) / side) - 1); x++) tiles.push({ z: level, x, y });
   return { level, side, cx, cy, tiles };
 }
-// puts the context where a tile's top left corner is the origin and one unit is one unit of the picture
-function enter(ctx: Context2D, view: View, size: Size, area: Cover): void {
+// puts the context where the view's middle is the origin, turned with the map, and one unit is one unit of the
+// picture. A tile goes at `from(area, x, y)`, its corner's place from that middle.
+// (Close in, the world is millions of units across, and a canvas keeps its transform in single precision: moved there
+// and back, the ground lands a pixel or two off, differently each frame, and shakes. So where a tile's corner is in
+// relation to the middle is worked out here, in double precision, and the canvas only ever sees small numbers.)
+function enter(ctx: Context2D, view: View, size: Size): void {
   ctx.translate(size.width / 2, size.height / 2);
   if (view.bearing) ctx.rotate((-view.bearing * Math.PI) / 180);
-  ctx.translate(-area.cx, -area.cy);
 }
+const from = (area: Cover, x: number, y: number): [number, number] => [x * area.side - area.cx, y * area.side - area.cy];
 
 // ---- pictures ---------------------------------------------------------------------------------------------------------
 export class RasterLayer {
@@ -229,12 +233,12 @@ export class RasterLayer {
     }));
     return ctx => {
       ctx.save();
-      enter(ctx, view, size, area);
+      enter(ctx, view, size);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       // (each a hair larger than its square, so that no line of what is beneath shows between two)
       const lap = 0.6 / density;
-      area.tiles.forEach((tile, n) => { const picture = pictures[n]; if (picture) ctx.drawImage(picture, tile.x * area.side, tile.y * area.side, area.side + lap, area.side + lap); });
+      area.tiles.forEach((tile, n) => { const picture = pictures[n]; if (picture) { const [x, y] = from(area, tile.x, tile.y); ctx.drawImage(picture, x, y, area.side + lap, area.side + lap); } });
       ctx.restore();
     };
   }
@@ -313,6 +317,17 @@ export function parseTile(bytes: Uint8Array): Parsed {
   return { extent, paths, places };
 }
 
+// how much of a zoom level the next level's streets take to fade in over: the last third before it takes over
+const BLEND = 0.35;
+// a sheet to draw a level on before laying it over another, kept for each size (frames are drawn one at a time)
+const sheets = new Map<string, Canvas>();
+function sheetFor(width: number, height: number): Canvas {
+  const key = `${width}x${height}`;
+  let sheet = sheets.get(key);
+  if (!sheet) { if (sheets.size > 8) sheets.clear(); sheets.set(key, (sheet = createCanvas(width, height))); }
+  return sheet;
+}
+
 export class StreetLayer {
   readonly store: TileStore;
   readonly from: number;
@@ -324,74 +339,106 @@ export class StreetLayer {
   // (`place` moves a name from where it is in this view to where it is in the picture, when they are not the same;
   // `taken` is shared by views whose names must keep clear of each other; `under` draws on the land, beneath the water)
   async load(view: View, size: Size, density: number, style: MapStyle, { place, taken, under }: { place?: (x: number, y: number) => [number, number]; taken?: NameBox[]; under?: (ctx: Context2D) => void } = {}): Promise<{ ground: (ctx: Context2D) => void; names: (ctx: Context2D, alpha: number, into?: Size) => void }> {
-    // (a vector tile is cut for twice the width of a picture tile, hence the level one less than the zoom)
-    const level = clamp(Math.floor(view.zoom - 1 + 1e-9), this.store.set.minZoom, this.store.maxZoom), area = cover(view, size, level), zoom = view.zoom;
-    const tiles = await Promise.all(area.tiles.map(async tile => {
+    // (a vector tile is cut for twice the width of a picture tile, hence the level one less than the zoom.
+    // Coming up to the next level, its tiles fade in over these, so that what they add (and the slightly different
+    // course their lines take) comes in over a little zoom, not all at once in one frame.)
+    const exact = view.zoom - 1 + 1e-9, level = clamp(Math.floor(exact), this.store.set.minZoom, this.store.maxZoom), zoom = view.zoom;
+    const next = level + 1 <= this.store.maxZoom && level === Math.floor(exact) ? clamp((exact - level - (1 - BLEND)) / BLEND) : 0;
+    const fetch = (area: Cover) => Promise.all(area.tiles.map(async tile => {
       const key = `${tile.z}/${tile.x}/${tile.y}`;
       let made = this.parsed.get(key);
       if (made === undefined) { const bytes = await this.store.get(tile); made = bytes ? parseTile(bytes) : null; this.parsed.set(key, made); }
       return made;
     }));
+    const area = cover(view, size, level), tiles = await fetch(area);
+    const above = next > 0 ? cover(view, size, level + 1) : undefined, aboveTiles = above ? await fetch(above) : undefined;
     const water = style.ocean || style.background || '#a7cbe6', land = style.land || (style.landColors ? style.landColors[0] : false) || style.background || '#f2efe9';
-    const each = (ctx: Context2D, run: (tile: Parsed, unit: number) => void) => {
-      area.tiles.forEach((address, n) => {
-        const tile = tiles[n];
-        if (!tile) return;
-        const unit = area.side / tile.extent, lap = 0.5 / density / unit;
-        ctx.save();
-        ctx.translate(address.x * area.side, address.y * area.side);
-        ctx.scale(unit, unit);
-        // (cut to its own square and a hair more: what a tile carries beyond its edge, its neighbour draws)
-        ctx.beginPath(); ctx.rect(-lap, -lap, tile.extent + lap * 2, tile.extent + lap * 2); ctx.clip();
-        run(tile, unit);
-        ctx.restore();
-      });
+    // what lies on the land, from one level's tiles
+    const lay = (ctx: Context2D, area: Cover, tiles: (Parsed | null)[]) => {
+      const each = (run: (tile: Parsed, unit: number) => void) => {
+        area.tiles.forEach((address, n) => {
+          const tile = tiles[n];
+          if (!tile) return;
+          const unit = area.side / tile.extent, lap = 0.5 / density / unit;
+          ctx.save();
+          ctx.translate(...from(area, address.x, address.y));
+          ctx.scale(unit, unit);
+          // (cut to its own square and a hair more: what a tile carries beyond its edge, its neighbour draws)
+          ctx.beginPath(); ctx.rect(-lap, -lap, tile.extent + lap * 2, tile.extent + lap * 2); ctx.clip();
+          run(tile, unit);
+          ctx.restore();
+        });
+      };
+      const fill = (key: string, color: string | false, alpha = 1) => {
+        if (!color || alpha <= 0) return;
+        each(tile => { const path = tile.paths.get(key); if (!path) return; ctx.globalAlpha *= alpha; ctx.fillStyle = color; ctx.fill(path); });
+      };
+      const stroke = (key: string, color: string | false, width: number, { dash, cap = 'round' }: { dash?: number[]; cap?: 'round' | 'butt' } = {}) => {
+        if (!color || width <= 0) return;
+        each((tile, unit) => {
+          const path = tile.paths.get(key);
+          if (!path) return;
+          ctx.strokeStyle = color; ctx.lineWidth = width / unit; ctx.lineJoin = 'round'; ctx.lineCap = cap;
+          if (dash) ctx.setLineDash(dash.map(length => length / unit));
+          ctx.stroke(path);
+        });
+      };
+      return { fill, stroke };
     };
-    const fill = (ctx: Context2D, key: string, color: string | false, alpha = 1) => {
-      if (!color || alpha <= 0) return;
-      each(ctx, tile => { const path = tile.paths.get(key); if (!path) return; ctx.globalAlpha *= alpha; ctx.fillStyle = color; ctx.fill(path); });
+    const land1 = (ctx: Context2D, area: Cover, tiles: (Parsed | null)[]) => {
+      const { fill } = lay(ctx, area, tiles);
+      fill('green', style.park, 0.55);
+      fill('ice', mixColor(land, '#ffffff', 0.6), 0.8);
+      fill('park', style.park, 0.75);
     };
-    const stroke = (ctx: Context2D, key: string, color: string | false, width: number, { dash, cap = 'round' }: { dash?: number[]; cap?: 'round' | 'butt' } = {}) => {
-      if (!color || width <= 0) return;
-      each(ctx, (tile, unit) => {
-        const path = tile.paths.get(key);
-        if (!path) return;
-        ctx.strokeStyle = color; ctx.lineWidth = width / unit; ctx.lineJoin = 'round'; ctx.lineCap = cap;
-        if (dash) ctx.setLineDash(dash.map(length => length / unit));
-        ctx.stroke(path);
-      });
-    };
-    const ground = (ctx: Context2D) => {
-      ctx.save();
-      enter(ctx, view, size, area);
-      // the ground itself, over the whole world's square, then what lies on it
-      ctx.fillStyle = land;
-      ctx.fillRect(0, 0, WORLD * 2 ** zoom, WORLD * 2 ** zoom);
-      fill(ctx, 'green', style.park, 0.55);
-      fill(ctx, 'ice', mixColor(land, '#ffffff', 0.6), 0.8);
-      fill(ctx, 'park', style.park, 0.75);
-      under?.(ctx);
-      fill(ctx, 'water', water);
-      stroke(ctx, 'river', style.river || water, widthAt([[8, 0.6], [12, 1.6], [16, 5]], zoom));
-      stroke(ctx, 'stream', style.river || water, widthAt([[13.5, 0.5], [17, 2]], zoom));
-      stroke(ctx, 'aeroway:runway', style.building, widthAt([[11, 1], [14, 6], [17, 40]], zoom), { cap: 'butt' });
-      stroke(ctx, 'aeroway:taxiway', style.building, widthAt([[12.5, 0.6], [14, 1.6], [17, 12]], zoom), { cap: 'butt' });
-      fill(ctx, 'building', style.building, clamp((zoom - 13.6) / 0.8));
+    const land2 = (ctx: Context2D, area: Cover, tiles: (Parsed | null)[]) => {
+      const { fill, stroke } = lay(ctx, area, tiles);
+      fill('water', water);
+      stroke('river', style.river || water, widthAt([[8, 0.6], [12, 1.6], [16, 5]], zoom));
+      stroke('stream', style.river || water, widthAt([[13.5, 0.5], [17, 2]], zoom));
+      stroke('aeroway:runway', style.building, widthAt([[11, 1], [14, 6], [17, 40]], zoom), { cap: 'butt' });
+      stroke('aeroway:taxiway', style.building, widthAt([[12.5, 0.6], [14, 1.6], [17, 12]], zoom), { cap: 'butt' });
+      fill('building', style.building, clamp((zoom - 13.6) / 0.8));
       // roads: every edge first, then every surface, the lesser beneath the greater
       const paint = { road: style.road, highway: style.highway, rail: style.rail };
-      if (style.roadCasing) for (const kind of ROAD_ORDER) { const width = widthAt(ROADS[kind].stops, zoom); if (ROADS[kind].cased && width >= 2.4) stroke(ctx, `road:${kind}`, style.roadCasing, width + Math.min(2.4, 1 + width * 0.12), { cap: 'butt' }); }
-      stroke(ctx, 'road:rail', paint.rail, widthAt(ROADS.rail.stops, zoom), { cap: 'butt' });
-      for (const kind of ROAD_ORDER) stroke(ctx, `road:${kind}`, paint[ROADS[kind].color], widthAt(ROADS[kind].stops, zoom), kind === 'path' ? { dash: [3, 2], cap: 'butt' } : {});
+      if (style.roadCasing) for (const kind of ROAD_ORDER) { const width = widthAt(ROADS[kind].stops, zoom); if (ROADS[kind].cased && width >= 2.4) stroke(`road:${kind}`, style.roadCasing, width + Math.min(2.4, 1 + width * 0.12), { cap: 'butt' }); }
+      stroke('road:rail', paint.rail, widthAt(ROADS.rail.stops, zoom), { cap: 'butt' });
+      for (const kind of ROAD_ORDER) stroke(`road:${kind}`, paint[ROADS[kind].color], widthAt(ROADS[kind].stops, zoom), kind === 'path' ? { dash: [3, 2], cap: 'butt' } : {});
       if (style.border) {
-        stroke(ctx, 'border:inner', style.border, style.borderWidth * 0.8, { dash: [5, 4], cap: 'butt' });
-        stroke(ctx, 'border', style.border, style.borderWidth * 1.4, style.borderDash ? { dash: [...style.borderDash], cap: 'butt' } : {});
+        stroke('border:inner', style.border, style.borderWidth * 0.8, { dash: [5, 4], cap: 'butt' });
+        stroke('border', style.border, style.borderWidth * 1.4, style.borderDash ? { dash: [...style.borderDash], cap: 'butt' } : {});
       }
+    };
+    // one level's whole ground, on the land and (in between) what goes under the water
+    const groundOf = (ctx: Context2D, area: Cover, tiles: (Parsed | null)[], withUnder: boolean) => {
+      ctx.save();
+      enter(ctx, view, size);
+      // the ground itself, over as much of the world's square as the view can show, then what lies on it
+      const world = WORLD * 2 ** zoom, reach = Math.hypot(size.width, size.height) / 2 + 2, [left, top] = from(area, 0, 0);
+      const x0 = Math.max(left, -reach), y0 = Math.max(top, -reach), x1 = Math.min(left + world, reach), y1 = Math.min(top + world, reach);
+      ctx.fillStyle = land;
+      if (x1 > x0 && y1 > y0) ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      land1(ctx, area, tiles);
+      // (what goes under places itself in the picture, so it is drawn from the picture's own corner)
+      if (withUnder && under) { ctx.restore(); under(ctx); ctx.save(); enter(ctx, view, size); }
+      land2(ctx, area, tiles);
       ctx.restore();
     };
+    const ground = (ctx: Context2D) => {
+      groundOf(ctx, area, tiles, true);
+      if (!above || !aboveTiles) return;
+      // (the next level drawn whole on a sheet of its own, then laid over this one as clear as it is near: laid on
+      // directly, a shape at a time, each would show what is beneath the one before)
+      const sheet = sheetFor(ctx.canvas.width, ctx.canvas.height), on = sheet.getContext('2d');
+      on.save(); on.setTransform(1, 0, 0, 1, 0, 0); on.clearRect(0, 0, sheet.width, sheet.height); on.restore();
+      on.save(); on.setTransform(ctx.getTransform()); groundOf(on, above, aboveTiles, true); on.restore();
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha *= next; ctx.drawImage(sheet, 0, 0); ctx.restore();
+    };
     // names: where each is in the picture, the important first, none over another
-    const turn = (-view.bearing * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn);
+    const turn = (-view.bearing * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn), nearArea = area, nearTiles = tiles;
     const names = (ctx: Context2D, alpha: number, into: Size = size) => {
       if (alpha <= 0) return;
+      const [area, tiles] = above && aboveTiles && next >= 0.5 ? [above, aboveTiles] : [nearArea, nearTiles];
       const order = { country: 0, city: 1, region: 2, town: 3, small: 4 }, boxes = taken ?? [];
       const all: (PlaceName & { px: number; py: number })[] = [];
       area.tiles.forEach((address, n) => {
