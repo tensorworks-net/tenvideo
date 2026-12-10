@@ -1,6 +1,6 @@
 {
   "name": "@tensorworks-net/tenvideo-visualizer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tenvideo module: sound made visible (spectrum bars, waveforms, meters) and any property driven by the music's loudness, bands or beats",
   "keywords": ["tenvideo", "video", "audio", "visualizer", "audiogram", "spectrum", "waveform", "fft", "beat-detection"],
   "license": "MIT",

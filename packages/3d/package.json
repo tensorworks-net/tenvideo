@@ -1,6 +1,6 @@
 {
   "name": "@tensorworks-net/tenvideo-3d",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tenvideo module: 3D scenes as layers (models, lights, shadows, cameras, materials), drawn by three.js",
   "keywords": ["tenvideo", "video", "3d", "three", "threejs", "gltf", "webgl", "render"],
   "license": "MIT",

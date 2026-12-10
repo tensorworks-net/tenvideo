@@ -1,6 +1,6 @@
 {
   "name": "@tensorworks-net/tenvideo-shader",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tenvideo module: GLSL shaders as layers, effects and transitions (Shadertoy, gl-transitions, ISF or plain GLSL)",
   "keywords": ["tenvideo", "video", "shader", "glsl", "shadertoy", "gl-transitions", "isf", "webgl"],
   "license": "MIT",

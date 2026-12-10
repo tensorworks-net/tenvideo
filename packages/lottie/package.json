@@ -1,6 +1,6 @@
 {
   "name": "@tensorworks-net/tenvideo-lottie",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tenvideo module: Lottie animations as layers, drawn as vectors at any size",
   "keywords": ["tenvideo", "video", "lottie", "animation", "skottie"],
   "license": "MIT",

@@ -1,6 +1,6 @@
 {
   "name": "@tensorworks-net/tenvideo-browser",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tenvideo module: frame-exact recordings of real web pages, driven with Playwright on a virtual clock",
   "keywords": ["tenvideo", "video", "playwright", "screen-recording", "demo-video", "chromium"],
   "license": "MIT",

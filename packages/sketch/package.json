@@ -1,6 +1,6 @@
 {
   "name": "@tensorworks-net/tenvideo-sketch",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tenvideo module: hand-drawn shapes, arrows and fills that draw themselves on, and annotations (underline, box, circle, highlight, strike-through, cross, bracket)",
   "keywords": ["tenvideo", "video", "sketch", "hand-drawn", "annotation", "rough"],
   "license": "MIT",

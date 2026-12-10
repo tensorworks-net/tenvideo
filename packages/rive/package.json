@@ -1,6 +1,6 @@
 {
   "name": "@tensorworks-net/tenvideo-rive",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tenvideo module: Rive animations (.riv) as layers, with state machines driven by inputs over time",
   "keywords": ["tenvideo", "video", "rive", "riv", "animation", "state-machine"],
   "license": "MIT",
