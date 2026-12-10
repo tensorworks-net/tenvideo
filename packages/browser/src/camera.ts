@@ -5,7 +5,7 @@
 //
 // Moves are declared over frames (zoomTo/reset start one and return), so the camera can move while the pointer
 // does. Zoom is interpolated in log space (each frame grows by the same ratio), the centre linearly.
-import { easeInOutCubic, type Ease, type Rect, type Size } from 'tenvideo';
+import { easeInOutCubic, type Ease, type Rect, type Size } from '@tensorworks-net/tenvideo';
 
 export interface Shot { cx: number; cy: number; zoom: number }
 export type { Rect };

@@ -1,5 +1,5 @@
-# Everything Tenvideo needs to render, in one image: Node, FFmpeg, and Chromium for @tenvideo/browser and
-# @tenvideo/shader (in a container shaders run on Chromium's software renderer).
+# Everything Tenvideo needs to render, in one image: Node, FFmpeg, and Chromium for @tensorworks-net/tenvideo-browser and
+# @tensorworks-net/tenvideo-shader (in a container shaders run on Chromium's software renderer).
 # Renders made in this image come out the same on any machine, fonts included.
 #
 #   docker build -t tenvideo .

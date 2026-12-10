@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { frameFile, type Size } from 'tenvideo';
+import { frameFile, type Size } from '@tensorworks-net/tenvideo';
 import { contains } from './camera.ts';
 import type { FrameRecord, InputMoment } from './timeline.ts';
 

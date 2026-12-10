@@ -1,14 +1,14 @@
-# @tenvideo/sketch
+# @tensorworks-net/tenvideo-sketch
 
 Hand-drawn shapes and annotations for [Tenvideo](https://www.npmjs.com/package/tenvideo) videos, drawn on as if by a pen.
 
 ```sh
-npm install tenvideo @tenvideo/sketch
+npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-sketch
 ```
 
 ```ts
-import { composition, layer, solid, text } from 'tenvideo';
-import { annotate, roughArrow, roughRect, sketch } from '@tenvideo/sketch';
+import { composition, layer, solid, text } from '@tensorworks-net/tenvideo';
+import { annotate, roughArrow, roughRect, sketch } from '@tensorworks-net/tenvideo-sketch';
 
 const title = layer(text('Ship on Friday', { size: 120, fill: '#111' }), { position: [960, 300] });
 

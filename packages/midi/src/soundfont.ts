@@ -3,7 +3,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TenvideoError } from 'tenvideo';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
 import { SoundBankLoader, SpessaLog, type BasicSoundBank } from 'spessasynth_core';
 
 // MuseScore General (MIT): a General MIDI set with an orchestra's sections. See soundfonts/MuseScore_General_License.md

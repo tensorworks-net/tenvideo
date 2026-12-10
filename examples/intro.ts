@@ -18,8 +18,8 @@
 import {
   composition, easeInOutCubic, easeInOutQuart, easeOutBack, easeOutCubic, fade, grain, layer, morph, outline, parted, sequence, transformOutline, vignette,
   type Composition, type EaseLike, type Outline, type Parted, type SequenceItem, type Source, type Vec2
-} from 'tenvideo';
-import { arpeggio, bass, chords, chorus, delay, drums, join, melody, rest, reverb, sfx, song, type SynthSource } from '@tenvideo/synth';
+} from '@tensorworks-net/tenvideo';
+import { arpeggio, bass, chords, chorus, delay, drums, join, melody, rest, reverb, sfx, song, type SynthSource } from '@tensorworks-net/tenvideo-synth';
 import { clamp01, print, TAU } from './lib/draw.ts';
 
 export const FRAME = { width: 1920, height: 1080 };

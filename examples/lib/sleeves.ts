@@ -16,7 +16,7 @@
 //
 // and the stripes of the first bend round into the bands of the second's sun. Each sleeve's notes say what its
 // parts are called. To make another design, give `sleeve()` a background and a list of parts.
-import { easeInOutCubic, easeOutBack, easeOutBounce, mixColor, outline, pairsBetween, parted, seeded, type MorphPair, type Outline, type Part, type Parted, type PartFrame, type Vec2 } from 'tenvideo';
+import { easeInOutCubic, easeOutBack, easeOutBounce, mixColor, outline, pairsBetween, parted, seeded, type MorphPair, type Outline, type Part, type Parted, type PartFrame, type Vec2 } from '@tensorworks-net/tenvideo';
 import { beatNumber, beatPulse, clamp01, print, TAU } from './draw.ts';
 
 const { arc, box, circle, line, polygon, trim } = outline;

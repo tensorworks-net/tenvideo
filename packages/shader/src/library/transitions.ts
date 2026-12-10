@@ -5,7 +5,7 @@
 //
 // Points are fractions of the frame from its top left and angles are degrees clockwise, as everywhere in
 // Tenvideo; the functions turn them into what the shader counts in (uv from the bottom left, radians).
-import type { Transition, TransitionOptions, Vec2 } from 'tenvideo';
+import type { Transition, TransitionOptions, Vec2 } from '@tensorworks-net/tenvideo';
 import { shaderTransition } from '../shader.ts';
 import { edgePoint, BURN } from './generators.ts';
 import { NOISE } from './shared.ts';

@@ -9,7 +9,7 @@
 //
 // The cursor's source fills the box it is placed in (or `size`), and `position` is where its hot spot is in that
 // box: put the layer over the recording with the same size and placement, and positions are the recording's own.
-// Its shapes are Tenvideo's own drawings (the same ones @tenvideo/browser draws into its recordings), in two
+// Its shapes are Tenvideo's own drawings (the same ones @tensorworks-net/tenvideo-browser draws into its recordings), in two
 // colours: `ink` (dark) and `paper` (light).
 import { resolve, type Animatable } from '../animate.ts';
 import { native, Path2D, type Context2D, type Path } from '../canvas.ts';

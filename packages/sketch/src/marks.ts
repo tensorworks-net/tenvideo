@@ -2,7 +2,7 @@
 // areas), and drawing it part of the way is drawing the marks up to a point, the last one only partly: the pen
 // moving along its line, a filled area swept in.
 //
-//   import { drawMarks, lineMark, pace } from '@tenvideo/sketch';
+//   import { drawMarks, lineMark, pace } from '@tensorworks-net/tenvideo-sketch';
 //
 //   const marks = pace([lineMark(points, { width: 4, color: '#111' }), lineMark(more, { width: 4, color: '#111' })]);
 //   drawMarks(ctx, marks, 0.3);        // the first 30% of the pen's time: the start of the first line
@@ -10,7 +10,7 @@
 // Each mark has a weight (how long the pen takes over it, as a length drawn) and a lift (how long it takes to get
 // there from the last one), so progress is shared out as a person's time would be: long lines take longer than
 // short ones, and hatching, done quickly, takes less than its length.
-import { Path2D, type Context2D, type Path, type Vec2 } from 'tenvideo';
+import { Path2D, type Context2D, type Path, type Vec2 } from '@tensorworks-net/tenvideo';
 import { distance, lengthsOf, trimLine } from './rough.ts';
 
 export interface Mark {

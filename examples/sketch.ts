@@ -10,11 +10,11 @@
 //   import { diagram, notes } from './sketch.ts';
 //   layer(notes({ title: 'Launch plan', items: ['Brief', 'Draft', 'Review', 'Ship'] }), { duration: 6 })
 //   layer(diagram({ steps: ['Ask', 'Build', 'Show'] }), { duration: 7 })
-import { composition, crossfade, fade, layer, sequence, solid, text, type Composition, type Layer, type Vec2 } from 'tenvideo';
+import { composition, crossfade, fade, layer, sequence, solid, text, type Composition, type Layer, type Vec2 } from '@tensorworks-net/tenvideo';
 import {
   annotate, annotateInTurn, roughArrow, roughCircle, roughEllipse, roughLine, roughPath, roughRect,
   type AnnotateItem, type AnnotationType, type FillStyle, type Sketch
-} from '@tenvideo/sketch';
+} from '@tensorworks-net/tenvideo-sketch';
 
 export const FRAME = { width: 1920, height: 1080 };
 

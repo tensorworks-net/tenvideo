@@ -3,7 +3,7 @@
 import {
   clamp, drawLayer, TenvideoError, isLayer, isSource, layerSources, parseColor, resolve, toLayer,
   type Animatable, type AnimationInfo, type Layer, type LayerLike, type PrepareContext, type Size, type Source, type SurfacePool, type Vec2
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import type { Filter, PassRequest, UniformInfo, Wrap } from './engine.ts';
 import { declaredUniforms, detectDialect, explain, isfDefaults, isfSize, readIsf, uniformDefaults, wrap, type Dialect, type IsfHeader, type Stage } from './glsl.ts';
 import { ShaderCompileError, useRunner, type Program, type Runner } from './runner.ts';

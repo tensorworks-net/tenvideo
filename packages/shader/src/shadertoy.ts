@@ -8,7 +8,7 @@
 // A shader's licence is its author's (on Shadertoy, CC BY-NC-SA 3.0 unless the shader says otherwise): check it
 // before you publish what you render.
 import { readFileSync } from 'node:fs';
-import { TenvideoError, seeded } from 'tenvideo';
+import { TenvideoError, seeded } from '@tensorworks-net/tenvideo';
 import type { Filter, Wrap } from './engine.ts';
 import type { BufferOptions, ChannelInput, Pixels, TextureInput, TextureOptions } from './program.ts';
 import { shader, type ShaderOptions, type ShaderSource } from './shader.ts';

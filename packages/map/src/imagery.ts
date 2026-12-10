@@ -7,7 +7,7 @@
 // grid and the places between are worked out from their neighbours (as points on the globe, so that poles and the
 // 180th meridian need no special care); only the cells along the world's edge are asked pixel by pixel.
 import { fileURLToPath } from 'node:url';
-import { createCanvas, TenvideoError, loadImage, type Canvas } from 'tenvideo';
+import { createCanvas, TenvideoError, loadImage, type Canvas } from '@tensorworks-net/tenvideo';
 import type { TileSet } from './tiles.ts';
 
 // A picture that comes with the module by name, the file or URL of any equirectangular picture, or picture

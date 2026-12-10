@@ -4,7 +4,7 @@
 // notifications denied, and the recorder's runtime and cursor in every document before the page's scripts.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { cursorShapes, cursorSvg, TenvideoError, type Size } from 'tenvideo';
+import { cursorShapes, cursorSvg, TenvideoError, type Size } from '@tensorworks-net/tenvideo';
 import { chromium, type Browser, type BrowserContext, type CDPSession, type Page } from 'playwright';
 import { installCursor, type PointerShapes } from './page/cursor.ts';
 import { installRuntime, type RuntimeStatus } from './page/runtime.ts';

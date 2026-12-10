@@ -1,15 +1,15 @@
-# @tenvideo/shader
+# @tensorworks-net/tenvideo-shader
 
 GLSL shaders in [Tenvideo](https://www.npmjs.com/package/tenvideo): as layers, as effects, behind masks and as transitions.
 
 ```sh
-npm install tenvideo @tenvideo/shader playwright
+npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-shader playwright
 npx playwright install chromium
 ```
 
 ```ts
-import { adjustment, clipEllipse, composition, layer, masked, clipRect, matte, sequence, text } from 'tenvideo';
-import { flowGradient, glitch, halftone, displace, noiseDissolve, shader, shaderEffect, shaderTransition } from '@tenvideo/shader';
+import { adjustment, clipEllipse, composition, layer, masked, clipRect, matte, sequence, text } from '@tensorworks-net/tenvideo';
+import { flowGradient, glitch, halftone, displace, noiseDissolve, shader, shaderEffect, shaderTransition } from '@tensorworks-net/tenvideo-shader';
 
 export default composition({
   size: [1920, 1080],
@@ -103,7 +103,7 @@ shaderEffect(code, { uniforms: { radius: (time, info) => 40 * info.density } })
 Paste the code of a single-tab shader into `shader()`. For one with buffers, a Common tab or channel settings, give `shadertoy()` the JSON that Shadertoy's API or an export tool gives (the object, its text, or a file's path):
 
 ```ts
-import { shadertoy } from '@tenvideo/shader';
+import { shadertoy } from '@tensorworks-net/tenvideo-shader';
 
 const clouds = shadertoy('clouds.json', { resolution: 0.5 });
 clouds.notes;    // what could not be brought over as it is, if anything
@@ -204,7 +204,7 @@ Measured on 12 cores with no GPU, a frame of 1920×1080:
 A heavy Shadertoy raymarcher on SwiftShader can take seconds a frame at full size: give it `resolution: 0.5` or less, or a machine with a GPU. `--preview` renders halve a shader source's resolution by themselves.
 
 ```ts
-import { closeShaders, configureShaders, shaderInfo } from '@tenvideo/shader';
+import { closeShaders, configureShaders, shaderInfo } from '@tensorworks-net/tenvideo-shader';
 
 configureShaders({ args: ['--use-angle=gl'] });   // switches for Chromium, to choose how it reaches the GPU
 configureShaders({ keep: true });                 // keep Chromium for the next render; then call closeShaders() yourself

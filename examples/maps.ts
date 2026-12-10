@@ -6,7 +6,7 @@
 //   npx tenvideo render examples/maps.ts --set music=false
 //
 // The descent's streets are OpenStreetMap's, fetched from OpenFreeMap as the render needs them and kept in the
-// cache folder; everything else comes with @tenvideo/map.
+// cache folder; everything else comes with @tensorworks-net/tenvideo-map.
 //
 // Every scene is exported, with its values as options:
 //
@@ -16,12 +16,12 @@
 import {
   clipRect, composition, crossfade, fade, group, layer, linearGradient, morph, parseColor, path, pop, rect, sequence, solid, text, tween,
   type Composition, type Group, type Layer
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import {
   bubbles, choropleth, cities, countriesOf, flight, geodesic, highlight, map, mapPath, mapStyle, marker, night, route, streets as streetTiles,
   type LonLat, type MapOptions, type MapStyleLike, type Place, type ProjectionLike, type StyleName
-} from '@tenvideo/map';
-import { generate, song, type Style } from '@tenvideo/synth';
+} from '@tensorworks-net/tenvideo-map';
+import { generate, song, type Style } from '@tensorworks-net/tenvideo-synth';
 
 export const FRAME = { width: 1920, height: 1080 };
 const FONT = 'Inter, sans-serif';
@@ -240,7 +240,7 @@ export function shapes({ countries = ['Italy', 'Japan', 'Chile', 'India'], color
   });
 }
 
-export function endCard({ title = '@tenvideo/map', line = 'Natural Earth  ·  NASA Blue Marble  ·  OpenStreetMap', ink = '#f8fafc', dim = '#a8b3c7', font = FONT }: Look & { title?: string; line?: string } = {}): Group {
+export function endCard({ title = '@tensorworks-net/tenvideo-map', line = 'Natural Earth  ·  NASA Blue Marble  ·  OpenStreetMap', ink = '#f8fafc', dim = '#a8b3c7', font = FONT }: Look & { title?: string; line?: string } = {}): Group {
   return group({
     name: 'end', size: FRAME, background: '#06080c',
     layers: [

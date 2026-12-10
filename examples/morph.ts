@@ -13,7 +13,7 @@
 //
 //   import { bars, dots } from './morph.ts';
 //   sequence([layer(dots({ colors: ['#fff', '#fff', '#fff'] }), { duration: 3 }), morph(), layer(bars({ values: [0.2, 0.9, 0.5] }), { duration: 3 })])
-import { composition, ellipse, group, layer, morph, path, pop, rect, sequence, text, type Composition, type Group, type Layer, type MorphOptions, type Vec2 } from 'tenvideo';
+import { composition, ellipse, group, layer, morph, path, pop, rect, sequence, text, type Composition, type Group, type Layer, type MorphOptions, type Vec2 } from '@tensorworks-net/tenvideo';
 
 export const FRAME = { width: 1280, height: 720 };
 const NAMES = ['one', 'two', 'three'];

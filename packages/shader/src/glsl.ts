@@ -9,7 +9,7 @@
 //                  (the Interactive Shader Format, isf.video). GLSL ES 1.00.
 //  - plain         a whole fragment shader with its own `main()`, either version (The Book of Shaders, GLSL
 //                  Sandbox, three.js-style code). The usual names for time and size are filled in when it has them.
-import { TenvideoError } from 'tenvideo';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
 import type { ShaderCompileError } from './runner.ts';
 
 export type Dialect = 'shadertoy' | 'transition' | 'isf' | 'plain';

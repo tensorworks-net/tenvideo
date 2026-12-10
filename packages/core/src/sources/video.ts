@@ -12,7 +12,9 @@
 // frames are not evenly spaced (a GIF's own delays, a phone's variable frame rate) show each frame for as long as
 // the file says. A phone's sideways video is turned upright, as players show it.
 import { execFileSync } from 'node:child_process';
-import { basename } from 'node:path';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import type { Animatable } from '../animate.ts';
 import { audioClip, clipLevel, type AudioClip } from '../audio.ts';
 import { createCanvas, drawPicture, ImageData, type Canvas } from '../canvas.ts';
@@ -61,6 +63,25 @@ const hasDecoder = (name: string): boolean => {
   return decoders.has(name);
 };
 
+// Whether this FFmpeg decodes animated WebP. Asked of FFmpeg itself, once, not worked out from its version: 6.1 and
+// 8.0.1 both read only a first frame, or none (FFmpeg's webp decoder takes still pictures). The test file is two
+// 8×8 frames, red then blue, 0.1 s each; a decoder that reads both frames does the job
+let animatedWebp: boolean | undefined;
+const twoFrameWebp = 'UklGRoQAAABXRUJQVlA4WAoAAAACAAAABwAABwAAQU5JTQYAAAD/////AABBTk1GKAAAAAAAAAAAAAcAAAcAAGQAAAJWUDhMDwAAAC8HwAEABxD1j/4HIqL/AQBBTk1GKAAAAAAAAAAAAAcAAAcAAGQAAABWUDhMDwAAAC8HwAEABxDR//4HIqL/AQA=';
+export function decodesAnimatedWebp(): boolean {
+  if (animatedWebp === undefined) {
+    const dir = mkdtempSync(join(tmpdir(), 'tenvideo-webp-'));
+    try {
+      const file = join(dir, 'two.webp');
+      writeFileSync(file, Buffer.from(twoFrameWebp, 'base64'));
+      const out = execFileSync(ffprobePath(), ['-v', 'quiet', '-count_frames', '-select_streams', 'v:0', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      animatedWebp = Number(out.trim()) === 2;
+    } catch { animatedWebp = false; }
+    finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+  return animatedWebp;
+}
+
 const ffprobe = (file: string, args: string[]): string =>
   execFileSync(ffprobePath(), ['-v', 'error', '-select_streams', 'v:0', ...args, file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20 });
 
@@ -72,11 +93,8 @@ export function videoStream(file: string, info: MediaInfo): VideoStream {
   const tags: Record<string, string> = Object.fromEntries(Object.entries(stream.tags ?? {}).map(([key, value]) => [key.toLowerCase(), String(value)]));
   const codec = String(stream.codec_name ?? video.codec);
 
-  if (codec === 'webp') {
-    const [major, minor] = (ffmpegVersion() ?? '').replace(/^n/, '').split(/[.-]/).map(Number);
-    if (!(major > 7 || (major === 7 && minor >= 1)))
-      throw new TenvideoError(`${file} is an animated WebP, which FFmpeg decodes from version 7.1 on (this is ${ffmpegVersion()}): convert it to a GIF or a WebM, or show a still WebP with image()`);
-  }
+  if (codec === 'webp' && !decodesAnimatedWebp())
+    throw new TenvideoError(`${file} is an animated WebP, which this FFmpeg (${ffmpegVersion()}) cannot decode: convert it to a GIF or a WebM, or show a still WebP with image()`);
 
   // (VP8 and VP9 keep their alpha in a side channel that only libvpx's decoders read)
   let decoder: string | undefined;

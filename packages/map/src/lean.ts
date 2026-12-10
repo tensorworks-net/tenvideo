@@ -7,7 +7,7 @@
 // can only be drawn flat (tiles) is drawn flat in a few bands, each as sharp as its nearest row needs, and laid
 // into the picture a row at a time.
 import type { GeoProjection, GeoStream } from 'd3-geo';
-import { createCanvas, type Canvas, type Context2D, type Size } from 'tenvideo';
+import { createCanvas, type Canvas, type Context2D, type Size } from '@tensorworks-net/tenvideo';
 import type { Extent, View } from './projection.ts';
 
 export interface Lean {

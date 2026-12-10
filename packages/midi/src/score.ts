@@ -1,9 +1,9 @@
 // A score is a piece of music as data: a tempo, and tracks that each play a pattern on an instrument. It is the
-// same shape as @tenvideo/synth's, and takes the same patterns (melody, chords, arpeggio, bass, drums…); here a
+// same shape as @tensorworks-net/tenvideo-synth's, and takes the same patterns (melody, chords, arpeggio, bass, drums…); here a
 // track's instrument is one from a soundfont, and what comes out is MIDI: notes, programs and controllers, which a
 // soundfont then plays, and which can be saved as a .mid file for any other program.
-import { TenvideoError } from 'tenvideo';
-import { melody, type Pattern } from '@tenvideo/synth';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
+import { melody, type Pattern } from '@tensorworks-net/tenvideo-synth';
 import { MIDIBuilder, type BasicMIDI } from 'spessasynth_core';
 import { instrumentNames, kits, patchOf, SYNTH_DRUMS, type InstrumentName, type KitName, type Patch } from './instruments.ts';
 import { loadSoundfont } from './soundfont.ts';

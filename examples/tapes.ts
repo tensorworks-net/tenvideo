@@ -20,8 +20,8 @@
 //   blankTapes({ sleeves: [options => spektra({ ...options, brand: 'AURORA' }), vektor] })
 //
 // The sleeves can be any of them in any order: what turns into what is worked out from what each is made of.
-import { composition, easeInOutCubic, fade, layer, morph, paint, pop, sequence, settledBy, solid, tween, type Composition, type Layer, type MorphPair, type SequenceItem, type Source, type Vec2 } from 'tenvideo';
-import { arpeggio, bass, chords, chorus, delay, drums, join, melody, repeat, rest, reverb, sfx, song, stack, type SynthSource } from '@tenvideo/synth';
+import { composition, easeInOutCubic, fade, layer, morph, paint, pop, sequence, settledBy, solid, tween, type Composition, type Layer, type MorphPair, type SequenceItem, type Source, type Vec2 } from '@tensorworks-net/tenvideo';
+import { arpeggio, bass, chords, chorus, delay, drums, join, melody, repeat, rest, reverb, sfx, song, stack, type SynthSource } from '@tensorworks-net/tenvideo-synth';
 import { cassette } from './lib/cassette.ts';
 import { print, progress } from './lib/draw.ts';
 import { halcyon, kubik, orbital, SLEEVE, sleevePairs, sonar, spektra, vektor, type Sleeve, type SleeveMaker } from './lib/sleeves.ts';

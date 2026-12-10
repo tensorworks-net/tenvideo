@@ -1,7 +1,7 @@
 // The map: a source that draws the world (or any part of it) in a projection and a style, from a camera that can
 // move, with things shown on it.
 //
-//   import { flight, highlight, map, marker, route } from '@tenvideo/map';
+//   import { flight, highlight, map, marker, route } from '@tensorworks-net/tenvideo-map';
 //
 //   const journey = map({
 //     size: [1920, 1080], style: 'dark', projection: 'naturalEarth',
@@ -13,7 +13,7 @@
 // everything above the coloured areas (borders, coasts, names). While the camera is still only the things shown
 // are redrawn, so a still map with a route drawing over it costs almost nothing a frame.
 import { geoDistance, geoGraticule, geoPath, type GeoPermissibleObjects, type GeoProjection } from 'd3-geo';
-import { clamp, createCanvas, TenvideoError, parseColor, resolve, toSize, type Animatable, type AnimationInfo, type Canvas, type Context2D, type PrepareContext, type Size, type SizeLike, type Source, type Vec2 } from 'tenvideo';
+import { clamp, createCanvas, TenvideoError, parseColor, resolve, toSize, type Animatable, type AnimationInfo, type Canvas, type Context2D, type PrepareContext, type Size, type SizeLike, type Source, type Vec2 } from '@tensorworks-net/tenvideo';
 import type { Feature, FeatureCollection, LineString } from 'geojson';
 import { isFlight, type FitTarget, type Flight, type ViewLike } from './camera.ts';
 import { CONTINENTS, countriesOf, locate, mainland, plain, world, type Bounds, type Detail, type LonLat, type Place, type World } from './data.ts';

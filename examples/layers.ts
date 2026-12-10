@@ -10,7 +10,7 @@
 import {
   adjustment, backdrop, blur, clipRect, composition, dropShadow, ellipse, fade, group, grow, keyframes, layer, linearGradient, matte, path,
   rect, saturate, slide, solid, text, tween, vignette, wiggle, type Composition, type Group, type Layer, type LayerLike, type Vec2
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 
 const font = 'Inter, sans-serif';
 export const label = (words: string, position: Vec2, start = 0): Layer =>

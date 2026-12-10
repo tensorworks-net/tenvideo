@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { Worker } from 'node:worker_threads';
-import { clipRect, composition, createCanvas, createRenderer, TenvideoError, layer, path, probe, render, silentLogger, solid, tween, type RendererOptions, type Source } from 'tenvideo';
+import { clipRect, composition, createCanvas, createRenderer, TenvideoError, layer, path, probe, render, silentLogger, solid, tween, type RendererOptions, type Source } from '@tensorworks-net/tenvideo';
 import { PbfWriter } from 'pbf';
 import { near, noFfmpeg, pixel, pixels, type Pixel } from '../../core/test/helpers.ts';
 import {

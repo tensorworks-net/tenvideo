@@ -4,7 +4,7 @@
 //   path(mapPath('Italy', { size: [600, 600] }), { size: [600, 600], fill: '#16a34a' })      a shape, which morph() can turn into another
 //   layer(video('coast.mp4'), { mask: clipPath(mapPath('Japan', { size: [1920, 1080] })) })     a film seen through a country
 import { geoPath, type GeoPermissibleObjects } from 'd3-geo';
-import { TenvideoError, toSize, type SizeLike } from 'tenvideo';
+import { TenvideoError, toSize, type SizeLike } from '@tensorworks-net/tenvideo';
 import type { FeatureCollection } from 'geojson';
 import { countriesOf, mainland, plain, world, type Detail } from './data.ts';
 import { fitView, projector, type ProjectionLike } from './projection.ts';

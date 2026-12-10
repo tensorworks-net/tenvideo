@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { composition, createRenderer, keyframes, layer, silentLogger, type LayerLike, type Logger, type Source } from 'tenvideo';
+import { composition, createRenderer, keyframes, layer, silentLogger, type LayerLike, type Logger, type Source } from '@tensorworks-net/tenvideo';
 import { near, pixel, pixels } from '../../core/test/helpers.ts';
 import { closeRive, configureRive, rive, riveFit, riveInfo } from '../src/index.ts';
 import { testFile } from './riv.ts';

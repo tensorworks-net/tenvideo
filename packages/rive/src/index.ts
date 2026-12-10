@@ -1,6 +1,6 @@
-// @tenvideo/rive: Rive animations (.riv) as Tenvideo sources, drawn by Rive's own runtime.
+// @tensorworks-net/tenvideo-rive: Rive animations (.riv) as Tenvideo sources, drawn by Rive's own runtime.
 //
-//   import { rive } from '@tenvideo/rive';
+//   import { rive } from '@tensorworks-net/tenvideo-rive';
 //   layer(rive('switch.riv', { stateMachine: 'Switch', inputs: { On: t => t > 1.5 } }), { scale: 2 })
 //
 // The runtime (@rive-app/canvas-advanced) runs in a headless Chromium that is started for the render and shared by

@@ -16,11 +16,11 @@
 import {
   clamp, composition, contrast, crossfade, fade, grain, group, layer, linearGradient, rect, saturate, sequence, solid, text, vignette,
   type Composition, type Effect, type Group, type Layer
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import {
   blueMarbleTiles, caption, flight, highlight, landsatTiles, locate, map, mapStyle, marker, route, streets as streetTiles,
   type FitTarget, type FlightStop, type LonLat, type MapItem, type MapStyle, type MapStyleLike, type Place, type StyleName
-} from '@tenvideo/map';
+} from '@tensorworks-net/tenvideo-map';
 import { endCard, FRAME, score, type MusicOptions } from './maps.ts';
 
 const FONT = 'Inter, sans-serif';
@@ -222,7 +222,7 @@ export function flyoverFilm({ tiles = true, music = true, turn = 0.7, fps = 30, 
         layer(flyover({ tiles, font })), crossfade({ duration: turn }),
         layer(flyover({ ...japan, font })), crossfade({ duration: turn }),
         ...(tiles ? [layer(circle({ font })), crossfade({ duration: turn })] : []),
-        layer(endCard({ font, title: 'Flyover maps', line: '@tenvideo/map  ·  NASA Blue Marble, Landsat, ASTER GDEM  ·  OpenStreetMap' }), { duration: 3 })
+        layer(endCard({ font, title: 'Flyover maps', line: '@tensorworks-net/tenvideo-map  ·  NASA Blue Marble, Landsat, ASTER GDEM  ·  OpenStreetMap' }), { duration: 3 })
       ]),
       ...(music ? [score(music === true ? { seed: 23 } : music)] : [])
     ]

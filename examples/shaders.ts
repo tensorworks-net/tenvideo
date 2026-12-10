@@ -1,4 +1,4 @@
-// Shaders: GLSL as layers, effects, masks and transitions, with @tenvideo/shader.
+// Shaders: GLSL as layers, effects, masks and transitions, with @tensorworks-net/tenvideo-shader.
 //
 //   npx tenvideo render examples/shaders.ts
 //   npx tenvideo render examples/shaders.ts --set hold=2.5 --set fps=30 --set music=false
@@ -18,12 +18,12 @@
 import {
   adjustment, clipEllipse, clipRect, composition, dropShadow, easeInOutCubic, fade, group, keyframes, layer, masked, matte, paint, sequence, solid, text, tween,
   type Composition, type Effect, type Group, type Layer, type Source, type Vec2
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import {
   bulge, chromaticAberration, crt, displace, flowGradient, glitch, glitchCut, glsl, halftone, kaleidoscope, lightRays, liquid, mosaic, noiseDissolve, ripple, shader, silk, starfield,
   type ShaderSource
-} from '@tenvideo/shader';
-import { generate, song, type Style } from '@tenvideo/synth';
+} from '@tensorworks-net/tenvideo-shader';
+import { generate, song, type Style } from '@tensorworks-net/tenvideo-synth';
 
 export const FRAME = { width: 1280, height: 720 };
 
@@ -222,7 +222,7 @@ export function withBuffers({ lights, ...look }: Look & { lights?: TrailsOptions
 }
 
 // ---- the end card ----
-export function endCard({ title = '@tenvideo/shader', line = 'Shadertoy  ·  gl-transitions  ·  ISF  ·  plain GLSL', ink = INK, dim = DIM, font = FONT }: Look & { title?: string; line?: string } = {}): Group {
+export function endCard({ title = '@tensorworks-net/tenvideo-shader', line = 'Shadertoy  ·  gl-transitions  ·  ISF  ·  plain GLSL', ink = INK, dim = DIM, font = FONT }: Look & { title?: string; line?: string } = {}): Group {
   return group({
     name: 'end card', size: FRAME,
     layers: [

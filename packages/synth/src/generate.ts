@@ -1,7 +1,7 @@
 // Music from a seed: generate({ style: 'lofi', seed: 7 }) writes a score in that style (a chord progression, a
 // bass line, a melody built from a repeated motif, drums) that is the same every time for the same seed and
 // different for every other. It returns a Score, so anything about it can be changed before it is played.
-import { TenvideoError } from 'tenvideo';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
 import { rng } from './dsp.ts';
 import { bitcrush, chorus, compressor, delay, highCut, pump, reverb, type Fx } from './effects.ts';
 import { instruments, type InstrumentName } from './instruments.ts';

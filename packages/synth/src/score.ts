@@ -1,6 +1,6 @@
 // A score is a whole piece of music as data: a tempo, and tracks that each play a pattern on an instrument.
 // renderScore turns one into sound.
-import { TenvideoError } from 'tenvideo';
+import { TenvideoError } from '@tensorworks-net/tenvideo';
 import { drumTail, renderDrum, type Kit } from './drums.ts';
 import { clamp, panGains, rng } from './dsp.ts';
 import { applyEffect, effectTail, limit, type Fx } from './effects.ts';

@@ -7,8 +7,8 @@
 //
 // That is the way to write a script: its parts are functions that take their values as options and are exported,
 // and the film is one too. Then another script, or the command line, can use any of it differently.
-import { composition, layer, sequence, type Composition } from 'tenvideo';
-import { generate, song, type Style } from '@tenvideo/synth';
+import { composition, layer, sequence, type Composition } from '@tensorworks-net/tenvideo';
+import { generate, song, type Style } from '@tensorworks-net/tenvideo-synth';
 import { blinds, scanlines, warm } from './custom.ts';
 import { cassette } from './lib/cassette.ts';
 import { titleCard } from './lib/cards.ts';

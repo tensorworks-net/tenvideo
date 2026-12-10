@@ -1,4 +1,4 @@
-// @tenvideo/3d: 3D scenes as Tenvideo layers. Models, shapes, extruded text, materials, lights, shadows and
+// @tensorworks-net/tenvideo-3d: 3D scenes as Tenvideo layers. Models, shapes, extruded text, materials, lights, shadows and
 // cameras, described as plain values (any of them a function of time) and drawn by three.js.
 export {
   ambient, box, chrome, cone, custom, cylinder, extrude, floor, glass, glowing, gold, group3d, hemisphere, material, matte, metal, model, modelInfo, orbit, plane, plastic, point,

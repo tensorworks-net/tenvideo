@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { composition, createCanvas, createRenderer, layer, loadImage, renderStill, silentLogger, solid, text, type DrawContext, type Layer, type LayerLike, type Source, type Vec2 } from 'tenvideo';
+import { composition, createCanvas, createRenderer, layer, loadImage, renderStill, silentLogger, solid, text, type DrawContext, type Layer, type LayerLike, type Source, type Vec2 } from '@tensorworks-net/tenvideo';
 import {
   annotate, annotateInTurn, annotation, markTime, random, roughArrow, roughCircle, roughen, roughEllipse, roughLine, roughPath, roughPolygon, roughRect, sketch,
   type AnnotationType, type FillStyle

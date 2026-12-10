@@ -5,8 +5,8 @@
 //
 // Exported for other scripts: the song (`exampleSong`), a row of dots that light on the beat of any song
 // (`beatDots`), and a titled section that lasts from one bar to another (`section`).
-import { composition, ellipse, fade, grow, layer, linearGradient, rect, solid, text, type Composition, type Layer, type Vec2 } from 'tenvideo';
-import { arpeggio, bass, chords, delay, drums, join, melody, rest, reverb, sfx, song, type SynthSource } from '@tenvideo/synth';
+import { composition, ellipse, fade, grow, layer, linearGradient, rect, solid, text, type Composition, type Layer, type Vec2 } from '@tensorworks-net/tenvideo';
+import { arpeggio, bass, chords, delay, drums, join, melody, rest, reverb, sfx, song, type SynthSource } from '@tensorworks-net/tenvideo-synth';
 
 const font = 'Inter, sans-serif';
 

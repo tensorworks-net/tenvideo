@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { ffmpegVersion, probe } from 'tenvideo';
+import { ffmpegVersion, probe } from '@tensorworks-net/tenvideo';
 import { findWhisper, joinWords, transcribe, whisperDir, wordsOf } from '../src/index.ts';
 
 const model = process.env.TENVIDEO_TEST_WHISPER_MODEL ?? 'tiny.en';

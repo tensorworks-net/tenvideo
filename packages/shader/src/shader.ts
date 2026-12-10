@@ -8,7 +8,7 @@
 import {
   defineTransition, drawLayer, TenvideoError, ImageData, linear, param, toSize,
   type Animatable, type Effect, type PrepareContext, type SizeLike, type Source, type Surface, type SurfacePool, type Transition, type TransitionOptions
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import type { IsfHeader } from './glsl.ts';
 import { ShaderProgram, type Pixels, type ShaderCode } from './program.ts';
 import { closeShaders, keeper } from './runner.ts';

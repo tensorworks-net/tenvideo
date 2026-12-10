@@ -200,6 +200,9 @@ function chooseHardware(codec: 'h264' | 'hevc', encoder: VideoEncoder, chroma: '
   // (most hardware stops at 4096 px a side for H.264; of the hardware encoders only NVENC does 4:4:4, and only H.264)
   const limit = codec === 'hevc' ? 8192 : 4096;
   if (Math.max(width, height) > limit) return { why: `the hardware encoders cannot encode ${width}×${height} as ${codec === 'hevc' ? 'H.265' : 'H.264'}` };
+  // (and each has a smallest frame, which differs by chip and codec: a GTX 1060 refuses 32×32 as H.264 and 64×256
+  // as H.265. Under 256 px a side the software encoders are as quick, so small frames never go to hardware)
+  if (Math.min(width, height) < 256) return { why: `${width}×${height} is too small for the hardware encoders (some refuse a side under 256 px)` };
   if (width % 2 || height % 2) return { why: `the hardware encoders need an even width and height, not ${width}×${height}` };
   for (const kind of kinds) {
     if (chroma === '4:4:4' && !(kind === 'nvenc' && codec === 'h264')) continue;

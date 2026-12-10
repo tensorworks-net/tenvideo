@@ -9,7 +9,7 @@
 //   ] })
 import { readFileSync } from 'node:fs';
 import { geoCircle, geoDistance, geoInterpolate, geoPath, type GeoPermissibleObjects } from 'd3-geo';
-import { clamp, easeOutBack, TenvideoError, mixColor, Path2D, resolve, toEase, type Animatable, type Context2D, type EaseLike, type Vec2 } from 'tenvideo';
+import { clamp, easeOutBack, TenvideoError, mixColor, Path2D, resolve, toEase, type Animatable, type Context2D, type EaseLike, type Vec2 } from '@tensorworks-net/tenvideo';
 import type { Feature, LineString } from 'geojson';
 import { countriesOf, locate, type Country, type LonLat, type Place } from './data.ts';
 import type { MapFrame, MapItem } from './frame.ts';

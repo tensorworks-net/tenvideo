@@ -1,7 +1,7 @@
 // Builds the map data that ships with the module from Natural Earth (public domain, naturalearthdata.com):
 // countries, lakes and rivers at two levels of detail as TopoJSON, and a list of cities.
 //
-//   npm run data -w @tenvideo/map
+//   npm run data -w @tensorworks-net/tenvideo-map
 //
 // It downloads the GeoJSON from Natural Earth's repository, keeps the few properties the module uses, and writes
 // data/world-110m.json, data/world-50m.json and data/places.json. Run it again to take a newer Natural Earth.

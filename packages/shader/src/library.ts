@@ -4,7 +4,7 @@
 // top left, as everywhere in Tenvideo; the functions turn them into the pixels a shader counts in.
 //
 // The code is written for this module (MIT, like the rest): `glsl` has the text of each, to start your own from.
-import { resolve, type Animatable, type Effect, type Transition, type TransitionOptions, type Vec2 } from 'tenvideo';
+import { resolve, type Animatable, type Effect, type Transition, type TransitionOptions, type Vec2 } from '@tensorworks-net/tenvideo';
 import { shader, shaderTransition, type ShaderSource } from './shader.ts';
 import { effectsGlsl } from './library/effects.ts';
 import { generatorsGlsl } from './library/generators.ts';

@@ -14,7 +14,7 @@
 import {
   clamp, createCanvas, easeOutBack, easeOutCubic, fillStyle, TenvideoError, lerp, resolve,
   type Animatable, type Context2D, type DrawContext, type Fill, type PrepareContext, type Size, type Source, type Vec2
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import type { Caption, Word } from './caption.ts';
 import { readCaptions } from './files.ts';
 import { pageIndexAt, paginate, type Page, type PageOptions } from './pages.ts';

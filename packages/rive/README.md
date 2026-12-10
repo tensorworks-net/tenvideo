@@ -1,15 +1,15 @@
-# @tenvideo/rive
+# @tensorworks-net/tenvideo-rive
 
 [Rive](https://rive.app) animations (`.riv` files) as [Tenvideo](https://www.npmjs.com/package/tenvideo) layers: an artboard played by its timeline animations, or driven by one of its state machines with inputs that change over time.
 
 ```sh
-npm install tenvideo @tenvideo/rive playwright
+npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-rive playwright
 npx playwright install chromium
 ```
 
 ```ts
-import { composition, layer, solid } from 'tenvideo';
-import { rive } from '@tenvideo/rive';
+import { composition, layer, solid } from '@tensorworks-net/tenvideo';
+import { rive } from '@tensorworks-net/tenvideo-rive';
 
 export default composition({
   size: [1920, 1080],
@@ -52,7 +52,7 @@ export default composition({
 
 ## How it is drawn, and time
 
-Rive's own runtime draws the animation: [`@rive-app/canvas-advanced`](https://www.npmjs.com/package/@rive-app/canvas-advanced) (MIT), the WebAssembly build for Canvas 2D, loaded from `node_modules` (never a CDN) into a headless Chromium, the way `@tenvideo/shader` and `@tenvideo/3d` run. What Canvas 2D cannot draw (feathered edges, image meshes) the runtime draws through WebGL 2, which Chromium has in software where there is no GPU. One Chromium serves every Rive layer of a render and closes when it ends; `configureRive({ keep: true })` keeps it for the next render (`closeRive()` when done), and `configureRive({ args, channel, executablePath, timeout })` changes how it starts. The picture comes back at the pixel size the layer is shown at, so it is sharp at any scale.
+Rive's own runtime draws the animation: [`@rive-app/canvas-advanced`](https://www.npmjs.com/package/@rive-app/canvas-advanced) (MIT), the WebAssembly build for Canvas 2D, loaded from `node_modules` (never a CDN) into a headless Chromium, the way `@tensorworks-net/tenvideo-shader` and `@tensorworks-net/tenvideo-3d` run. What Canvas 2D cannot draw (feathered edges, image meshes) the runtime draws through WebGL 2, which Chromium has in software where there is no GPU. One Chromium serves every Rive layer of a render and closes when it ends; `configureRive({ keep: true })` keeps it for the next render (`closeRive()` when done), and `configureRive({ args, channel, executablePath, timeout })` changes how it starts. The picture comes back at the pixel size the layer is shown at, so it is sharp at any scale.
 
 A timeline animation is a function of time: each frame sets it to the frame's time (wrapped by its loop or ping-pong) and applies it. A state machine is not: what it shows depends on everything it was told before. It is stepped from the layer's start in steps of `1 / rate` seconds, with each input read as it is at each step and each trigger fired at the step its time falls in. A render asks for frames in order and pays one step a frame. A frame asked for out of order (a still, `--from`, a jump back) starts the machine over from its first step, so the same time always gives the same picture, at the cost of replaying. A state machine shown by two layers at different times at once replays often; give each layer its own `rive()`.
 

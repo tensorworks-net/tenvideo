@@ -1,15 +1,15 @@
-# @tenvideo/visualizer
+# @tensorworks-net/tenvideo-visualizer
 
-Sound made visible in [Tenvideo](https://www.npmjs.com/package/tenvideo) videos: spectrum bars, waveforms, level meters, and any property of any layer driven by the music's loudness, a band of it, or its beats. The sound can be a file or music written in code with [`@tenvideo/synth`](https://www.npmjs.com/package/@tenvideo/synth) or [`@tenvideo/midi`](https://www.npmjs.com/package/@tenvideo/midi).
+Sound made visible in [Tenvideo](https://www.npmjs.com/package/tenvideo) videos: spectrum bars, waveforms, level meters, and any property of any layer driven by the music's loudness, a band of it, or its beats. The sound can be a file or music written in code with [`@tensorworks-net/tenvideo-synth`](https://www.npmjs.com/package/@tensorworks-net/tenvideo-synth) or [`@tensorworks-net/tenvideo-midi`](https://www.npmjs.com/package/@tensorworks-net/tenvideo-midi).
 
 ```sh
-npm install tenvideo @tenvideo/visualizer
+npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-visualizer
 ```
 
 ```ts
-import { composition, layer, linearGradient, map, solid } from 'tenvideo';
-import { level, spectrum, waveform } from '@tenvideo/visualizer';
-import { generate, song } from '@tenvideo/synth';
+import { composition, layer, linearGradient, map, solid } from '@tensorworks-net/tenvideo';
+import { level, spectrum, waveform } from '@tensorworks-net/tenvideo-visualizer';
+import { generate, song } from '@tensorworks-net/tenvideo-synth';
 
 const music = song(generate({ style: 'house', seed: 3 }));      // or 'episode.mp3'
 

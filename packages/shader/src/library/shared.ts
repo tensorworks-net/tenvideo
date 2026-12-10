@@ -3,7 +3,7 @@
 //
 //   import { NOISE, px, point } from './shared.ts';
 //   shaderEffect(code, { common: NOISE, uniforms: { radius: px(40), center: point([0.5, 0.5]) } })
-import { parseColor, resolve, type Animatable, type Effect, type SizeLike, type Vec2 } from 'tenvideo';
+import { parseColor, resolve, type Animatable, type Effect, type SizeLike, type Vec2 } from '@tensorworks-net/tenvideo';
 import type { ShaderInfo, UniformInput } from '../program.ts';
 import { shaderEffect } from '../shader.ts';
 

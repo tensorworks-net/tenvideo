@@ -4,9 +4,9 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 
 ## Unreleased
 
-First version.
+First version. Published under the `@tensorworks-net` scope on npm: the core is `@tensorworks-net/tenvideo` and each module is `@tensorworks-net/tenvideo-<name>`. The command is still `tenvideo`.
 
-### tenvideo
+### @tensorworks-net/tenvideo
 
 - Compositions, groups and layers with position, anchor, scale, rotation, opacity, fit and blend modes
 - Layer timing in seconds: start, duration, end, trim, speed, loop; timing by another source's markers
@@ -43,7 +43,7 @@ First version.
 - Motion blur: `motionBlur(source)` draws what is inside at several moments across a shutter and averages them (around a layer's source or a whole composition); the layer prop `motionBlur` blurs a layer's own movement from one picture; `trail(source)` draws fading copies lagging behind
 - Audio: `volume` as a function of time on layers, `audio()` and `video()` (an FFmpeg expression of straight lines between samples); `pitch` in semitones and `keepPitch: false` for a tape's change of speed (Rubber Band where FFmpeg has it); a reversed layer's sound plays backwards; a looping layer's sound loops
 - `overlay()` in a sequence: something drawn over a cut (a flash, a light leak, a whoosh) without the clips overlapping
-- Video: VP8/VP9 WebM with alpha keeps its transparency (decoded by libvpx); GIF and APNG with their own frame timing and transparency; frames of variable-rate files at their own times; `video(file, { loop: true })`; a clear error for animated WebP on FFmpeg before 7.1
+- Video: VP8/VP9 WebM with alpha keeps its transparency (decoded by libvpx); GIF and APNG with their own frame timing and transparency; frames of variable-rate files at their own times; `video(file, { loop: true })`; animated WebP where FFmpeg decodes it (asked of FFmpeg, not read from its version; 6.1 and 8.0.1 do not), and a clear error where it does not
 - `Source.bleed`: how far a source draws outside its box, so a flattened layer (faded, filtered) does not cut a shape's or a text's stroke
 - Fixed: a group's untimed layers vanished when the group's layer showed it longer than its last timed layer
 - Fixed: a looping layer's sound played once; sound that started late after a change of speed or a trim started at 0 (adelay moved only the timestamps)
@@ -51,7 +51,7 @@ First version.
 - Fixed: in a sequence, a clip shorter than the transitions on both sides let the clip after it pop in at full opacity
 - Fixed: a file is written under a temporary name and renamed when finished, so a failed or stopped render no longer replaces the previous file with half of one; a folder of frames no longer keeps frames of a longer earlier render; a GIF is the picture over black instead of a palette with holes where the frame was see-through; the progress line no longer prints a new line every frame while encoders report; FFmpeg stopping mid-render reports FFmpeg's own error instead of EPIPE; verification counts a folder's frames, checks transparency and a sound file's length; frame stores are written beside the old one and renamed into place, with `meta.json` replaced atomically, and a failed frame write is an error instead of a crash; a still past the end is an error instead of the last frame
 
-### @tenvideo/browser
+### @tensorworks-net/tenvideo-browser
 
 - `browser()`: recordings of web pages on a virtual clock, with a drawn pointer, typed input, drags, scrolling, a camera that zooms at full resolution, phone mode, markers, caching and checks
 - `recording.moments`: when each click and keystroke happened, for sound effects
@@ -65,7 +65,7 @@ First version.
 - `masked(effects, mask)`: effects applied to part of a layer, through a clip shape or another layer's alpha or brightness
 - Effects, transitions and sources can name sources of their own (`sources()`), which are prepared and disposed of with the rest; transitions are told the frame number, the frame rate and whether the render is a preview
 
-### @tenvideo/captions
+### @tensorworks-net/tenvideo-captions
 
 - Captions as data (`Caption`, `Word`): `parseSrt`, `parseVtt`, `parseSubtitles`, `toSrt`, `toVtt` (with word times as VTT karaoke timestamps), forgiving of byte-order marks, CRLF, missing hours, cue settings and markup; `shiftCaptions`, `scaleCaptions`, `mergeCaptions`, `wordsOf`, `sentences`
 - Transcripts read with their word times: `fromWhisperCpp`, `fromOpenAI`, `fromElevenLabs`, `fromAlignment` (ElevenLabs text to speech), `fromTranscript`, `readCaptions`
@@ -74,7 +74,7 @@ First version.
 - `transcribe()` and `transcription()`: speech to captions with whisper.cpp, which `installWhisper()` builds from a pinned release and `whisperModel()` downloads models for; transcripts cached by the file's content. `engine: 'openai'` uses OpenAI's API instead
 - `writeCaptions`, `writeCaptionFiles` (SRT and VTT beside a render) and `embedCaptions` (a subtitle track in the video)
 
-### @tenvideo/lottie
+### @tensorworks-net/tenvideo-lottie
 
 - `lottie()`: Lottie animations played by Skottie
 - Options `speed`, `reverse`, `loop` (round and round, or a number of times), `segment` (a marker's name or seconds), `text` (text layers by name), `images` (image assets by id or file name, embedded), `fit`; `size` takes a number for a square
@@ -82,13 +82,13 @@ First version.
 - `animatedEmoji()`: Google's Noto animated emoji (CC BY 4.0) by character or name, downloaded once into the cache; `emojiNames`, `emojiCodepoints()`
 - Changed: an animation in a box of another shape keeps its own shape (`fit: 'contain'`) where it was stretched; `fit: 'fill'` stretches it
 
-### @tenvideo/rive
+### @tensorworks-net/tenvideo-rive
 
 - `rive()`: Rive files as sources, drawn by Rive's own runtime (`@rive-app/canvas-advanced`) in headless Chromium: an artboard's timeline animations (mixed, sped up, reversed, offset) or a state machine with number, boolean and trigger inputs that change over time; text runs filled in; `fit` and `align` as Rive has them; embedded and given font and image assets
 - A frame is worked out from the layer's start, so stills and frames drawn out of order are the same as in a render
 - `riveInfo()` (artboards, animations, state machines and their inputs, assets), `riveFit()`, `configureRive()`, `closeRive()`, `riveRunnerInfo()`
 
-### @tenvideo/shader
+### @tensorworks-net/tenvideo-shader
 
 - `shader()`, `shaderEffect()`, `shaderTransition()`: GLSL fragment shaders as sources, effects and transitions, run by headless Chromium's WebGL 2 (a GPU where there is one, software otherwise)
 - Shadertoy, gl-transitions, ISF and plain fragment shaders, told apart from the code; uniforms by name, animated; textures from any source or layer; buffers that keep their contents between frames; compile errors with the line of your own code
@@ -99,7 +99,7 @@ First version.
 - More ready-made transitions: `pageCurl`, `pixelDissolve`, `crossZoom`, `dreamyZoom`, `rippleWipe`, `filmBurnCut`, `swirl`, `doorway`
 - `glsl.gradientNoise`: three-dimensional gradient noise and integer hashes for Shadertoy code
 
-### @tenvideo/map
+### @tensorworks-net/tenvideo-map
 
 - `map()`: the world as a source, in 24 projections and 16 styles (`light`, `dark`, `political`, `atlas`, `blueprint`, `neon`, `ink`, `natural`, `midnight`, `pastel`, `wire`, `dots`, `papercut`, `documentary`, `terrain`, `satellite`), every part of a style changeable
 - Natural Earth's countries, lakes, rivers and cities and NASA's Blue Marble are included; places are found by name
@@ -112,7 +112,7 @@ First version.
 - `landsatTiles()` and `reliefTiles()` (NASA): photographs of the land and shaded relief at 30 metres; `relief: true` on any style; several sets of imagery one over another
 - `caption()`: words lying on the map; `highlight({ trace })`: a border that draws itself; styles `documentary` and `terrain`
 
-### @tenvideo/3d
+### @tensorworks-net/tenvideo-3d
 
 - `scene()`: a 3D scene as a source, drawn by three.js in headless Chromium's WebGL 2; clear where nothing is drawn, so it composites like any layer
 - Objects: `box`, `sphere`, `cylinder`, `cone`, `torus`, `plane`, `floor`, `extrude()` (SVG paths and shapes given depth), `text3d()` (words in any font, from the font's own outlines), `group3d()`
@@ -122,7 +122,7 @@ First version.
 - Cameras: perspective and orthographic, `orbit()`, tone mapping, exposure, fog; `project()` for pinning 2D layers to 3D places
 - `custom()`: three.js code of your own, from a module that runs in the engine's page
 
-### @tenvideo/midi
+### @tensorworks-net/tenvideo-midi
 
 - `midiSong()`: scores in the synth's notation played by a SoundFont's recorded instruments, with tempo changes, expression and other controller curves, pitch bend, the sustain pedal, percussion kits and any number of tracks
 - An orchestral General MIDI soundfont is included (MuseScore General, MIT); any `.sf2`, `.sf3` or `.dls` can be used instead
@@ -131,7 +131,7 @@ First version.
 - `pianoRoll()`: the music drawn as it plays; `notes()` for timing anything else to it
 - `trackLevels()`: how loud each track of a score is on its own, for balancing by numbers
 
-### @tenvideo/synth
+### @tensorworks-net/tenvideo-synth
 
 - `song()`: scores played by a polyphonic synthesizer (oscillators, FM, plucked strings, filters, envelopes), with 29 instruments, a 14-piece drum kit and nine effects
 - Notations for melodies, chord progressions, arpeggios, bass lines and drum patterns
@@ -143,7 +143,7 @@ First version.
 - A cue takes `duration`; `scoreKey()`, `parseKey()` and `patchOf()` are exported
 - Fixed: a loop whose tail (reverb, delay, long release) is longer than one time round is folded back all the way, without a seam; pentatonic, blues and whole-tone keys in `generate()` no longer lose notes; WAV files written by several threads at once no longer collide; a score's `volume` above 1 is louder instead of clipped (it is applied before the limiter); `cues()` plays each sound with its own `loop`, `fadeIn` and `fadeOut`; a changed instrument is synthesized again instead of reusing the cached sound of the old one; a one-off `sound()`'s `velocity` changes how loud it is
 
-### @tenvideo/visualizer
+### @tensorworks-net/tenvideo-visualizer
 
 - `spectrum()`: bars, mirrored bars, a smooth line or area, or bars round a circle; bar count, frequency range on a log, mel or linear scale, dB range, tilt, gradients, gaps, rounded ends, falling peak markers; every number animatable
 - `waveform()`: a strip that scrolls past now, the whole sound filling in as it plays, or an oscilloscope; bars, lines or filled shapes
@@ -153,7 +153,7 @@ First version.
 - Sound from any file FFmpeg reads or any source with sound (synth, MIDI, a composition's mix), decoded once into the cache folder: `loadAudio()`, `audioSamples()`
 - The parts: `realFft`, `complexFft`, `windowFunction`, `bandLevels`, `bandEdges`, `waveformAt`, `traceSmooth`, `smoothPath`; smoothing worked out from the time alone, so any frame stands alone
 
-### @tenvideo/sketch
+### @tensorworks-net/tenvideo-sketch
 
 - Hand-drawn shapes as sources: `roughLine`, `roughRect`, `roughEllipse`, `roughCircle`, `roughPolygon`, `roughArc`, `roughPath`, `roughArrow` (straight or bent, open or filled heads at either end); `sketch()` for several as one drawing
 - Doubled, wandering outlines with `roughness`, `bowing`, `strokeWidth` and `seed`; fills of hachure, cross-hatch, zigzag, dots or solid colour, with angle, gap and weight

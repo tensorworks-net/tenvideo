@@ -14,7 +14,7 @@
 // at 60 fps and the default 4096 that is 8 KB a frame, 29 MB a minute of sound, of which `memory` (64 MB by default)
 // is kept before the oldest are let go. Nothing about a frame depends on that: one let go is worked out again if it
 // is wanted. Decoded sound is 192 KB a second (11.5 MB a minute) for each channel kept, all of it in memory.
-import { clamp, TenvideoError } from 'tenvideo';
+import { clamp, TenvideoError } from '@tensorworks-net/tenvideo';
 import type { AudioData } from './audio.ts';
 import { realFft, windowFunction, windowGain, type WindowName } from './fft.ts';
 

@@ -13,7 +13,7 @@
 // on the sample where the sound rises most steeply, so cuts land on the attack itself. Beats are the period that
 // repeats most in that flux (between `tempo` bpm), lined up with the onsets. For music made in code (a synth song,
 // a MIDI piece) the beats are not guessed: they are read from its score.
-import { TenvideoError, isSource, type Source } from 'tenvideo';
+import { TenvideoError, isSource, type Source } from '@tensorworks-net/tenvideo';
 import { bandRange, type Band } from './analysis.ts';
 import { loadAudio, type AudioData, type AudioInput, type DecodeOptions } from './audio.ts';
 import { realFft, windowFunction, windowGain } from './fft.ts';
@@ -131,7 +131,7 @@ export interface BeatGrid {
   at(beat: number): number;            // when beat n is (from 0, the first in `times`; also before and after them)
 }
 
-// What a source that knows its own beats has: @tenvideo/synth's songs, @tenvideo/midi's pieces
+// What a source that knows its own beats has: @tensorworks-net/tenvideo-synth's songs, @tensorworks-net/tenvideo-midi's pieces
 interface Scored extends Source { atBeat(beats: number): number; readonly seconds: number }
 const isScored = (value: unknown): value is Scored => isSource(value) && typeof (value as Scored).atBeat === 'function' && typeof (value as Scored).seconds === 'number';
 

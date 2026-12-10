@@ -13,8 +13,8 @@
 // Exported: the captions as a layer (`spokenCaptions`) and the clip (`captionsFilm`). To put .srt and .vtt files
 // next to the video, writeCaptionFiles('out/captions.mp4', readCaptions(SPEECH_CAPTIONS)) after rendering.
 import { join } from 'node:path';
-import { audio, composition, ellipse, fade, layer, linearGradient, solid, text, wiggle, type Composition, type Layer, type SizeLike, type Vec2 } from 'tenvideo';
-import { captions, transcription, type CaptionLook, type CaptionsOptions } from '@tenvideo/captions';
+import { audio, composition, ellipse, fade, layer, linearGradient, solid, text, wiggle, type Composition, type Layer, type SizeLike, type Vec2 } from '@tensorworks-net/tenvideo';
+import { captions, transcription, type CaptionLook, type CaptionsOptions } from '@tensorworks-net/tenvideo-captions';
 
 export const SPEECH = join(import.meta.dirname, 'assets/speech.m4a');
 export const SPEECH_CAPTIONS = join(import.meta.dirname, 'assets/speech.json');
@@ -56,7 +56,7 @@ export function captionsFilm({ look = 'karaoke', size = [1080, 1920], transcribe
       solid(linearGradient(colors, { angle: 160 })),
       // something slow behind the words, so the frame is not empty
       layer(ellipse({ size: [shorter * 0.9, shorter * 0.9], fill: 'rgba(124, 58, 237, 0.18)' }), { position: (time, info) => [width * 0.5 + driftX(time, info), height * 0.36 + driftY(time, info)] }),
-      layer(text('@tenvideo/captions', { size: Math.round(shorter * 0.04), weight: 600, font, fill: 'rgba(255, 255, 255, 0.6)' }), { position: [width / 2, height * 0.08], enter: fade() }),
+      layer(text('@tensorworks-net/tenvideo-captions', { size: Math.round(shorter * 0.04), weight: 600, font, fill: 'rgba(255, 255, 255, 0.6)' }), { position: [width / 2, height * 0.08], enter: fade() }),
       layer(audio(SPEECH)),
       spokenCaptions({ transcribe, model, ...style })
     ]

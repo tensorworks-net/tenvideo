@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import {
   TenvideoError, frames, FrameStoreWriter, readStore, toSize, type FramesSource, type PrepareContext, type Size, type SizeLike,
   type Source, type StoreMeta, type Vec2
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import type { BrowserContext, Page } from 'playwright';
 import { Camera } from './camera.ts';
 import { launch, ready, type Hinting } from './chromium.ts';

@@ -2,7 +2,7 @@
 //
 //   import { titleCard } from './lib/cards.ts';
 //   sequence([titleCard('one', { note: 'the first' }), crossfade(), titleCard('two', { colors: ['#16a34a', '#15803d'] })])
-import { fade, group, layer, linearGradient, slide, solid, text, toSize, type Layer, type LayerLike, type SizeLike } from 'tenvideo';
+import { fade, group, layer, linearGradient, slide, solid, text, toSize, type Layer, type LayerLike, type SizeLike } from '@tensorworks-net/tenvideo';
 
 export interface TitleCardOptions {
   note?: string;                    // the line beneath the title

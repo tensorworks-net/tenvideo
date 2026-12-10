@@ -10,5 +10,5 @@ Only the latest release is supported with fixes.
 
 - **A composition is a program.** `tenvideo render file.ts` imports and runs that file with your permissions, like `node file.ts`. Do not render compositions from sources you do not trust.
 - **Media files are parsed by FFmpeg and Skia.** Rendering untrusted video, image, font or Lottie files exposes those parsers to them. Keep FFmpeg up to date, and sandbox the render if the inputs are not yours.
-- **`@tenvideo/browser` drives a real Chromium.** It loads the URLs your scene gives it and runs their scripts. It launches Chromium with site isolation turned off so that cross-origin frames can be recorded, which is appropriate for recording your own application and not for browsing arbitrary sites.
+- **`@tensorworks-net/tenvideo-browser` drives a real Chromium.** It loads the URLs your scene gives it and runs their scripts. It launches Chromium with site isolation turned off so that cross-origin frames can be recorded, which is appropriate for recording your own application and not for browsing arbitrary sites.
 - **The cache folder** (`.tenvideo/`) holds every frame of every recording, including anything that was on screen. Treat it like the recordings themselves and keep it out of version control.

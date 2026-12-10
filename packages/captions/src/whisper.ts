@@ -18,7 +18,7 @@ import { availableParallelism, homedir } from 'node:os';
 import { basename, extname, join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { defaultCacheDir, TenvideoError, runFfmpeg, silentLogger, type Logger, type PrepareContext } from 'tenvideo';
+import { defaultCacheDir, TenvideoError, runFfmpeg, silentLogger, type Logger, type PrepareContext } from '@tensorworks-net/tenvideo';
 import type { Caption } from './caption.ts';
 import { transcribeOpenAI } from './openai.ts';
 import { fromWhisperCpp, type WhisperCppJson } from './transcripts.ts';
@@ -226,11 +226,11 @@ async function transcribeLocally(file: string, options: TranscribeOptions & { mo
   const location = { dir: options.dir, version: options.version };
   let binary = findWhisper(location);
   if (!binary) {
-    if (!install) throw new TenvideoError('whisper.cpp is not installed. Run installWhisper() from @tenvideo/captions, or set WHISPER_CPP_PATH to a whisper-cli you have built.');
+    if (!install) throw new TenvideoError('whisper.cpp is not installed. Run installWhisper() from @tensorworks-net/tenvideo-captions, or set WHISPER_CPP_PATH to a whisper-cli you have built.');
     binary = await installWhisper({ ...location, log, signal });
   }
   if (!install && !model.endsWith('.bin') && !existsSync(join(location.dir ?? whisperDir(), 'models', `ggml-${model}.bin`)))
-    throw new TenvideoError(`the whisper model ${model} has not been downloaded. Run whisperModel('${model}') from @tenvideo/captions.`);
+    throw new TenvideoError(`the whisper model ${model} has not been downloaded. Run whisperModel('${model}') from @tensorworks-net/tenvideo-captions.`);
   const modelFile = await whisperModel(model, { ...location, log, signal });
 
   // whisper.cpp reads 16 kHz mono WAV: anything FFmpeg can read is turned into that first

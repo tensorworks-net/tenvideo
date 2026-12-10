@@ -4,8 +4,8 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { audioClip, TenvideoError, type AudioClip, type PrepareContext, type Source } from 'tenvideo';
-import { wavSeconds, writeWav } from '@tenvideo/synth';
+import { audioClip, TenvideoError, type AudioClip, type PrepareContext, type Source } from '@tensorworks-net/tenvideo';
+import { wavSeconds, writeWav } from '@tensorworks-net/tenvideo-synth';
 import { BasicMIDI } from 'spessasynth_core';
 import { renderMidi, type MidiRenderOptions, type RenderedMidi } from './render.ts';
 import { compile, type CompiledTrack, type MidiScore } from './score.ts';

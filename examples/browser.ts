@@ -7,7 +7,7 @@
 //   npx tenvideo render examples/browser.ts --set task="Ship it" --set zoom=2
 //
 // `launchList()` makes the recording with other values; `recording` is the one with its own, which promo.ts uses.
-import { browser, type BrowserSource } from '@tenvideo/browser';
+import { browser, type BrowserSource } from '@tensorworks-net/tenvideo-browser';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 

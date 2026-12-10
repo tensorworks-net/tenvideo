@@ -1,5 +1,5 @@
 {
-  "name": "@tenvideo/map",
+  "name": "@tensorworks-net/tenvideo-map",
   "version": "0.1.0",
   "description": "Tenvideo module: maps in any style, with cameras that fly, routes that draw themselves, markers and highlighted countries; from a globe down to streets",
   "keywords": [
@@ -13,6 +13,7 @@
     "animation"
   ],
   "license": "MIT",
+  "publishConfig": { "access": "public" },
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -51,6 +52,6 @@
     "topojson-server": "^3.0.1"
   },
   "peerDependencies": {
-    "tenvideo": "^0.1.0"
+    "@tensorworks-net/tenvideo": "^0.1.0"
   }
 }

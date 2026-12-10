@@ -1,14 +1,14 @@
-# @tenvideo/captions
+# @tensorworks-net/tenvideo-captions
 
 Captions for [Tenvideo](https://www.npmjs.com/package/tenvideo) videos: read from subtitle files and transcripts, transcribed from speech on your own machine with [whisper.cpp](https://github.com/ggml-org/whisper.cpp), and shown as a layer, as subtitles or a few words at a time with the spoken word lit up.
 
 ```sh
-npm install tenvideo @tenvideo/captions
+npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-captions
 ```
 
 ```ts
-import { audio, composition, layer, solid } from 'tenvideo';
-import { captions, transcription } from '@tenvideo/captions';
+import { audio, composition, layer, solid } from '@tensorworks-net/tenvideo';
+import { captions, transcription } from '@tensorworks-net/tenvideo-captions';
 
 export default composition({
   size: [1080, 1920],

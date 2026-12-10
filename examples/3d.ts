@@ -12,12 +12,12 @@
 import {
   clamp, composition, crossfade, easeInOutCubic, easeOutBack, easeOutCubic, fade, group, layer, linearGradient, paint, rect, sequence, solid, text, tween,
   type Composition, type Group, type Layer, type Vec2
-} from 'tenvideo';
+} from '@tensorworks-net/tenvideo';
 import {
   ambient, box, chrome, cone, custom, cylinder, extrude, floor, glass, glowing, gold, group3d, matte, metal, model, orbit, plane, plastic, point, rubber, scene, sphere, spin, spot,
   sun, text3d, threePoint, torus,
   type MaterialOptions, type SceneObject, type SceneSource, type ShapeOptions, type Vec3
-} from '@tenvideo/3d';
+} from '@tensorworks-net/tenvideo-3d';
 import { FRAME, heading, score, type Look, type MusicOptions } from './maps.ts';
 
 const FONT = 'Inter, sans-serif';
@@ -61,7 +61,7 @@ export function titleScene({ word = 'TENVIDEO', sub = '3D', line = 'Models, mate
       layer(picture),
       layer(rect({ size: [FRAME.width, 260], fill: linearGradient([[0, 'rgba(6, 8, 12, 0)'], [1, 'rgba(6, 8, 12, 0.9)']], { angle: 180 }) }), { anchor: [0, 1], position: [0, FRAME.height] }),
       layer(text(line, { size: 34, weight: 500, fill: dim, font }), { position: [FRAME.width / 2, FRAME.height - 92], start: 1.2, enter: fade({ duration: 0.6 }) }),
-      layer(text('@tenvideo/3d', { size: 26, weight: 700, fill: ink, font, letterSpacing: 4 }), { position: [FRAME.width / 2, FRAME.height - 146], start: 0.9, enter: fade({ duration: 0.6 }) })
+      layer(text('@tensorworks-net/tenvideo-3d', { size: 26, weight: 700, fill: ink, font, letterSpacing: 4 }), { position: [FRAME.width / 2, FRAME.height - 146], start: 0.9, enter: fade({ duration: 0.6 }) })
     ]
   });
 }
@@ -304,7 +304,7 @@ export function lightsScene({ colors = ['#ff2a2a', '#22ff44', '#2a5cff'], power 
 
 // ---- the end ----------------------------------------------------------------------------------------------------------
 export interface EndOptions extends Look { title?: string; line?: string; credit?: string }
-export function endScene({ title = '@tenvideo/3d', line = 'Drawn by three.js, in the Chromium Playwright already brings', credit = 'Fox: PixelMannen (CC0), rigged and animated by tomkranis, glTF by AsoboStudio and scurest (CC BY 4.0)', ink = '#f8fafc', dim = '#a8b3c7', font = FONT }: EndOptions = {}): Group {
+export function endScene({ title = '@tensorworks-net/tenvideo-3d', line = 'Drawn by three.js, in the Chromium Playwright already brings', credit = 'Fox: PixelMannen (CC0), rigged and animated by tomkranis, glTF by AsoboStudio and scurest (CC BY 4.0)', ink = '#f8fafc', dim = '#a8b3c7', font = FONT }: EndOptions = {}): Group {
   const picture = scene({
     name: 'end', environmentIntensity: 1.5, environmentRotation: time => time * 30,
     objects: [text3d(title, { size: 1, depth: 0.22, bevel: 0.02, font, weight: 700, material: chrome({ roughness: 0.16 }), rotation: time => [0, -10 + time * 5, 0] })],

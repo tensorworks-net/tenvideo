@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import { dirname, join } from 'node:path';
 import { threadId } from 'node:worker_threads';
 import { VectorTile } from '@mapbox/vector-tile';
-import { clamp, createCanvas, defaultCacheDir, TenvideoError, loadImage, mixColor, Path2D, type Canvas, type Context2D, type Image, type Logger, type Path, type Size } from 'tenvideo';
+import { clamp, createCanvas, defaultCacheDir, TenvideoError, loadImage, mixColor, Path2D, type Canvas, type Context2D, type Image, type Logger, type Path, type Size } from '@tensorworks-net/tenvideo';
 import { PbfReader } from 'pbf';
 import { labelWidth, writeLabel } from './labels.ts';
 import type { View } from './projection.ts';

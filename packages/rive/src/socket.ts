@@ -1,6 +1,6 @@
 // A WebSocket server of one connection, on this machine only: how pixels come back from the page that draws the
 // Rive animations, with a small HTTP server beside it for what that page loads (the Rive runtime and its
-// WebAssembly). (The socket is @tenvideo/3d's, which has the same need; modules do not depend on each other, so
+// WebAssembly). (The socket is @tensorworks-net/tenvideo-3d's, which has the same need; modules do not depend on each other, so
 // it is here too.) Pictures are megabytes a frame. Through the browser's debugging protocol they would travel as
 // base64 inside JSON, several times slower. Only what this needs of the protocol: binary messages, whole or in
 // fragments, from one client that must know the path it was given.

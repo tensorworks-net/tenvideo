@@ -1,14 +1,14 @@
 // Fills, the way they are done with a pen: parallel strokes at an angle (hachure), the same again across them
 // (cross-hatch), one stroke going back and forth (zigzag), dots, or a solid colour swept in like a broad marker.
 //
-//   import { fillMarks, random } from '@tenvideo/sketch';
+//   import { fillMarks, random } from '@tensorworks-net/tenvideo-sketch';
 //
 //   const square = [[0, 0], [200, 0], [200, 200], [0, 200]];
 //   fillMarks([square], { style: 'hachure', color: '#e11d48', angle: -41, gap: 12, weight: 2 }, random(7));
 //
 // A fill is worked out against the outline the shape is meant to have (one or more rings, filled even-odd) and
 // stays inside it: each stroke stops short of the edge by half its width and by as far as the hand wanders.
-import type { Vec2 } from 'tenvideo';
+import type { Vec2 } from '@tensorworks-net/tenvideo';
 import { areaMark, dotMark, lineMark, type Mark } from './marks.ts';
 import { roughen, type HandOptions } from './rough.ts';
 

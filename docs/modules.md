@@ -3,7 +3,7 @@
 A module adds something to Tenvideo: usually a kind of source, sometimes effects or transitions. There is no plugin registry and nothing to register. A module exports functions that return objects of the right shape, and those objects are used like the built-in ones:
 
 ```ts
-import { layer } from 'tenvideo';
+import { layer } from '@tensorworks-net/tenvideo';
 import { particles } from 'tenvideo-particles';
 
 layer(particles({ count: 400 }), { blend: 'screen' })
@@ -25,7 +25,7 @@ The built-in sources, effects and transitions are written against the same contr
 A source draws itself at a time. This one is a ring that fills as its layer's time passes:
 
 ```ts
-import { defineSource, type Source } from 'tenvideo';
+import { defineSource, type Source } from '@tensorworks-net/tenvideo';
 
 export function countdown({ size = 300, color = '#38bdf8', seconds = 3 } = {}): Source {
   return defineSource({
@@ -112,7 +112,7 @@ export function sprite(file: string): Source {
 `draw` may be asked for any time, in any order. A source that can only play forwards (a browser, a simulation, a game) records itself during `prepare` and plays the recording back. The core has the two halves of this: `FrameStoreWriter` writes frames into a folder with a `meta.json`, and `frames()` plays such a folder.
 
 ```ts
-import { frames, FrameStoreWriter, readStore, type FramesSource, type Source } from 'tenvideo';
+import { frames, FrameStoreWriter, readStore, type FramesSource, type Source } from '@tensorworks-net/tenvideo';
 import { join } from 'node:path';
 
 export function simulation(name: string, seconds: number): Source {
@@ -142,13 +142,13 @@ export function simulation(name: string, seconds: number): Source {
 }
 ```
 
-Record at `context.fps` and `context.scale`, so that a 4K render gets 4K frames. A store can carry `markers` (named moments, which the source should expose as `source.markers`) and arbitrary `data`. `@tenvideo/browser` is built exactly this way.
+Record at `context.fps` and `context.scale`, so that a 4K render gets 4K frames. A store can carry `markers` (named moments, which the source should expose as `source.markers`) and arbitrary `data`. `@tensorworks-net/tenvideo-browser` is built exactly this way.
 
 The writer builds the store in a folder beside `dir` and renames it into place when it is finished, so a store already there stays readable until then; call `writer.abort()` if the recording fails, to take the half-made one away. Honour `context.reuse`: a render on several threads prepares the composition once on the main thread, then once on every worker thread with `reuse: true`, and a source that looks in the cache when asked to is made once, not once per thread. Anything a module starts for itself at the module level (a browser, a server) is started once per thread.
 
 ## Sources with sound
 
-A source with sound returns `AudioClip`s from `audio()`, in its own time. It does not decode or mix anything: the clips are mapped through layer timing on the way up and mixed by FFmpeg at the end. A source that generates its sound writes it to a file under `context.cacheDir` during `prepare` and reports that file; `@tenvideo/synth` works this way.
+A source with sound returns `AudioClip`s from `audio()`, in its own time. It does not decode or mix anything: the clips are mapped through layer timing on the way up and mixed by FFmpeg at the end. A source that generates its sound writes it to a file under `context.cacheDir` during `prepare` and reports that file; `@tensorworks-net/tenvideo-synth` works this way.
 
 ```ts
 audio: () => [audioClip('narration.wav', { start: 0.5, duration: 12, volume: 0.9 })]
@@ -159,7 +159,7 @@ audio: () => [audioClip('narration.wav', { start: 0.5, duration: 12, volume: 0.9
 An effect changes a layer's picture. The short way is a CSS filter string, which Skia applies natively:
 
 ```ts
-import { defineEffect, param, type Animatable, type Effect } from 'tenvideo';
+import { defineEffect, param, type Animatable, type Effect } from '@tensorworks-net/tenvideo';
 
 export const warm = (amount: Animatable<number> = 1): Effect => defineEffect({
   kind: 'warm',
@@ -172,7 +172,7 @@ export const warm = (amount: Animatable<number> = 1): Effect => defineEffect({
 The long way is `apply(surface, frame)`, which can do anything with the surface's canvas. For work on the pixels themselves, `pixelEffect` wraps the read and write:
 
 ```ts
-import { pixelEffect } from 'tenvideo';
+import { pixelEffect } from '@tensorworks-net/tenvideo';
 
 export const scanlines = (strength = 0.25) =>
   pixelEffect('scanlines', (data, width, height, frame) => {
@@ -190,7 +190,7 @@ An effect that draws beyond the layer's edges (a shadow, a glow) declares `paddi
 
 Per-pixel JavaScript is slow at 4K. Prefer a filter, or canvas compositing, where one will do.
 
-An effect that needs something loaded or started before the first frame (a file, a process) hands it over as sources: `sources()` returns them, and the core prepares each before rendering and disposes of it after, with every other source. `@tenvideo/shader` starts its GLSL runner and compiles the shader this way. `apply` may be `async`.
+An effect that needs something loaded or started before the first frame (a file, a process) hands it over as sources: `sources()` returns them, and the core prepares each before rendering and disposes of it after, with every other source. `@tensorworks-net/tenvideo-shader` starts its GLSL runner and compiles the shader this way. `apply` may be `async`.
 
 ```ts
 const table = lookupTable('film.cube');   // a Source with prepare() and dispose(); its draw() can do nothing
@@ -204,7 +204,7 @@ An effect that wraps other effects, as `masked()` does, passes their `sources()`
 A transition draws a frame part way from one clip to the next. It is given both clips as finished pictures and a progress from 0 to 1, already eased:
 
 ```ts
-import { defineTransition, easeInOutCubic, type Transition, type TransitionOptions } from 'tenvideo';
+import { defineTransition, easeInOutCubic, type Transition, type TransitionOptions } from '@tensorworks-net/tenvideo';
 
 export const blinds = ({ slats = 12, ...options }: TransitionOptions & { slats?: number } = {}): Transition =>
   defineTransition('blinds', options, easeInOutCubic, (ctx, { from, to, progress, size }) => {
@@ -254,8 +254,8 @@ The built-in shapes, `group` and `parted` all do this, and a group gathers its l
 
 ## Packaging
 
-- List `tenvideo` as a **peer dependency**, not a dependency, so an application has one copy of the core.
-- If the module needs the native canvas (its `Path2D`, its Lottie player), take it from the core (`import { native, createCanvas, Path2D } from 'tenvideo'`) and do not depend on `@napi-rs/canvas` yourself. Two copies of a native canvas cannot draw each other's objects.
+- List `@tensorworks-net/tenvideo` as a **peer dependency**, not a dependency, so an application has one copy of the core.
+- If the module needs the native canvas (its `Path2D`, its Lottie player), take it from the core (`import { native, createCanvas, Path2D } from '@tensorworks-net/tenvideo'`) and do not depend on `@napi-rs/canvas` yourself. Two copies of a native canvas cannot draw each other's objects.
 - Name it `tenvideo-<thing>`, or `@scope/tenvideo-<thing>`, and add the `tenvideo` keyword so it can be found.
 - Export a function per source, effect or transition, named for what it makes: `lottie(...)`, `browser(...)`, `shaderEffect(...)`.
 - A source that draws from other sources which are not its layers (a texture for a shader, say) prepares them itself and lists them in its own `sources()`, so that they are disposed of.

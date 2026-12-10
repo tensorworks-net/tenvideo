@@ -1,12 +1,13 @@
 {
-  "name": "tenvideo",
+  "name": "@tensorworks-net/tenvideo",
   "version": "0.1.0",
   "description": "Video from code: a layer compositor with animation, effects, masks, transitions and audio, rendered frame by frame",
   "keywords": ["video", "motion-graphics", "compositor", "animation", "ffmpeg", "canvas", "render", "programmatic-video"],
   "license": "MIT",
+  "publishConfig": { "access": "public" },
   "type": "module",
   "engines": { "node": ">=22.18" },
-  "bin": { "tenvideo": "./dist/cli.js" },
+  "bin": { "tenvideo": "dist/cli.js" },
   "exports": {
     ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
     "./package.json": "./package.json"

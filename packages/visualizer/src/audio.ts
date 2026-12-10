@@ -4,7 +4,7 @@
 //
 //   const sound = await loadAudio('music.mp3');                   // mixed to one channel, 48 kHz
 //   const both = await loadAudio('music.mp3', { channels: 'all' });
-//   const song = await loadAudio(mySong);                          // a source that makes sound: @tenvideo/synth, /midi
+//   const song = await loadAudio(mySong);                          // a source that makes sound: @tensorworks-net/tenvideo-synth, /midi
 //
 // Anything here that takes sound takes any of: a file FFmpeg can read, a Tenvideo source with sound (a `song()`,
 // a `midiSong()`, an `audio()` layer's source, a whole composition) or sound already loaded.
@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve as resolvePath } from 'node:path';
-import { audioMix, defaultCacheDir, ffmpegVersion, TenvideoError, isSource, probe, silentLogger, type AudioClip, type PrepareContext, type Source } from 'tenvideo';
+import { audioMix, defaultCacheDir, ffmpegVersion, TenvideoError, isSource, probe, silentLogger, type AudioClip, type PrepareContext, type Source } from '@tensorworks-net/tenvideo';
 
 // (bumped whenever decoding changes what is kept, so old files in the cache are not used)
 const FORMAT = 1;

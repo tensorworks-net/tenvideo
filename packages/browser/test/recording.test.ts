@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { after, test } from 'node:test';
-import { composition, createRenderer, layer, readStore, silentLogger, timeOf, type Logger, type Source } from 'tenvideo';
+import { composition, createRenderer, layer, readStore, silentLogger, timeOf, type Logger, type Source } from '@tensorworks-net/tenvideo';
 import { chromium } from 'playwright';
 import { browser } from '../src/index.ts';
 

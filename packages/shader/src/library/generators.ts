@@ -10,7 +10,7 @@
 //
 // Lengths are in units, points are fractions of the box from its top left, angles are degrees clockwise. The
 // code is written for this module; `glsl` in library.ts has the text of each.
-import { createCanvas, resolve, seeded, type Animatable, type Canvas, type Vec2 } from 'tenvideo';
+import { createCanvas, resolve, seeded, type Animatable, type Canvas, type Vec2 } from '@tensorworks-net/tenvideo';
 import type { UniformInput } from '../program.ts';
 import { shader, type ShaderSource } from '../shader.ts';
 import { clockwise, COLOR, GRADIENT, lifetime, NOISE, PALETTE, paletteOf, point, px, seedOf, type PictureOptions } from './shared.ts';

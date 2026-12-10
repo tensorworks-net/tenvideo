@@ -23,7 +23,7 @@ This is a tour of the core. Each section is short; the types in your editor have
 A composition is the canvas: a size, a frame rate and a stack of layers, bottom first.
 
 ```ts
-import { composition, solid, text } from 'tenvideo';
+import { composition, solid, text } from '@tensorworks-net/tenvideo';
 
 export default composition({
   size: [1920, 1080],
@@ -123,7 +123,7 @@ layer(logo, { rotation: time => time * 90 })
 The helpers build such functions:
 
 ```ts
-import { keyframes, tween, wiggle, delay, spring } from 'tenvideo';
+import { keyframes, tween, wiggle, delay, spring } from '@tensorworks-net/tenvideo';
 
 position: keyframes([[0, [200, 540]], [1.2, [960, 540], 'easeOutCubic'], [3, [960, 300]]])
 opacity:  tween(0, 1, { start: 0.5, duration: 0.8 })
@@ -296,7 +296,7 @@ layer(cursor({
 }))
 ```
 
-`ink`, `paper` and `shadow` set its colours; `press` and `ring` (or `false`) its click. The drawings are the ones `@tenvideo/browser` draws into its recordings (`cursorShapes`, `cursorSvg`, `drawCursor`).
+`ink`, `paper` and `shadow` set its colours; `press` and `ring` (or `false`) its click. The drawings are the ones `@tensorworks-net/tenvideo-browser` draws into its recordings (`cursorShapes`, `cursorSvg`, `drawCursor`).
 
 `paint` is the escape hatch: the context is the standard Canvas 2D API.
 
@@ -474,10 +474,10 @@ const moon = parted({ size: [854, 480], background: '#eee', settled: ['moon'], p
 
 ## Shaders
 
-`@tenvideo/shader` runs GLSL fragment shaders, in the three places a film already has for such a thing:
+`@tensorworks-net/tenvideo-shader` runs GLSL fragment shaders, in the three places a film already has for such a thing:
 
 ```ts
-import { flowGradient, glitch, noiseDissolve, shader, shaderEffect, shaderTransition } from '@tenvideo/shader';
+import { flowGradient, glitch, noiseDissolve, shader, shaderEffect, shaderTransition } from '@tensorworks-net/tenvideo-shader';
 
 layer(shader(code), { mask: clipRect({ radius: 32 }) })       // a source: the shader draws the picture
 layer(title, { effects: [shaderEffect(code)] })               // an effect: the shader changes a layer's picture
@@ -512,10 +512,10 @@ Shaders are run by headless Chromium (`npx playwright install chromium`), on the
 
 ## Maps
 
-`@tenvideo/map` draws the world, or any part of it, as a source:
+`@tensorworks-net/tenvideo-map` draws the world, or any part of it, as a source:
 
 ```ts
-import { flight, highlight, map, marker, route } from '@tenvideo/map';
+import { flight, highlight, map, marker, route } from '@tensorworks-net/tenvideo-map';
 
 map({ fit: 'Japan', style: 'dark', labels: true })                           // a country, in a style
 map({ projection: 'globe', style: 'satellite', center: t => [t * 12, 20] })  // the photographed Earth, turning
@@ -534,10 +534,10 @@ The world's countries, cities and a satellite photograph come with it; `streets:
 
 ## 3D
 
-`@tenvideo/3d` draws a 3D scene as a source, with three.js:
+`@tensorworks-net/tenvideo-3d` draws a 3D scene as a source, with three.js:
 
 ```ts
-import { box, floor, gold, model, orbit, plane, scene, sun, text3d } from '@tenvideo/3d';
+import { box, floor, gold, model, orbit, plane, scene, sun, text3d } from '@tensorworks-net/tenvideo-3d';
 
 const room = scene({
   objects: [
@@ -557,11 +557,11 @@ Every value can be a function of time. The picture is clear where nothing is dra
 
 ## Lottie and Rive
 
-[`@tenvideo/lottie`](../packages/lottie) plays Lottie animations, and [`@tenvideo/rive`](../packages/rive) plays Rive files, each from its vectors at the size it is shown:
+[`@tensorworks-net/tenvideo-lottie`](../packages/lottie) plays Lottie animations, and [`@tensorworks-net/tenvideo-rive`](../packages/rive) plays Rive files, each from its vectors at the size it is shown:
 
 ```ts
-import { animatedEmoji, lottie } from '@tenvideo/lottie';
-import { rive } from '@tenvideo/rive';
+import { animatedEmoji, lottie } from '@tensorworks-net/tenvideo-lottie';
+import { rive } from '@tensorworks-net/tenvideo-rive';
 
 layer(lottie('intro.json', { segment: 'logo', speed: 1.5, text: { Title: 'Hello' } }))
 layer(animatedEmoji('🎉', { size: 200 }), { start: 2 })                       // Google's animated emoji (CC BY 4.0: credit them)
@@ -576,10 +576,10 @@ A Lottie animation can play a marker's stretch, backwards, faster or slower, and
 
 ## Sketches and annotations
 
-`@tenvideo/sketch` draws shapes as a person would with a pen, and draws them on:
+`@tensorworks-net/tenvideo-sketch` draws shapes as a person would with a pen, and draws them on:
 
 ```ts
-import { annotate, annotateInTurn, roughArrow, roughCircle, roughRect, sketch } from '@tenvideo/sketch';
+import { annotate, annotateInTurn, roughArrow, roughCircle, roughRect, sketch } from '@tensorworks-net/tenvideo-sketch';
 
 layer(roughCircle({ center: [120, 120], radius: 100, stroke: '#111', fill: '#f43f5e', duration: 1.5 }))   // drawn on in 1.5 s
 layer(sketch([                                                                                           // shapes drawn in turn
@@ -623,12 +623,12 @@ A level is in the time of whatever it is on (the layer's, or the sound's own) an
 
 `pitch` is in semitones. A change of speed keeps the pitch unless `keepPitch: false`. Pitch is shifted with FFmpeg's `rubberband` filter where it has one, and otherwise by resampling and `atempo`.
 
-No audio files to hand? [`@tenvideo/synth`](../packages/synth) synthesizes music and sound effects from code: `song(generate({ style: 'lofi' }))`, `sfx.whoosh()`.
+No audio files to hand? [`@tensorworks-net/tenvideo-synth`](../packages/synth) synthesizes music and sound effects from code: `song(generate({ style: 'lofi' }))`, `sfx.whoosh()`.
 
-For recorded instruments, [`@tenvideo/midi`](../packages/midi) plays a score from a SoundFont, in the same notation. An orchestra's sections, brass, choir and percussion come with it:
+For recorded instruments, [`@tensorworks-net/tenvideo-midi`](../packages/midi) plays a score from a SoundFont, in the same notation. An orchestra's sections, brass, choir and percussion come with it:
 
 ```ts
-import { chords, melody, midiSong, roll } from '@tenvideo/midi';
+import { chords, melody, midiSong, roll } from '@tensorworks-net/tenvideo-midi';
 
 const music = midiSong({
   bpm: 100,
@@ -645,10 +645,10 @@ layers: [film, music, layer(title, { start: music.atBar(1) })]
 
 ### Pictures from sound
 
-[`@tenvideo/visualizer`](../packages/visualizer) draws sound and lets it move things. The sound is a file, or any source with sound: a synth song, a MIDI piece, a composition.
+[`@tensorworks-net/tenvideo-visualizer`](../packages/visualizer) draws sound and lets it move things. The sound is a file, or any source with sound: a synth song, a MIDI piece, a composition.
 
 ```ts
-import { beats, level, spectrum, waveform } from '@tenvideo/visualizer';
+import { beats, level, spectrum, waveform } from '@tensorworks-net/tenvideo-visualizer';
 
 layers: [
   layer(music),
@@ -663,10 +663,10 @@ const { times } = await beats(music);                                           
 
 ## Captions
 
-[`@tenvideo/captions`](../packages/captions) shows what is said as it is said. Captions are data (text, a start and an end in seconds, and the times of the words), read from SRT and WebVTT files or from transcripts, or transcribed from the sound itself by whisper.cpp on your own machine:
+[`@tensorworks-net/tenvideo-captions`](../packages/captions) shows what is said as it is said. Captions are data (text, a start and an end in seconds, and the times of the words), read from SRT and WebVTT files or from transcripts, or transcribed from the sound itself by whisper.cpp on your own machine:
 
 ```ts
-import { captions, readCaptions, transcription } from '@tenvideo/captions';
+import { captions, readCaptions, transcription } from '@tensorworks-net/tenvideo-captions';
 
 layers: [
   film,
@@ -764,7 +764,7 @@ layer(someLayerAnotherModuleMade, { duration: 5, effects: [sepia()] })     // a 
 From code:
 
 ```ts
-import { render, renderStill, mp4, prores, gif, webm, pngSequence } from 'tenvideo';
+import { render, renderStill, mp4, prores, gif, webm, pngSequence } from '@tensorworks-net/tenvideo';
 
 const result = await render(film, { out: 'out', formats: [mp4({ codec: 'hevc' }), prores({ alpha: true })] });
 if (result.problems.length) console.warn(result.problems);
@@ -784,7 +784,7 @@ await renderStill(film, 'end', { out: 'poster.jpg', quality: 90 });     // JPEG 
 | `jpegSequence()`, `webpSequence()` | folders of smaller frames (`quality`); WebP keeps transparency |
 | `wav()`, `mp3()`, `aac()`, `flac()` | the sound alone, mixed; no frames are drawn when these are all that is asked for |
 
-`mp4()` aims at a visually lossless master by default (`quality: 'high'`). Flat graphics and screen recordings stay small at it; pictures full of moving noise, such as film grain over the whole frame, become very large. Pass `crf` (x264's scale: 14 is the default, 20 is a good delivery file, 23 is FFmpeg's own default) or `quality: 'draft'` for smaller files, or `bitrate: '8M'` for a file of a known size. `preset` is x264's speed (`slow` by default). `chroma: '4:4:4'` keeps every pixel's colour, which thin coloured lines and text in screen recordings need; browsers play it, some hardware players do not. `encoder` picks where it is encoded: `'auto'` tries each hardware encoder the machine may have by encoding a few frames with it once, and uses x264 when none works; `'gpu'` insists on one; `'nvenc'`, `'qsv'`, `'vaapi'` or `'videotoolbox'` names it (`TENVIDEO_VAAPI_DEVICE` names the VAAPI device, `/dev/dri/renderD128` by default).
+`mp4()` aims at a visually lossless master by default (`quality: 'high'`). Flat graphics and screen recordings stay small at it; pictures full of moving noise, such as film grain over the whole frame, become very large. Pass `crf` (x264's scale: 14 is the default, 20 is a good delivery file, 23 is FFmpeg's own default) or `quality: 'draft'` for smaller files, or `bitrate: '8M'` for a file of a known size. `preset` is x264's speed (`slow` by default). `chroma: '4:4:4'` keeps every pixel's colour, which thin coloured lines and text in screen recordings need; browsers play it, some hardware players do not. `encoder` picks where it is encoded: `'auto'` tries each hardware encoder the machine may have by encoding a few frames with it once, and uses x264 when none works or the frame is under 256 px a side (some hardware refuses small frames); `'gpu'` insists on one; `'nvenc'`, `'qsv'`, `'vaapi'` or `'videotoolbox'` names it (`TENVIDEO_VAAPI_DEVICE` names the VAAPI device, `/dev/dri/renderD128` by default).
 
 Several formats and a file name put each beside it under its own extension: `out: 'out/film.mp4'` with `[mp4(), wav()]` writes `out/film.mp4` and `out/film.wav`, the video with its sound and the sound alone. `muted: true` leaves the sound out. Formats without transparency are given the frame over black, a GIF included.
 

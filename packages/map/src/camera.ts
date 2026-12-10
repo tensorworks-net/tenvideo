@@ -6,7 +6,7 @@
 //   map({ camera: flight([{ at: 0, fit: 'world' }, { at: 3, fit: 'Japan' }, { at: 5, center: 'Tokyo', zoom: 9 }]) })
 //   map({ center: 'Kathmandu', zoom: 9, pitch: 55, bearing: t => t * 6 })    leaning back and circling: a flyover
 import { geoDistance, geoInterpolate, type GeoPermissibleObjects } from 'd3-geo';
-import { TenvideoError, toEase, type EaseLike } from 'tenvideo';
+import { TenvideoError, toEase, type EaseLike } from '@tensorworks-net/tenvideo';
 import type { Bounds, LonLat, Place } from './data.ts';
 import type { View } from './projection.ts';
 

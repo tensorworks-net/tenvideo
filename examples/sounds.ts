@@ -1,12 +1,12 @@
-// A listening tour of @tenvideo/synth: seven seconds of music in each style it can write, then every sound
+// A listening tour of @tensorworks-net/tenvideo-synth: seven seconds of music in each style it can write, then every sound
 // effect, each named on screen as it plays.
 //
 //   npx tenvideo render examples/sounds.ts
 //   npx tenvideo render examples/sounds.ts --set seed=3 --set seconds=5 --set 'styles=["lofi","house"]'
 //
 // Exported: a card that plays one style (`styleCard`) and the reel of sound effects (`sfxReel`).
-import { composition, crossfade, fade, group, layer, linearGradient, sequence, slide, solid, text, type Composition, type Layer } from 'tenvideo';
-import { generate, sfx, song, styles as everyStyle, type Style } from '@tenvideo/synth';
+import { composition, crossfade, fade, group, layer, linearGradient, sequence, slide, solid, text, type Composition, type Layer } from '@tensorworks-net/tenvideo';
+import { generate, sfx, song, styles as everyStyle, type Style } from '@tensorworks-net/tenvideo-synth';
 
 const font = 'Inter, sans-serif';
 const colors: Record<Style, [string, string]> = {

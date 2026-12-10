@@ -6,7 +6,7 @@
 //   3. if that frame's timers set off work in a worker or the network, wait for it to settle too;
 //   4. capture the frame (through the camera) as a PNG, into the frame store.
 // Time never moves while the recorder waits, so waiting only makes recordings slower, never different.
-import { TenvideoError, pngSize, type FrameStoreWriter, type Logger, type Rect, type Size } from 'tenvideo';
+import { TenvideoError, pngSize, type FrameStoreWriter, type Logger, type Rect, type Size } from '@tensorworks-net/tenvideo';
 import type { CDPSession, Page } from 'playwright';
 import type { Camera } from './camera.ts';
 import { capture } from './capture.ts';
