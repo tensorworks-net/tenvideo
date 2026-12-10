@@ -5,12 +5,14 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  # (Actions → CI → Run workflow: publishes whatever npm does not have yet, e.g. after a package's trusted publisher is added)
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -44,7 +46,7 @@ jobs:
   # npmjs.com: repository tensorworks-net/tenvideo, workflow ci.yml), or with an NPM_TOKEN secret if there is one.
   publish:
     needs: check
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -58,6 +60,8 @@ jobs:
       - name: Use an npm that can publish with trusted publishing
         run: npm install -g npm@latest
       - run: npm ci
+      # (every package first: each module compiles against the core package's build)
+      - run: npm run build
       - name: Publish what npm does not have yet
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -71,6 +75,7 @@ jobs:
           # (the tag first: if no package is at its version, publish nothing)
           named=false
           for dir in packages/*; do is_private "$dir" || [ "$(version_of "$dir")" != "$wanted" ] || named=true; done
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then named=true; fi
           if [ "$named" != true ]; then echo "::error::No package is at version $wanted, the tag's version: bump one with npm version, or fix the tag"; exit 1; fi
           # (one package failing does not stop the rest; the job fails at the end, and a rerun publishes only what is missing)
           failed=""
