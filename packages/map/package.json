@@ -1,0 +1,56 @@
+{
+  "name": "@tenvideo/map",
+  "version": "0.1.0",
+  "description": "Tenvideo module: maps in any style, with cameras that fly, routes that draw themselves, markers and highlighted countries; from a globe down to streets",
+  "keywords": [
+    "tenvideo",
+    "video",
+    "map",
+    "maps",
+    "globe",
+    "geojson",
+    "cartography",
+    "animation"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "data",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "data": "node scripts/build-data.mjs"
+  },
+  "dependencies": {
+    "@mapbox/vector-tile": "^3.0.0",
+    "@types/d3-geo": "^3.1.0",
+    "@types/geojson": "^7946.0.16",
+    "d3-geo": "^3.1.1",
+    "d3-geo-projection": "^4.0.0",
+    "pbf": "^5.0.0",
+    "topojson-client": "^3.1.0"
+  },
+  "devDependencies": {
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
+    "topojson-server": "^3.0.1"
+  },
+  "peerDependencies": {
+    "tenvideo": "^0.1.0"
+  }
+}

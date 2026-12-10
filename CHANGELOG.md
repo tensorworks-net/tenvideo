@@ -1,0 +1,163 @@
+# Changelog
+
+Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, minor versions may change the API.
+
+## Unreleased
+
+First version.
+
+### tenvideo
+
+- Compositions, groups and layers with position, anchor, scale, rotation, opacity, fit and blend modes
+- Layer timing in seconds: start, duration, end, trim, speed, loop; timing by another source's markers
+- Animation: any property as a function of time; `keyframes`, `tween`, `wiggle`, `delay`, `map`; named easings, cubic béziers, steps, springs
+- Sources: `solid`, `rect`, `ellipse`, `polygon`, `line`, `path`, `text`, `image`, `video`, `frames`, `audio`, `paint`
+- Effects: `blur`, `brightness`, `contrast`, `saturate`, `grayscale`, `sepia`, `invert`, `hueRotate`, `dropShadow`, `glow`, `tint`, `vignette`, `pixelate`, `grain`, `levels`, `colorMatrix`, `chromaKey`
+- Masks: `clipRect`, `clipEllipse`, `clipPath`, `matte` (alpha or luma)
+- `adjustment` layers and `backdrop` sources
+- Motions: `fade`, `slide`, `grow`, `pop`, `reveal`, `iris`, `focus`, `combine`
+- `sequence` with transitions: `crossfade`, `dip`, `wipe`, `push`, `cover`, `irisWipe`, `zoom`
+- More effects, all on the CPU: colour (`exposure`, `vibrance`, `whiteBalance`, `curves`, `gradientMap`, `duotone`, `lut` for 1D and 3D `.cube` files, `posterize`, `threshold`, `shadowsHighlights`); perspective and layout (`cornerPin`, `tilt`, `mirror`, `reflection`, `tile`); blurs (`directionalBlur`, `zoomBlur`, `sharpen`); shape (`stroke`, `longShadow`, `scanlines`)
+- More transitions: `flip` and `cube` in perspective, `clockWipe`, `blinds`, `split` (barn doors), `uncover`, `whip`; `wipe` takes an `angle` or a corner; `cover` takes `shift` and `dim`
+- `drawQuad()`: a picture drawn into any four-cornered shape in true perspective, seamless; `turnCorners()`, `rotatePoint()`, `projectPoint()`, `squareToQuad()`, `quadToQuad()`, `mapPoint()` for the geometry
+- Fixed: `grain` is sized in units and follows the layer's time (it looked finer and weaker at higher render scales, and changed with the frame rate; new `size` and `rate` options); `glow` blurs once however strong it is; `vignette` stays within the layer's box when an earlier effect drew round it; `pixelate`'s blocks line up with the layer's corner and are exactly the size asked for; a soft `wipe` no longer stretches the second clip by a fraction of a pixel when the frame's size in pixels is not whole
+- Morphing (experimental): `morph`, a transition in which parts of one clip turn into parts of the next, between shapes, groups of shapes and `parted` pictures; outlines as data (`outline.*`, `mixOutline`, `mixOutlines`, `drawOutline`, `flattenPath`); `Source.morphable` and a transition side's `parts` for modules
+- Audio from audio and video files, mixed by FFmpeg, crossfaded through transitions
+- Output: MP4 (H.264, HEVC; NVENC when available), ProRes, WebM, GIF, PNG sequence; several formats from one pass; verification of each file
+- `tenvideo` command: `render`, `still`, `info`, `formats`, `doctor`
+- Noise: `noise2D`, `noise3D`, `noise4D` (seeded simplex noise); `drift` and `driftPoint` move a property by it, with octaves
+- Physical springs: `spring({ stiffness, damping, mass, velocity })` as an easing, `springTween` at the spring's own speed, `springDuration` (how long it takes to settle), `springAt`
+- `remap(value, input, output)`: through several points, eased per segment, clamped, extended, passed through or wrapped on each side
+- Easing builders: `easeIn`, `easeOut`, `easeInOut`, `easeOutIn` from any curve; `power(n)`, `back(overshoot)`, `elastic({ period, amplitude })`
+- Shapes: `star`, `regularPolygon`, `triangle`, `pie` (wedges, rings, ring segments), `arc`, `heart`, `arrow`, `callout`, `rays`, all morphable and drawable on with `trim`; `roundedPolygon`; `path()` takes animated path data
+- Paths: `measurePath` (length, bounds, point, tangent and angle at a length or fraction), `pathLength`, `pathBounds`, `alongPath` (a layer's position and rotation along a path), `tweenPath`, `mixPaths`, `resamplePath`
+- Text: `fit` (the largest size for a width, a number of lines or a box), `fitText`, `measureText`; `background` boxes that hug each line with rounded joins, `roundedLineBoxes`; `lines(time)` on a text source; long words and Chinese and Japanese wrap
+- Fonts: `googleFont` (downloaded once into the cache, then offline) and `loadFont` from paths and URLs, each face registered with its weight and style; `fontInfo`
+- `cursor()`: a vector mouse pointer (arrow, hand, I-beam, grab, grabbing, crosshair, spinner) moving through keyframes, pressing and ringing at clicks; `cursorShapes`, `cursorSvg`, `drawCursor`
+- `image()` and `loadImage()` take SVG given as text
+- Frames drawn on several threads: `render({ module, export, options }, { concurrency })` and `tenvideo render -j <n>` (by default one thread per core but one, as memory allows); byte-for-byte the frames of one thread; the composition is prepared once on the main thread, so what bakes into the cache is made once; `loadComposition`, `CompositionRef`, `parallelFrames`, `defaultConcurrency`
+- `tenvideo preview <file>`: a live preview in the browser, served by Node's `http`, with a timeline, play and pause at the real frame rate, the layer tree, the module's compositions and fields for a function export's options; reloaded in a new process when the module or a file it imports changes; `startPreview()`
+- Output: `av1()` (SVT-AV1 or libaom); sound files `wav()`, `mp3()`, `aac()`, `flac()`; `jpegSequence()`, `webpSequence()`; stills as JPEG and WebP by extension, and at `'end'`; mp4 `chroma: '4:4:4'`, `bitrate`, `preset`, `audioBitrate`; `gif({ loop })`; `muted`; several formats beside one file name (`-o film.mp4 -f mp4,wav`); hardware encoding by Quick Sync and VAAPI on Linux and VideoToolbox on a Mac as well as NVENC, each tried once before it is used
+- `tenvideo list <file>`; `--props file.json` under `--set`; `--frames a-b` (`frameRange`); `--width`/`--height` make the other side even for 4:2:0 formats (`width`, `height` renderer options); `formats` says which this machine cannot write; `doctor` covers every encoder
+- Time: `freeze` (a freeze frame), `reverse`, and `timeRemap` (the source's time as a function of the layer's, as in After Effects) on layers; `speedRamp` for remaps from a changing speed; `timeOf` finds moments in looping, reversed and remapped layers; `tenvideo info` shows how each layer plays its source
+- Motion blur: `motionBlur(source)` draws what is inside at several moments across a shutter and averages them (around a layer's source or a whole composition); the layer prop `motionBlur` blurs a layer's own movement from one picture; `trail(source)` draws fading copies lagging behind
+- Audio: `volume` as a function of time on layers, `audio()` and `video()` (an FFmpeg expression of straight lines between samples); `pitch` in semitones and `keepPitch: false` for a tape's change of speed (Rubber Band where FFmpeg has it); a reversed layer's sound plays backwards; a looping layer's sound loops
+- `overlay()` in a sequence: something drawn over a cut (a flash, a light leak, a whoosh) without the clips overlapping
+- Video: VP8/VP9 WebM with alpha keeps its transparency (decoded by libvpx); GIF and APNG with their own frame timing and transparency; frames of variable-rate files at their own times; `video(file, { loop: true })`; a clear error for animated WebP on FFmpeg before 7.1
+- `Source.bleed`: how far a source draws outside its box, so a flattened layer (faded, filtered) does not cut a shape's or a text's stroke
+- Fixed: a group's untimed layers vanished when the group's layer showed it longer than its last timed layer
+- Fixed: a looping layer's sound played once; sound that started late after a change of speed or a trim started at 0 (adelay moved only the timestamps)
+- Fixed: a video seeked past the end of its picture (sound longer than picture) showed nothing; frames after a seek could be one off; the frame showing at a seek in a variable-rate file was lost
+- Fixed: in a sequence, a clip shorter than the transitions on both sides let the clip after it pop in at full opacity
+- Fixed: a file is written under a temporary name and renamed when finished, so a failed or stopped render no longer replaces the previous file with half of one; a folder of frames no longer keeps frames of a longer earlier render; a GIF is the picture over black instead of a palette with holes where the frame was see-through; the progress line no longer prints a new line every frame while encoders report; FFmpeg stopping mid-render reports FFmpeg's own error instead of EPIPE; verification counts a folder's frames, checks transparency and a sound file's length; frame stores are written beside the old one and renamed into place, with `meta.json` replaced atomically, and a failed frame write is an error instead of a crash; a still past the end is an error instead of the last frame
+
+### @tenvideo/browser
+
+- `browser()`: recordings of web pages on a virtual clock, with a drawn pointer, typed input, drags, scrolling, a camera that zooms at full resolution, phone mode, markers, caching and checks
+- `recording.moments`: when each click and keystroke happened, for sound effects
+- The drawn pointer's shapes come from the core's `cursorShapes`, so a recording's pointer and a `cursor()` layer look the same
+
+- Transitions are told each clip's `layer` and `time`, so one can draw its own in-between instead of mixing two pictures
+- `layer(existingLayer, props)`: a layer another module made, again, with values changed
+- `tenvideo render file.ts --set name=value`: values for a script whose export is a function with options
+- `tenvideo render --crf <n>`: the encoder's quality number for mp4, hevc and webm (lower is better and bigger)
+
+- `masked(effects, mask)`: effects applied to part of a layer, through a clip shape or another layer's alpha or brightness
+- Effects, transitions and sources can name sources of their own (`sources()`), which are prepared and disposed of with the rest; transitions are told the frame number, the frame rate and whether the render is a preview
+
+### @tenvideo/captions
+
+- Captions as data (`Caption`, `Word`): `parseSrt`, `parseVtt`, `parseSubtitles`, `toSrt`, `toVtt` (with word times as VTT karaoke timestamps), forgiving of byte-order marks, CRLF, missing hours, cue settings and markup; `shiftCaptions`, `scaleCaptions`, `mergeCaptions`, `wordsOf`, `sentences`
+- Transcripts read with their word times: `fromWhisperCpp`, `fromOpenAI`, `fromElevenLabs`, `fromAlignment` (ElevenLabs text to speech), `fromTranscript`, `readCaptions`
+- `paginate()`: words put on pages and lines by length, duration, pauses, sentences and word count, with balanced lines
+- `captions()`: captions as a layer, in four looks (`subtitles`, `karaoke`, `pop`, `word`), with fonts, colours, outlines, shadows, line boxes, a highlight that slides from word to word, and `each` for animating words your own way
+- `transcribe()` and `transcription()`: speech to captions with whisper.cpp, which `installWhisper()` builds from a pinned release and `whisperModel()` downloads models for; transcripts cached by the file's content. `engine: 'openai'` uses OpenAI's API instead
+- `writeCaptions`, `writeCaptionFiles` (SRT and VTT beside a render) and `embedCaptions` (a subtitle track in the video)
+
+### @tenvideo/lottie
+
+- `lottie()`: Lottie animations played by Skottie
+- Options `speed`, `reverse`, `loop` (round and round, or a number of times), `segment` (a marker's name or seconds), `text` (text layers by name), `images` (image assets by id or file name, embedded), `fit`; `size` takes a number for a square
+- `info.markers` and `source.markers` (in the time the layer plays them); `lottieMarkers()`
+- `animatedEmoji()`: Google's Noto animated emoji (CC BY 4.0) by character or name, downloaded once into the cache; `emojiNames`, `emojiCodepoints()`
+- Changed: an animation in a box of another shape keeps its own shape (`fit: 'contain'`) where it was stretched; `fit: 'fill'` stretches it
+
+### @tenvideo/rive
+
+- `rive()`: Rive files as sources, drawn by Rive's own runtime (`@rive-app/canvas-advanced`) in headless Chromium: an artboard's timeline animations (mixed, sped up, reversed, offset) or a state machine with number, boolean and trigger inputs that change over time; text runs filled in; `fit` and `align` as Rive has them; embedded and given font and image assets
+- A frame is worked out from the layer's start, so stills and frames drawn out of order are the same as in a render
+- `riveInfo()` (artboards, animations, state machines and their inputs, assets), `riveFit()`, `configureRive()`, `closeRive()`, `riveRunnerInfo()`
+
+### @tenvideo/shader
+
+- `shader()`, `shaderEffect()`, `shaderTransition()`: GLSL fragment shaders as sources, effects and transitions, run by headless Chromium's WebGL 2 (a GPU where there is one, software otherwise)
+- Shadertoy, gl-transitions, ISF and plain fragment shaders, told apart from the code; uniforms by name, animated; textures from any source or layer; buffers that keep their contents between frames; compile errors with the line of your own code
+- `shadertoy()`: a shader exported from Shadertoy, with its tabs, buffers and channel settings
+- Ready-made: `flowGradient`, `silk`, `lightRays`, `starfield`; `chromaticAberration`, `crt`, `glitch`, `ripple`, `halftone`, `kaleidoscope`, `bulge`, `displace`; `noiseDissolve`, `liquid`, `glitchCut`, `mosaic`
+- More ready-made pictures: `lightLeak`, `filmBurn`, `lightning`, `rain`, `snow`, `fractalNoise`, `tvStatic`, `starburst`, `checkerboard`, `stripes`, `dotGrid`, `gridlines`, `rings`, `zigzag`, `paper`, `burlap`
+- More ready-made effects: `lensBlur`, `tiltShift`, `progressiveBlur`, `waveWarp`, `fisheye`, `sphere`, `cylinder`, `magnify`, `emboss`, `edgeDetect`, `contourLines`, `thermal`, `nightVision`, `shine`, `roughenEdges`, `tvSwitchOff`
+- More ready-made transitions: `pageCurl`, `pixelDissolve`, `crossZoom`, `dreamyZoom`, `rippleWipe`, `filmBurnCut`, `swirl`, `doorway`
+- `glsl.gradientNoise`: three-dimensional gradient noise and integer hashes for Shadertoy code
+
+### @tenvideo/map
+
+- `map()`: the world as a source, in 24 projections and 16 styles (`light`, `dark`, `political`, `atlas`, `blueprint`, `neon`, `ink`, `natural`, `midnight`, `pastel`, `wire`, `dots`, `papercut`, `documentary`, `terrain`, `satellite`), every part of a style changeable
+- Natural Earth's countries, lakes, rivers and cities and NASA's Blue Marble are included; places are found by name
+- The camera: `fit` (countries, continents, boxes, GeoJSON), `center`, `zoom`, `bearing` and `scale`, all animatable; `flight()` between views with smooth zooming and panning; `project()` for putting other layers on a map
+- Items: `highlight()`, `choropleth()`, `marker()`, `route()`, `bubbles()`, `geo()`, `night()`, `timed()`, and a `MapItem` contract for writing others
+- Names of countries and cities, chosen by importance and zoom
+- `streets()`: OpenStreetMap vector tiles drawn in the map's own style; `rasterTiles()` and `blueMarbleTiles()` for imagery; tiles are fetched as needed and cached
+- `mapPath()`: countries as SVG paths, for the core's shapes, masks and morphs
+- `pitch`: a camera that leans back, for flyovers; every style, flat projection, tile set and item leans with it, and flights carry it from stop to stop. `haze` fades the far ground
+- `landsatTiles()` and `reliefTiles()` (NASA): photographs of the land and shaded relief at 30 metres; `relief: true` on any style; several sets of imagery one over another
+- `caption()`: words lying on the map; `highlight({ trace })`: a border that draws itself; styles `documentary` and `terrain`
+
+### @tenvideo/3d
+
+- `scene()`: a 3D scene as a source, drawn by three.js in headless Chromium's WebGL 2; clear where nothing is drawn, so it composites like any layer
+- Objects: `box`, `sphere`, `cylinder`, `cone`, `torus`, `plane`, `floor`, `extrude()` (SVG paths and shapes given depth), `text3d()` (words in any font, from the font's own outlines), `group3d()`
+- `model()`: glTF/GLB with bones and animations, OBJ, STL, PLY, FBX; fitted and stood on the ground; clips chosen, timed and mixed by the film's time; materials replaced by name; `modelInfo()`
+- Materials: three.js's standard and physical materials with every value animatable; `matte`, `plastic`, `rubber`, `metal`, `chrome`, `gold`, `glass`, `glowing`; textures from files or from any Tenvideo source, drawn every frame
+- Lights: `sun`, `point`, `spot`, `ambient`, `hemisphere`, `threePoint()`; soft or hard shadows; `floor({ shadow })` for shadows alone; a studio environment, or an `.hdr`/`.exr` panorama
+- Cameras: perspective and orthographic, `orbit()`, tone mapping, exposure, fog; `project()` for pinning 2D layers to 3D places
+- `custom()`: three.js code of your own, from a module that runs in the engine's page
+
+### @tenvideo/midi
+
+- `midiSong()`: scores in the synth's notation played by a SoundFont's recorded instruments, with tempo changes, expression and other controller curves, pitch bend, the sustain pedal, percussion kits and any number of tracks
+- An orchestral General MIDI soundfont is included (MuseScore General, MIT); any `.sf2`, `.sf3` or `.dls` can be used instead
+- `midiFile()`: standard MIDI files as layers; `save()` and `midi()` write a score as one
+- `percussionHits()` and `roll()` patterns; names for the General MIDI instruments, percussion sounds and drum kits
+- `pianoRoll()`: the music drawn as it plays; `notes()` for timing anything else to it
+- `trackLevels()`: how loud each track of a score is on its own, for balancing by numbers
+
+### @tenvideo/synth
+
+- `song()`: scores played by a polyphonic synthesizer (oscillators, FM, plucked strings, filters, envelopes), with 29 instruments, a 14-piece drum kit and nine effects
+- Notations for melodies, chord progressions, arpeggios, bass lines and drum patterns
+- `generate()`: music written from a seed in eight styles
+- `sfx`: fourteen sound effects; `sound()` for one-off notes and chords; `cues()` for many sounds at given moments
+- `atBar()` and `atBeat()` for timing layers to music
+- `applyEffect`, `effectTail`, `limit` and `wavSeconds` are exported, for modules that make sound of their own
+- `sfx`: eleven more: `whip`, `pageTurn`, `toggle` (on or off), `shutter` (digital or film), `recordScratch`, `typewriter`, `carriageReturn`, `glitch` (seeded), `heartbeat`, `drumRoll`, `sweep` (up or down)
+- A cue takes `duration`; `scoreKey()`, `parseKey()` and `patchOf()` are exported
+- Fixed: a loop whose tail (reverb, delay, long release) is longer than one time round is folded back all the way, without a seam; pentatonic, blues and whole-tone keys in `generate()` no longer lose notes; WAV files written by several threads at once no longer collide; a score's `volume` above 1 is louder instead of clipped (it is applied before the limiter); `cues()` plays each sound with its own `loop`, `fadeIn` and `fadeOut`; a changed instrument is synthesized again instead of reusing the cached sound of the old one; a one-off `sound()`'s `velocity` changes how loud it is
+
+### @tenvideo/visualizer
+
+- `spectrum()`: bars, mirrored bars, a smooth line or area, or bars round a circle; bar count, frequency range on a log, mel or linear scale, dB range, tilt, gradients, gaps, rounded ends, falling peak markers; every number animatable
+- `waveform()`: a strip that scrolls past now, the whole sound filling in as it plays, or an oscilloscope; bars, lines or filled shapes
+- `meter()` (a level meter in segments, per channel, with a peak hold) and `pulse()` (a circle that swells with the sound or a band of it)
+- `level()`: loudness, or one band's energy, as an animation from 0 to 1 for any property, with attack and release; `offset` and `syncOffset()` for layers that start later than the sound
+- `onsets()` (spectral flux, placed on the attack) and `beats()` (a tempo and a grid; read from the score for synth songs and MIDI pieces); `findOnsets`, `findBeats`, `onsetStrength` on loaded sound
+- Sound from any file FFmpeg reads or any source with sound (synth, MIDI, a composition's mix), decoded once into the cache folder: `loadAudio()`, `audioSamples()`
+- The parts: `realFft`, `complexFft`, `windowFunction`, `bandLevels`, `bandEdges`, `waveformAt`, `traceSmooth`, `smoothPath`; smoothing worked out from the time alone, so any frame stands alone
+
+### @tenvideo/sketch
+
+- Hand-drawn shapes as sources: `roughLine`, `roughRect`, `roughEllipse`, `roughCircle`, `roughPolygon`, `roughArc`, `roughPath`, `roughArrow` (straight or bent, open or filled heads at either end); `sketch()` for several as one drawing
+- Doubled, wandering outlines with `roughness`, `bowing`, `strokeWidth` and `seed`; fills of hachure, cross-hatch, zigzag, dots or solid colour, with angle, gap and weight
+- Drawn on by `duration` or an animated `progress`: the pen along each stroke in turn, outline before fill, hatching back and forth, a solid fill swept in
+- `annotate()`: underline, box, circle, highlight (multiplied), strike-through, crossed-off and bracket, on a box, a layer (following its position, anchor, scale and rotation) or a source; line by line on text, each mark as long as its line (from `text()`'s `lines()`, or a `lines` option); `annotateInTurn()` for one after another; `annotation()` as a source
+- Strokes seeded from the shapes' own numbers: the same at any render scale, and a still the same as that frame of a render
+- The parts are exported: `roughen`, `roughOval`, `hatchSpans`, `fillMarks`, marks and `drawMarks`, `sketchShape` for shapes of your own

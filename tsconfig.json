@@ -1,0 +1,11 @@
+{
+  // One program over every package, its tests and the examples, for `npm run typecheck`. Packages are resolved
+  // to their sources (the "source" export condition), so nothing has to be built first.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "customConditions": ["source"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"]
+  },
+  "include": ["packages/*/src", "packages/*/test", "examples"]
+}

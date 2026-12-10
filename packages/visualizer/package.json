@@ -1,0 +1,21 @@
+{
+  "name": "@tenvideo/visualizer",
+  "version": "0.1.0",
+  "description": "Tenvideo module: sound made visible (spectrum bars, waveforms, meters) and any property driven by the music's loudness, bands or beats",
+  "keywords": ["tenvideo", "video", "audio", "visualizer", "audiogram", "spectrum", "waveform", "fft", "beat-detection"],
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "tenvideo": "^0.1.0"
+  }
+}

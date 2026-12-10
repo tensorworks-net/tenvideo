@@ -1,0 +1,38 @@
+{
+  "name": "tenvideo-workspace",
+  "private": true,
+  "type": "module",
+  "description": "Video from code: the Tenvideo packages, examples and docs",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/core",
+    "packages/3d",
+    "packages/browser",
+    "packages/lottie",
+    "packages/map",
+    "packages/shader",
+    "packages/synth",
+    "packages/midi",
+    "packages/rive",
+    "packages/captions",
+    "packages/sketch",
+    "packages/visualizer",
+    "examples"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "clean": "rm -rf packages/*/dist",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --conditions=source --test --test-concurrency=1 \"packages/*/test/*.test.ts\"",
+    "tenvideo": "node --conditions=source packages/core/src/cli.ts",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "playwright": "1.65.1",
+    "typescript": "6.0.3"
+  }
+}

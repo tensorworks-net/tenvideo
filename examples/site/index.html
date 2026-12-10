@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Launch list</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light; --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --accent: #4f46e5; --done: #16a34a; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #f8fafc; color: var(--ink); font: 18px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 22px 40px; background: #fff; border-bottom: 1px solid var(--line); }
+  header .mark { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #6366f1, #ec4899); }
+  header h1 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+  header .count { margin-left: auto; color: var(--muted); font-size: 16px; }
+  main { max-width: 860px; margin: 56px auto; padding: 0 24px; }
+  h2 { margin: 0 0 6px; font-size: 40px; letter-spacing: -0.02em; }
+  p.lead { margin: 0 0 28px; color: var(--muted); }
+  form { display: flex; gap: 12px; margin-bottom: 26px; }
+  input[type=text] { flex: 1; padding: 16px 18px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; font: inherit; color: inherit; outline: none; transition: border-color .15s, box-shadow .15s; }
+  input[type=text]:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(79, 70, 229, .14); }
+  button.add { padding: 0 26px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: transform .12s, background .15s; }
+  button.add:hover { background: #4338ca; }
+  button.add:active { transform: scale(.97); }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  li { display: flex; align-items: center; gap: 16px; padding: 18px 20px; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); animation: arrive .45s cubic-bezier(.2, .9, .3, 1.2) both; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(-14px) scale(.97); } }
+  li label { display: flex; align-items: center; gap: 16px; flex: 1; cursor: pointer; }
+  li input { appearance: none; width: 26px; height: 26px; margin: 0; border: 2px solid #cbd5e1; border-radius: 50%; cursor: pointer; transition: background .2s, border-color .2s; }
+  li input:checked { background: var(--done) url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg>') center / 18px no-repeat; border-color: var(--done); }
+  li span { transition: color .25s; }
+  li.done span { color: #94a3b8; text-decoration: line-through; }
+  li .tag { margin-left: auto; padding: 3px 12px; border-radius: 999px; background: #eef2ff; color: #4338ca; font-size: 14px; font-weight: 600; }
+  li.done .tag { background: #dcfce7; color: #15803d; }
+</style>
+<header><div class="mark"></div><h1>Launch list</h1><div class="count" id="count"></div></header>
+<main>
+  <h2>Thursday's launch</h2>
+  <p class="lead">Everything that has to happen before we press the button.</p>
+  <form id="form"><input type="text" id="task" placeholder="Add something to do…" aria-label="New task" autocomplete="off"><button class="add">Add</button></form>
+  <ul id="list"></ul>
+</main>
+<script>
+  const list = document.getElementById('list'), field = document.getElementById('task'), count = document.getElementById('count');
+  const tally = () => { const all = list.children.length, done = list.querySelectorAll('.done').length; count.textContent = done + ' of ' + all + ' done'; };
+  function add(text, done) {
+    const item = document.createElement('li'), label = document.createElement('label'), box = document.createElement('input'), name = document.createElement('span'), tag = document.createElement('div');
+    box.type = 'checkbox'; box.checked = !!done; name.textContent = text; tag.className = 'tag';
+    const show = () => { item.classList.toggle('done', box.checked); tag.textContent = box.checked ? 'Done' : 'To do'; tally(); };
+    box.addEventListener('change', show);
+    label.append(box, name); item.append(label, tag); list.prepend(item); show();
+  }
+  ['Write the changelog', 'Book the demo room', 'Draft the announcement'].reverse().forEach((text, i) => add(text, i === 0));
+  document.getElementById('form').addEventListener('submit', event => { event.preventDefault(); const text = field.value.trim(); if (text) { add(text); field.value = ''; } });
+</script>
+</html>

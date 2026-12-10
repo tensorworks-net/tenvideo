@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+.tenvideo/
+.npm-cache/
+*.tgz
+*.log
+.DS_Store
+*.tsbuildinfo

@@ -1,0 +1,25 @@
+{
+  "name": "@tenvideo/3d",
+  "version": "0.1.0",
+  "description": "Tenvideo module: 3D scenes as layers (models, lights, shadows, cameras, materials), drawn by three.js",
+  "keywords": ["tenvideo", "video", "3d", "three", "threejs", "gltf", "webgl", "render"],
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "peerDependencies": {
+    "tenvideo": "^0.1.0",
+    "playwright": ">=1.49"
+  }
+}

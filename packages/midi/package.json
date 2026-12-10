@@ -1,0 +1,25 @@
+{
+  "name": "@tenvideo/midi",
+  "version": "0.1.0",
+  "description": "Tenvideo module: music composed as MIDI and played by sampled instruments from a SoundFont (an orchestral one is included)",
+  "keywords": ["tenvideo", "video", "audio", "midi", "soundfont", "sf2", "sf3", "music", "orchestra"],
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "soundfonts", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "spessasynth_core": "4.4.16"
+  },
+  "peerDependencies": {
+    "@tenvideo/synth": "^0.1.0",
+    "tenvideo": "^0.1.0"
+  }
+}

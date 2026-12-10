@@ -1,0 +1,20 @@
+{
+  "name": "tenvideo-examples",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Example compositions for Tenvideo",
+  "dependencies": {
+    "@tenvideo/3d": "^0.1.0",
+    "@tenvideo/browser": "^0.1.0",
+    "@tenvideo/captions": "^0.1.0",
+    "@tenvideo/lottie": "^0.1.0",
+    "@tenvideo/map": "^0.1.0",
+    "@tenvideo/midi": "^0.1.0",
+    "@tenvideo/shader": "^0.1.0",
+    "@tenvideo/sketch": "^0.1.0",
+    "@tenvideo/synth": "^0.1.0",
+    "@tenvideo/visualizer": "^0.1.0",
+    "tenvideo": "^0.1.0"
+  }
+}

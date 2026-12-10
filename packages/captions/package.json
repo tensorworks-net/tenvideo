@@ -1,0 +1,21 @@
+{
+  "name": "@tenvideo/captions",
+  "version": "0.1.0",
+  "description": "Tenvideo module: captions as data and as a layer (subtitles, karaoke, words popping in), SRT and WebVTT, and transcription with whisper.cpp",
+  "keywords": ["tenvideo", "video", "captions", "subtitles", "srt", "webvtt", "whisper", "transcription", "karaoke"],
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "tenvideo": "^0.1.0"
+  }
+}
