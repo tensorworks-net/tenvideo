@@ -72,11 +72,14 @@ jobs:
           named=false
           for dir in packages/*; do is_private "$dir" || [ "$(version_of "$dir")" != "$wanted" ] || named=true; done
           if [ "$named" != true ]; then echo "::error::No package is at version $wanted, the tag's version: bump one with npm version, or fix the tag"; exit 1; fi
+          # (one package failing does not stop the rest; the job fails at the end, and a rerun publishes only what is missing)
+          failed=""
           for dir in packages/*; do
             if is_private "$dir"; then continue; fi
             name=$(node -p "require('./$dir/package.json').name") version=$(version_of "$dir")
             if npm view "$name@$version" version >/dev/null 2>&1; then echo "$name@$version is on npm already"; continue; fi
             echo "::group::Publishing $name@$version"
-            npm publish -w "$dir" --provenance --access public
+            if ! npm publish -w "$dir" --provenance --access public; then failed="$failed $name"; echo "::error::$name@$version did not publish"; fi
             echo "::endgroup::"
           done
+          if [ -n "$failed" ]; then echo "::error::Not published:$failed"; exit 1; fi

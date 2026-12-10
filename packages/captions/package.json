@@ -1,6 +1,6 @@
 {
   "name": "@tensorworks-net/tenvideo-captions",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tenvideo module: captions as data and as a layer (subtitles, karaoke, words popping in), SRT and WebVTT, and transcription with whisper.cpp",
   "keywords": ["tenvideo", "video", "captions", "subtitles", "srt", "webvtt", "whisper", "transcription", "karaoke"],
   "license": "MIT",

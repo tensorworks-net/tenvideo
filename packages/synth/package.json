@@ -1,6 +1,6 @@
 {
   "name": "@tensorworks-net/tenvideo-synth",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tenvideo module: a polyphonic synthesizer for music and sound effects, written as code and rendered with the video",
   "keywords": ["tenvideo", "video", "audio", "synthesizer", "music", "sound-effects", "generative-music"],
   "license": "MIT",

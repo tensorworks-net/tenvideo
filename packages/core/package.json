@@ -1,6 +1,6 @@
 {
   "name": "@tensorworks-net/tenvideo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Video from code: a layer compositor with animation, effects, masks, transitions and audio, rendered frame by frame",
   "keywords": ["video", "motion-graphics", "compositor", "animation", "ffmpeg", "canvas", "render", "programmatic-video"],
   "license": "MIT",

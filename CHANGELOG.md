@@ -4,9 +4,14 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 
 ## Unreleased
 
-## @tensorworks-net/tenvideo-map 0.1.1 — 2026-12-10
+## 0.1.1 — 2026-12-10
 
-### Fixed
+Every package moves to 0.1.1. Apart from the map package (below), nothing in the code changed: the packages now link
+to their source and issue tracker on npm, and are published from CI with provenance.
+
+### @tensorworks-net/tenvideo-map
+
+#### Fixed
 
 - Street tiles shook by a pixel or two while the camera panned, zoomed or leaned. Tiles were placed by a canvas
   transform that moved millions of units at street zooms, which a canvas keeps in single precision. Each tile's offset
