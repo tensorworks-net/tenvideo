@@ -1,6 +1,6 @@
 {
   "name": "@tensorworks-net/tenvideo-map",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tenvideo module: maps in any style, with cameras that fly, routes that draw themselves, markers and highlighted countries; from a globe down to streets",
   "keywords": [
     "tenvideo",
@@ -13,6 +13,9 @@
     "animation"
   ],
   "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/tensorworks-net/tenvideo.git", "directory": "packages/map" },
+  "homepage": "https://github.com/tensorworks-net/tenvideo/tree/main/packages/map#readme",
+  "bugs": { "url": "https://github.com/tensorworks-net/tenvideo/issues" },
   "publishConfig": { "access": "public" },
   "type": "module",
   "engines": {

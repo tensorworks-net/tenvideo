@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
 
 permissions:
@@ -36,3 +37,46 @@ jobs:
         run: npm run build
       - name: Run the built command
         run: node packages/core/dist/cli.js still examples/hello.ts --at 1 -o out/hello.png
+
+  # A release: push a tag `v<version>` (git tag v0.1.1 && git push origin v0.1.1). Once the checks pass on it, every
+  # package whose version is not on npm yet is published, with provenance. The tag must name the version of at least
+  # one package, so that a typo publishes nothing. Signs in with npm's trusted publishing (set up per package on
+  # npmjs.com: repository tensorworks-net/tenvideo, workflow ci.yml), or with an NPM_TOKEN secret if there is one.
+  publish:
+    needs: check
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Use an npm that can publish with trusted publishing
+        run: npm install -g npm@latest
+      - run: npm ci
+      - name: Publish what npm does not have yet
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ -n "$NPM_TOKEN" ]; then echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc; fi
+          wanted="${TAG#v}"
+          version_of() { node -p "require('./$1/package.json').version"; }
+          is_private() { [ "$(node -p "!!require('./$1/package.json').private")" = true ]; }
+          # (the tag first: if no package is at its version, publish nothing)
+          named=false
+          for dir in packages/*; do is_private "$dir" || [ "$(version_of "$dir")" != "$wanted" ] || named=true; done
+          if [ "$named" != true ]; then echo "::error::No package is at version $wanted, the tag's version: bump one with npm version, or fix the tag"; exit 1; fi
+          for dir in packages/*; do
+            if is_private "$dir"; then continue; fi
+            name=$(node -p "require('./$dir/package.json').name") version=$(version_of "$dir")
+            if npm view "$name@$version" version >/dev/null 2>&1; then echo "$name@$version is on npm already"; continue; fi
+            echo "::group::Publishing $name@$version"
+            npm publish -w "$dir" --provenance --access public
+            echo "::endgroup::"
+          done

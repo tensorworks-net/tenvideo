@@ -4,6 +4,22 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 
 ## Unreleased
 
+## @tensorworks-net/tenvideo-map 0.1.1 — 2026-12-10
+
+### Fixed
+
+- Street tiles shook by a pixel or two while the camera panned, zoomed or leaned. Tiles were placed by a canvas
+  transform that moved millions of units at street zooms, which a canvas keeps in single precision. Each tile's offset
+  from the view's middle is now worked out in double precision, so the canvas only ever sees small numbers.
+- Street detail no longer pops in at whole zoom levels: the next level's tiles fade in over the last third of a level
+  before they take over.
+- A leaning camera no longer jumps when its pitch changes. The bands a leaning view is drawn in now meet at fixed
+  magnifications, so each keeps its zoom. Before, the number of bands followed the pitch, and when it changed every
+  band's zoom (and so its road widths and tile level) jumped.
+- Relief under streets is no longer placed twice (it was drawn inside the streets' own transform).
+
+## 0.1.0 — 2026-12-10
+
 First version. Published under the `@tensorworks-net` scope on npm: the core is `@tensorworks-net/tenvideo` and each module is `@tensorworks-net/tenvideo-<name>`. The command is still `tenvideo`.
 
 ### @tensorworks-net/tenvideo

@@ -102,11 +102,18 @@ export interface Band {
 export function bands(tilt: Lean, flat: GeoProjection, view: View, size: Size, step = 1.5): Band[] {
   const cx = size.width / 2, cos = Math.cos((tilt.pitch * Math.PI) / 180), out: Band[] = [], bottom = size.height;
   let top = Math.max(0, tilt.top);
-  const whole = tilt.row(bottom).wide / tilt.row(top).wide, count = Math.min(14, Math.max(1, Math.ceil(Math.log(whole) / Math.log(step)))), each = whole ** (1 / count);
-  // (how wide the map is drawn grows evenly down the picture, so the row where it is `each` times wider is found directly)
-  const w0 = tilt.row(top).wide, slope = (tilt.row(bottom).wide - w0) / (bottom - top || 1);
+  // Bands meet where the map is drawn a whole power of `step` wider than it is flat (1.5, 2.25, 1/1.5...): fixed
+  // places, so that as the camera leans further they slide down the picture and each band keeps its zoom. (Cut into
+  // a number of equal bands instead, every band would change its zoom the moment that number changed, and the roads'
+  // widths and the tiles' detail would jump in one frame.) At most 14: past that, the farthest are one.
+  const w0 = tilt.row(top).wide, slope = (tilt.row(bottom).wide - w0) / (bottom - top || 1), log = (wide: number) => Math.log(wide) / Math.log(step);
+  const first = Math.floor(log(w0)) + 1, last = Math.ceil(log(tilt.row(bottom).wide)) - 1, powers: number[] = [];
+  for (let k = Math.max(first, last - 12); k <= last; k++) powers.push(k);
+  // (how wide the map is drawn grows evenly down the picture, so the row where it is that wide is found directly)
+  const cuts = powers.map(k => top + (step ** k - w0) / slope).filter(row => row > top + 0.5 && row < bottom - 0.5);
+  const count = cuts.length + 1;
   for (let n = 0; n < count; n++) {
-    const end = n === count - 1 ? bottom : top + (w0 * each ** (n + 1) - tilt.row(top).wide) / slope, a = tilt.row(top), b = tilt.row(end);
+    const end = n === count - 1 ? bottom : cuts[n], a = tilt.row(top), b = tilt.row(end);
     // (a little more of the flat map than the rows need, so that every row finds all of its own)
     const pad = 3 / b.wide, y0 = Math.min(a.y - pad, tilt.row(top - 1).y), y1 = Math.max(b.y + pad, tilt.row(end + 1).y), half = cx / a.wide + pad, middle = (y0 + y1) / 2;
     // (sharp enough for its nearest row both ways: across, the map is drawn `wide` times larger there; down, less, being seen edge on)
