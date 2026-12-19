@@ -4,6 +4,79 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 
 ## Unreleased
 
+### @tensorworks-net/tenvideo-desktop
+
+- `desktop()` records scripted Linux app interactions on a private Xvfb display and saves the frames, input events and markers for playback.
+- `windowChrome()` puts macOS, Windows, GNOME or custom title bars around a sized source. The T3 Code example uses it with a terminal and diff walkthrough.
+
+### @tensorworks-net/tenvideo
+
+#### Added
+
+- Motion blur of the whole frame, from the render: `tenvideo render --motion-blur` (`--samples`, `--shutter`), `render(film, { motionBlur })`. Each frame is drawn at several moments across a shutter and averaged, so everything that moves is blurred, whatever moves it. The shutter opens at the frame's own time, which keeps cuts clean; a frame in which nothing moves costs two draws
+- Supersampling: `--supersample 2` (to 4), `render(film, { supersample })`. Each frame is drawn that many times larger each way and averaged down. Sources that bake pictures bake them at the larger size
+- Both are averaged in linear light, as 32-bit floats (`FrameSum`), and such frames go to the encoders as 16 bits a channel: ProRes, HEVC and AV1 files then hold real 10-bit pictures; H.264 and WebM get them dithered to 8. `pngSequence({ depth: 16 })` (`-f png16`) writes 16-bit PNGs. `OutputFormat.depth` and `OutputContext.depth` let a format of your own take 16-bit frames; `Renderer.pixels()` gives a frame's pixels in any layout, and `Renderer.deep` says whether there is more than 8 bits to be had
+- Linear-light compositing: `composition({ linear: true })` and `group({ linear: true })` blend their layers as floats of linear light, with every blend mode, opacity applied in floats, and `crossfade` and `dip` mixing the same way inside them. `--linear` (`render(film, { linear: true })`) turns it on for compositions that do not say. Off by default: it changes how a film looks
+- `keyframes(…, { smooth: true })`: a curve through the keyframes that carries speed and direction from each move into the next (`'monotone'` never overshoots); `splineThrough()` is the curve itself
+- `axes(x, y)`: a point from an animation for each axis
+- `fillTextExact(ctx, text, x, y)` and `strokeTextExact(ctx, text, x, y)`: as `ctx.fillText` and `ctx.strokeText`, with every letter exactly where it is asked to be (see Fixed, below). They fill the font's outlines, with their edges made what the canvas makes of a letter's, so the text looks the same; a gradient is told its colors (`tone`). Text drawn again just as it was is not filled again. For sources that draw text of their own
+- `motionPath(keyframes)`: a position through keyframed points on a Bézier curve (handles worked out, or given), paced by distance along the curve: smoothly through every keyframe, or eased move by move. `motionPathData()` gives the curve
+- `DrawContext.linear` and `DrawContext.floats` (`FloatTarget`), for sources that blend or hand over pictures as floats; `toFloats`, `fromFloats`, `blendFloats`, `mixBytes`, `toLinear`, `fromLinear`
+
+#### Changed
+
+- The threads of a parallel render are told a frame's layouts (`WorkerSetup.layouts`) instead of `opaque` and `straight`; a `ParallelFrame` may also carry `opaque16` and `straight16`
+
+#### Fixed
+
+- `text()` on a layer that moved or grew slowly wobbled: a canvas keeps a line of text on whole pixels and its letters on quarters of one, so the line went a pixel at a time and its letters shuffled. Its letters are now placed exactly (filled, stroked, with a gradient, whole or a piece at a time), and move evenly however slowly. Text that stands still looks as it did, to within a part of a pixel of where it was; text that changes every frame costs more to draw (about a tenth of a millisecond a letter). Scripts that join their letters (Arabic, Devanagari) and emoji are drawn by the canvas as before
+- `video()` showed the frame before the one asked for when a decode began at certain frames of a 30 or 24 fps clip (at 30 fps, every third): a still at such a moment, or the first frames of a parallel render's share, came out one frame early. Frames are now skipped by count, not by a time written in decimals
+
+### @tensorworks-net/tenvideo-track
+
+New package: follow a moving target through a clip, and draw with its outline.
+
+- `track()`: the target is pointed out in one frame (`box`, `points`, `not`, `at`; or several frames with `prompts`) and followed through the clip, forward and backward, by SAM 2.1 run with ONNX Runtime from TypeScript: on the GPU through ONNX Runtime's WebGPU backend, on the processor otherwise (`device`). `from` and `to` track part of a clip. No Python at render time; `scripts/export-sam2-onnx.py` converts one of Meta's checkpoints to the four ONNX files once
+- Tracks are cached per clip, target and model; `keep` puts one in a file to commit with a project, read without the model; `loadTrack()`, `saveTrack()`
+- `Tracked`: `shape()` (outlines, bounds, center, area, `present`), `path()` with `grow`, `point()` (a place on the target as an animation, optionally smoothed), `clip()` (its shape as a layer's mask), `present()`, `range`. Outlines are found between the mask's samples and can be drawn finer or smoother (`smooth`, `detail`, `specks`, `holes`, `steady`)
+- Sources: `silhouette()` (a matte, or a flat cut-out), `outline()`, `ink()` (a brushed line redrawn on twos), `aura()`, `trail()`, `spotlight()`, `focusLines()`
+- `contours()`, `tidy()`, `resample()`, `smooth()`, `normals()`, `trace()` for drawing your own
+- `track(file, { matte })`: the target's alpha matte in every frame as well, made by MatAnyone (2, or the first) from the tracker's mask and run the same way (`scripts/export-matanyone-onnx.py` converts a checkpoint to one ONNX file; `TENVIDEO_MATTE_MODEL`). `silhouette()` then has the target's own soft edge, outlines are drawn from the matte (`source: 'mask'` for the tracker's), and `Tracked.alpha()` gives a frame's matte. It is kept in the track's file. MatAnyone's license (S-Lab 1.0) allows non-commercial use only
+
+### @tensorworks-net/tenvideo-credits
+
+New package: end credits.
+
+- One list of credits, made of blocks (`title`, `credit`, `heading`, `roles`, `names`, `song`, `note`, `legal`, `logos`, `billing`, `space`, `pageBreak`) or read from plain text by `parseCredits()`
+- `crawl()`: the list moving up the frame, by whole pixels a frame so text does not shimmer (`speed`), or in a set time (`duration`); `end: 'hold'` stops the last block mid-frame; `fade` softens the edges; only what is in the frame is drawn
+- `cards()`: the list as pages, filled in order (headings kept with what they head, long lists carried over), with `fade`, `cut`, `rise` and `pop` transitions, `stagger`, `drift`, `spread` and `bob`; a page that moves has its letters placed to the part of a pixel, so it grows evenly
+- `ticker()`: the list in one line from right to left
+- `billing()`: a poster's billing block, in narrow capitals with the small words beside the names, lines set to one width
+- Styles: `cinema`, `classic`, `modern`, `minimal`, `playful`, `typewriter`, each changeable look by look (a look may have several `colors`, taken a line or a letter at a time, and a rounded `plate` behind its line); four ways of setting a role with its names (`split`, `stacked`, `leaders`, `left`)
+
+### @tensorworks-net/tenvideo-cutout
+
+New package: cut-out animation.
+
+- `puppet()`: parts pinned to parts, each with its pieces, pin, pivot and looks; poses by part name (`rotate`, `move`, `scale`, `look`, `hide`, `flip`, and `all` for the whole puppet), any number of them added together; `ground`, `anchorOf()` and `partAt()` for placing it and things by it
+- Paper as a style: `paper`, `flat`, `sticker`, `silhouette`, `collage`, `felt`, `storybook`, or your own. A style is how the edge is cut (`facet`, `wobble`, `tear`), the sheet's `texture` (paper, felt, newsprint, watercolor, cardboard, canvas, or a function), a `shadow`, a `rim`, a `line` (ink, or stitches with `inset`), one `ink` for everything, `boil`, and the animation's own habits: `fps` (poses held: on twos) and `slip` (a piece moved by hand lands a little off)
+- Motions: `walk()`, `waddle()`, `swing()`, `poses()` (pose to pose), `blink()`, `gaze()`, `talk()` (a mouth opened by a level), `lipsync()` (mouth shapes from a transcript's word times), `together()`, and `held()` for anything else that should move on twos
+- `character()`: a person made to order (head, hair, hat, eyes, nose, beard, glasses, body, colors, height), with the part names the motions use and a mouth with the shapes speech needs; `moods`; `characterParts()` to change one before it is made
+- `cut()`: one piece on its own, for scenery and props; pieces can be cut from photographs (`picture`)
+- Shapes as path data: `oval`, `box`, `polygon`, `trapezoid`, `dome`, `limb`, `star`, `ring`, `crescent`, `spikes`, `blob`, `cloud`, `hill`, and `move`, `turn`, `grow`, `flip`, `rounded`, `union`, `without`, `within`
+
+### @tensorworks-net/tenvideo-math
+
+New package: mathematics.
+
+- `tex()`: a formula from TeX, typeset by MathJax inside the render (no LaTeX to install) and drawn from its glyphs' outlines; colored by its parts (`colors`), written on a glyph at a time (`write`), or every glyph its own way (`each`); `box()` and `anchorOf()` for placing by a part; `\part{name}{…}` to name one
+- `transformTex()`: one formula turning into another, what they share moving to its new place; `match`, `align`, `arc`
+- `derive()`: a derivation, each line turning into the next, with its steps as markers
+- `counter()`: a changing number, typeset like a formula
+- `plane()`: a coordinate plane and what is drawn in one: `grid`, `axes` (ticks, numbers, names; `inPi` for multiples of π), `plot`, `parametric`, `area`, `riemann`, `tangent`, `point`, `segment`, `vector`, `polygon`, `field`, `label`, `place`. Every number, and every function graphed, may change with time
+- A plane's `map` bends it and everything in it: `matrixMap()` for a linear transformation, `warp()` for any function of a point, `chainMaps()`
+- `typeset()`, `select()` and `drawGlyph()` for sources of your own
+
 ## 0.1.1 — 2026-12-10
 
 Every package moves to 0.1.1. Apart from the map package (below), nothing in the code changed: the packages now link
@@ -38,7 +111,7 @@ First version. Published under the `@tensorworks-net` scope on npm: the core is 
 - `adjustment` layers and `backdrop` sources
 - Motions: `fade`, `slide`, `grow`, `pop`, `reveal`, `iris`, `focus`, `combine`
 - `sequence` with transitions: `crossfade`, `dip`, `wipe`, `push`, `cover`, `irisWipe`, `zoom`
-- More effects, all on the CPU: colour (`exposure`, `vibrance`, `whiteBalance`, `curves`, `gradientMap`, `duotone`, `lut` for 1D and 3D `.cube` files, `posterize`, `threshold`, `shadowsHighlights`); perspective and layout (`cornerPin`, `tilt`, `mirror`, `reflection`, `tile`); blurs (`directionalBlur`, `zoomBlur`, `sharpen`); shape (`stroke`, `longShadow`, `scanlines`)
+- More effects, all on the CPU: color (`exposure`, `vibrance`, `whiteBalance`, `curves`, `gradientMap`, `duotone`, `lut` for 1D and 3D `.cube` files, `posterize`, `threshold`, `shadowsHighlights`); perspective and layout (`cornerPin`, `tilt`, `mirror`, `reflection`, `tile`); blurs (`directionalBlur`, `zoomBlur`, `sharpen`); shape (`stroke`, `longShadow`, `scanlines`)
 - More transitions: `flip` and `cube` in perspective, `clockWipe`, `blinds`, `split` (barn doors), `uncover`, `whip`; `wipe` takes an `angle` or a corner; `cover` takes `shift` and `dim`
 - `drawQuad()`: a picture drawn into any four-cornered shape in true perspective, seamless; `turnCorners()`, `rotatePoint()`, `projectPoint()`, `squareToQuad()`, `quadToQuad()`, `mapPoint()` for the geometry
 - Fixed: `grain` is sized in units and follows the layer's time (it looked finer and weaker at higher render scales, and changed with the frame rate; new `size` and `rate` options); `glow` blurs once however strong it is; `vignette` stays within the layer's box when an earlier effect drew round it; `pixelate`'s blocks line up with the layer's corner and are exactly the size asked for; a soft `wipe` no longer stretches the second clip by a fraction of a pixel when the frame's size in pixels is not whole
@@ -91,7 +164,7 @@ First version. Published under the `@tensorworks-net` scope on npm: the core is 
 - Captions as data (`Caption`, `Word`): `parseSrt`, `parseVtt`, `parseSubtitles`, `toSrt`, `toVtt` (with word times as VTT karaoke timestamps), forgiving of byte-order marks, CRLF, missing hours, cue settings and markup; `shiftCaptions`, `scaleCaptions`, `mergeCaptions`, `wordsOf`, `sentences`
 - Transcripts read with their word times: `fromWhisperCpp`, `fromOpenAI`, `fromElevenLabs`, `fromAlignment` (ElevenLabs text to speech), `fromTranscript`, `readCaptions`
 - `paginate()`: words put on pages and lines by length, duration, pauses, sentences and word count, with balanced lines
-- `captions()`: captions as a layer, in four looks (`subtitles`, `karaoke`, `pop`, `word`), with fonts, colours, outlines, shadows, line boxes, a highlight that slides from word to word, and `each` for animating words your own way
+- `captions()`: captions as a layer, in four looks (`subtitles`, `karaoke`, `pop`, `word`), with fonts, colors, outlines, shadows, line boxes, a highlight that slides from word to word, and `each` for animating words your own way
 - `transcribe()` and `transcription()`: speech to captions with whisper.cpp, which `installWhisper()` builds from a pinned release and `whisperModel()` downloads models for; transcripts cached by the file's content. `engine: 'openai'` uses OpenAI's API instead
 - `writeCaptions`, `writeCaptionFiles` (SRT and VTT beside a render) and `embedCaptions` (a subtitle track in the video)
 
@@ -130,7 +203,7 @@ First version. Published under the `@tensorworks-net` scope on npm: the core is 
 - `streets()`: OpenStreetMap vector tiles drawn in the map's own style; `rasterTiles()` and `blueMarbleTiles()` for imagery; tiles are fetched as needed and cached
 - `mapPath()`: countries as SVG paths, for the core's shapes, masks and morphs
 - `pitch`: a camera that leans back, for flyovers; every style, flat projection, tile set and item leans with it, and flights carry it from stop to stop. `haze` fades the far ground
-- `landsatTiles()` and `reliefTiles()` (NASA): photographs of the land and shaded relief at 30 metres; `relief: true` on any style; several sets of imagery one over another
+- `landsatTiles()` and `reliefTiles()` (NASA): photographs of the land and shaded relief at 30 meters; `relief: true` on any style; several sets of imagery one over another
 - `caption()`: words lying on the map; `highlight({ trace })`: a border that draws itself; styles `documentary` and `terrain`
 
 ### @tensorworks-net/tenvideo-3d
@@ -177,7 +250,7 @@ First version. Published under the `@tensorworks-net` scope on npm: the core is 
 ### @tensorworks-net/tenvideo-sketch
 
 - Hand-drawn shapes as sources: `roughLine`, `roughRect`, `roughEllipse`, `roughCircle`, `roughPolygon`, `roughArc`, `roughPath`, `roughArrow` (straight or bent, open or filled heads at either end); `sketch()` for several as one drawing
-- Doubled, wandering outlines with `roughness`, `bowing`, `strokeWidth` and `seed`; fills of hachure, cross-hatch, zigzag, dots or solid colour, with angle, gap and weight
+- Doubled, wandering outlines with `roughness`, `bowing`, `strokeWidth` and `seed`; fills of hachure, cross-hatch, zigzag, dots or solid color, with angle, gap and weight
 - Drawn on by `duration` or an animated `progress`: the pen along each stroke in turn, outline before fill, hatching back and forth, a solid fill swept in
 - `annotate()`: underline, box, circle, highlight (multiplied), strike-through, crossed-off and bracket, on a box, a layer (following its position, anchor, scale and rotation) or a source; line by line on text, each mark as long as its line (from `text()`'s `lines()`, or a `lines` option); `annotateInTurn()` for one after another; `annotation()` as a source
 - Strokes seeded from the shapes' own numbers: the same at any render scale, and a still the same as that frame of a render

@@ -1,6 +1,6 @@
-// Text: one or more lines in one style, laid out once and drawn as vectors (sharp at any scale). The source's size
-// is the text's own box, so `anchor` and `position` place it exactly: anchor [0, 0] hangs it from its top left,
-// [0.5, 0.5] centres it.
+// Text: one or more lines in one style, laid out once and drawn as vectors (sharp at any scale, and exactly where
+// it is put, so that it moves and grows evenly however slowly). The source's size is the text's own box, so
+// `anchor` and `position` place it exactly: anchor [0, 0] hangs it from its top left, [0.5, 0.5] centres it.
 //
 // Text can be split into characters, words or lines, and each piece animated on its own:
 //   text('Ship faster', { reveal: tween(0, 1, { duration: 1 }) })                     typed on
@@ -12,6 +12,7 @@
 import { resolve, type Animatable } from '../animate.ts';
 import { createCanvas, Path2D, type Context2D, type Path } from '../canvas.ts';
 import { fillStyle, type Fill } from '../fill.ts';
+import { fillTextExact, strokeTextExact } from '../glyphs.ts';
 import type { DrawContext, Source } from '../source.ts';
 import { clamp, TenvideoError, toSize, type Rect, type Size, type SizeLike, type Vec2 } from '../types.ts';
 import { roundedPolygon } from './shape.ts';
@@ -284,9 +285,12 @@ export function text(content: Animatable<string>, style: TextStyle = {}): TextSo
       if (style.stroke !== undefined) { ctx.strokeStyle = style.stroke; ctx.lineWidth = style.strokeWidth ?? 2; ctx.lineJoin = 'round'; }
       const count = layout.lines.reduce((sum, l) => sum + l.pieces.length, 0);
       const shown = style.reveal === undefined ? count : Math.round(clamp(resolve(style.reveal, frame.time, frame)) * count);
-      const paint = (value: string, x: number, y: number) => {
-        if (style.stroke !== undefined) ctx.strokeText(value, x, y);
-        ctx.fillText(value, x, y);
+      // Every letter exactly where it belongs, to the part of a pixel: the canvas's own fillText keeps a line on
+      // whole pixels, and text on a layer that moves or grows slowly would go a pixel at a time (glyphs.ts)
+      const toneOf = (of: Fill) => (typeof of === 'string' ? undefined : of.stops.map(stop => stop[1]));
+      const paint = (value: string, x: number, y: number, tone = toneOf(fill)) => {
+        if (style.stroke !== undefined) strokeTextExact(ctx, value, x, y);
+        fillTextExact(ctx, value, x, y, tone);
       };
       let index = 0;
       const placed = placeLines(layout, box, style.align);
@@ -308,7 +312,7 @@ export function text(content: Animatable<string>, style: TextStyle = {}): TextSo
           if (state.scale !== undefined && state.scale !== 1) ctx.scale(state.scale, state.scale);
           ctx.globalAlpha *= opacity;
           if (state.fill !== undefined) ctx.fillStyle = fillStyle(ctx, state.fill, box);
-          paint(piece.text, -piece.width / 2, y - cy);
+          paint(piece.text, -piece.width / 2, y - cy, toneOf(state.fill ?? fill));
           ctx.restore();
         }
       });

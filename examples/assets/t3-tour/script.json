@@ -1,0 +1,29 @@
+{
+  "voice": "af_heart",
+  "speed": 0.97,
+  "lines": [
+    ["intro", "T3 Code is an open-source app for working with AI coding agents.", 9],
+    ["agent", "You describe a task in plain English.", 5],
+    ["actions", "An agent can read your project, edit files, and run commands.", 12],
+    ["providers", "T3 Code brings agents like Claude Code and Codex into one workspace.", 7],
+    ["account", "You sign in with the account you already use for your agent.", 13],
+    ["project", "Let's open a project called Aurora.", 6],
+    ["colors", "It's a small program that prints a color palette.", 11],
+    ["thread", "In T3 Code, each task gets its own conversation, called a thread.", 6],
+    ["context", "You can pick it up later without having to explain everything again.", 10],
+    ["prompt", "For this task, let's ask for one change.", 5],
+    ["request", "Add Peach to our palette.", 15],
+    ["access", "You decide how much the agent can do on its own.", 8],
+    ["supervised", "In Supervised mode, it asks for approval before changing files or running commands.", 14],
+    ["parallel", "What if you want to try two ideas at once?", 7],
+    ["worktree", "With Git, you can give each task a separate working folder, called a worktree.", 7],
+    ["separate", "That keeps one task's edits out of the other's way.", 13],
+    ["changes", "To review the work, open Changes and select a file.", 7],
+    ["diff", "This view is called a diff. It shows exactly which lines changed.", 7],
+    ["peach", "Here, the green line adds Peach, along with its color code.", 13],
+    ["terminal", "The built-in terminal lets you try the result without leaving the project.", 7],
+    ["run", "Let's run the palette script.", 8],
+    ["result", "There's Peach, right at the bottom of the list.", 15],
+    ["close", "Now you can see the original request, the code change, and the result, all in one place.", 45]
+  ]
+}

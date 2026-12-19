@@ -102,6 +102,17 @@ test('the command line: threads, --props, --frames, list, and options no format 
   assert.equal(made.status, 0, made.stderr);
   assert.match(made.stderr, /64×36 at 30 fps, 0\.33s \(10 frames\), on 2 threads/, '--set over --props, and the frames asked for');
   assert.equal(probe(out, { countFrames: true }).video!.frames, 10);
+  const master = join(dir, 'master.mov');
+  const high = run('render', module, '--profile', 'master', '--props', props, '--frames', '0-1', '-j', '2', '-o', master);
+  assert.equal(high.status, 0, high.stderr);
+  assert.match(high.stderr, /supersampled 4×/);
+  assert.equal(probe(master).video?.codec, 'prores');
+  const custom = run('render', module, '--profile', 'production', '-f', 'mp4', '--supersample', '1', '--frames', '0', '-o', out);
+  assert.equal(custom.status, 0, custom.stderr);
+  assert.doesNotMatch(custom.stderr, /supersampled/);
+  assert.equal(probe(out).video?.codec, 'h264');
+  assert.match(run('render', module, '--profile', 'unknown').stderr, /--profile/);
+  assert.match(run('render', module, '--profile', 'production', '--preview').stderr, /preview mode/);
   const listed = run('list', module);
   assert.equal(listed.status, 0, listed.stderr);
   assert.match(listed.stdout, /^default\s+320×180\s+30 fps\s+2\.00s\s+60 frames\s+function of size, seconds, fps, words, count, background/m);

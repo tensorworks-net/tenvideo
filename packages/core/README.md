@@ -29,6 +29,8 @@ export default composition({
 npx tenvideo render hello.ts
 ```
 
+Use `--profile production` for 2× supersampling and 10-bit HEVC delivery. Use `--profile master` for 4× supersampling and ProRes 4444 editing masters. See [render profiles](https://github.com/tensorworks-net/tenvideo/blob/main/docs/guide.md#render-profiles) for overrides and memory requirements.
+
 This package is the core: layers, timing, animation, the built-in sources (fills, shapes, text, images, video, audio), effects, masks, sequences with transitions, the renderer and the `tenvideo` command. Other kinds of source are separate packages:
 
 - [`@tensorworks-net/tenvideo-browser`](https://www.npmjs.com/package/@tensorworks-net/tenvideo-browser): frame-exact recordings of web pages

@@ -20,15 +20,16 @@ export { formatColor, isColor, mixColor, parseColor, type Rgba } from './color.t
 export * from './fill.ts';
 export { drawOutline, drawOutlines, flattenPath, mixOutline, mixOutlines, outline, splitOutline, subdivide, transformOutline, type Matrix, type MixOptions, type Outline, type OutlineStyle } from './outline.ts';
 export { drift, driftPoint, noise2D, noise3D, noise4D, type DriftOptions, type Seed } from './noise.ts';
-export { alongPath, measurePath, mixPaths, pathBounds, pathLength, resamplePath, tweenPath, type AlongPathOptions, type PathLike, type PathMeasure } from './paths.ts';
+export { alongPath, measurePath, mixPaths, motionPath, motionPathData, pathBounds, pathLength, resamplePath, tweenPath, type AlongPathOptions, type MotionKey, type MotionKeyLike, type MotionPathOptions, type PathLike, type PathMeasure } from './paths.ts';
 export { fontInfo, googleFont, loadFont, type FontCacheOptions, type GoogleFontOptions } from './fonts.ts';
+export { fillTextExact, strokeTextExact } from './glyphs.ts';
 
 // ---- the contracts modules are written against ----
-export { defineSource, isSource, type DrawContext, type Logger, type Morphable, type PrepareContext, type Source } from './source.ts';
+export { defineSource, isSource, type DrawContext, type FloatTarget, type Logger, type Morphable, type PrepareContext, type Source } from './source.ts';
 export * from './effects/effect.ts';
 export * from './transitions/transition.ts';
 export type { Motion, MotionFrame, MotionOptions, MotionState, Side } from './motion.ts';
-export { createCanvas, DOMMatrix, drawPicture, hasFont, ImageData, loadImage, native, Path2D, registerFont, registerFontsFromDir, type Canvas, type Context2D, type Drawable, type Image, type Path, type PixelData } from './canvas.ts';
+export { breathe, createCanvas, DOMMatrix, drawPicture, hasFont, ImageData, loadImage, native, Path2D, readPixels, registerFont, registerFontsFromDir, type Canvas, type Context2D, type Drawable, type Image, type Path, type PixelData } from './canvas.ts';
 export { SurfacePool, type Surface } from './surface.ts';
 export { frameFile, framePattern, FrameStoreWriter, pngSize, readStore, type StoreMeta } from './store.ts';
 export { drawLayer, drawLayers, layerMatrix, layerOutlines, layerState, type FrameScope, type LayerState } from './compositor.ts';
@@ -76,8 +77,9 @@ export { cube, flip, type TurnTransitionOptions } from './transitions/perspectiv
 export { morph, pairsBetween, settledBy, type MorphOptions, type MorphPair } from './transitions/morph.ts';
 
 // ---- rendering ----
-export { createRenderer, defaultCacheDir, frameSpan, outputPaths, render, renderStill, stillFormat, type RenderedFile, type Renderer, type RendererOptions, type RenderOptions, type RenderResult, type StillOptions } from './render.ts';
-export { aac, av1, ffmpegSink, flac, formats, gif, hardwareEncoders, jpegSequence, mp3, mp4, parseBitrate, pngSequence, prores, videoEncoders, wav, webm, webpSequence, type Av1Options, type GifOptions, type HardwareEncoder, type JpegSequenceOptions, type Mp4Options, type OutputContext, type OutputFormat, type ProresOptions, type Sink, type SoundFileOptions, type VideoEncoder, type WebmOptions, type WebpSequenceOptions, type X264Preset } from './output.ts';
+export { renderProfiles, type RenderProfile, createRenderer, defaultCacheDir, frameBlur, frameSpan, outputPaths, pixelLayouts, render, renderStill, stillFormat, type FrameBlur, type FramePixels, type PixelLayout, type RenderedFile, type Renderer, type RendererOptions, type RenderOptions, type RenderResult, type StillOptions } from './render.ts';
+export { acquireFloats, blendFloats, FrameSum, fromFloats, fromLinear, LINEAR, mixBytes, releaseFloats, toFloats, toLinear } from './deep.ts';
+export { aac, av1, ffmpegSink, flac, formats, gif, hardwareEncoders, jpegSequence, mp3, mp4, parseBitrate, pngSequence, prores, videoEncoders, wav, webm, webpSequence, type Av1Options, type GifOptions, type HardwareEncoder, type JpegSequenceOptions, type Mp4Options, type OutputContext, type OutputFormat, type PngSequenceOptions, type ProresOptions, type Sink, type SoundFileOptions, type VideoEncoder, type WebmOptions, type WebpSequenceOptions, type X264Preset } from './output.ts';
 export { encoderWorks, ffmpegVersion, hardwareArgs, hasEncoder, probe, runFfmpeg, vaapiDevice, type MediaInfo } from './ffmpeg.ts';
 export { consoleLogger, silentLogger } from './log.ts';
 export { candidateExports, compositionFrom, importModule, isCompositionRef, loadComposition, mergeOptions, modulePath, optionFields, readOptions, setOption, type CompositionRef, type OptionField } from './load.ts';

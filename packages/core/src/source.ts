@@ -6,7 +6,7 @@
 //
 // Writing a module is writing a source (or an effect, or a transition): see docs/modules.md.
 import type { AudioClip } from './audio.ts';
-import type { Context2D } from './canvas.ts';
+import type { Canvas, Context2D } from './canvas.ts';
 import type { Layer } from './layer.ts';
 import type { Outline } from './outline.ts';
 import type { SurfacePool } from './surface.ts';
@@ -44,6 +44,22 @@ export interface DrawContext {
   readonly preview: boolean;
   // for a source with `backdrop: true`: draws what is already in the frame beneath it, in place
   drawBackdrop?(ctx: Context2D): void;
+  // Its layers are to be blended in linear light (deep.ts). A group takes this from the group it is in unless it
+  // says otherwise itself; a source that wraps another passes it on with the rest ({ ...frame }).
+  readonly linear?: boolean;
+  // Somewhere to leave the picture as floats instead of drawing it: see FloatTarget. Only the render's own frame has one.
+  readonly floats?: FloatTarget;
+}
+
+// A canvas that will be read as floats as soon as the source has drawn on it: the render's frame, when it is being
+// added up in more than eight bits. A source that has the whole picture in floats already (a group compositing in
+// linear light) hands them over with take() instead of rounding them to bytes for the canvas, and then draws
+// nothing. It applies to a draw into that very canvas and no other: check `canvas` against the context's.
+export interface FloatTarget {
+  readonly canvas: Canvas;
+  // the whole picture, premultiplied linear light, canvas.width × canvas.height × 4 numbers. The array becomes the
+  // target's own (it gives it back to the pool the frame's scratch surfaces come from)
+  take(floats: Float32Array): void;
 }
 
 // What a source is made of, for a transition that turns a part of one clip into a part of the next (morph).

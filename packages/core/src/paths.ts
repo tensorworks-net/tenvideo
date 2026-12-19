@@ -5,11 +5,12 @@
 //   road.length                                    in units
 //   road.at(0.5)                                   { point, angle } half way along
 //   layer(car, { ...alongPath(road, { duration: 4 }) })                 drives along it, turning with the road
+//   layer(ball, { ...motionPath([[0, [200, 800]], [1, [900, 300]], [2.4, [1700, 700]]]) })   through points at times, on a curve
 //   path(tweenPath(circleData, starData, { duration: 1 }), { size })    one outline becoming another
 //
 // A path is SVG path data or a Path2D, in the units of whatever it is used in. Curves are measured by cutting
 // them into many short straight pieces, finely enough that the error is far below a pixel.
-import { resolve, tween, type Animatable, type Animation, type TweenOptions } from './animate.ts';
+import { resolve, splineThrough, tween, type Animatable, type Animation, type TweenOptions } from './animate.ts';
 import { Path2D, type Path } from './canvas.ts';
 import { toEase, type EaseLike } from './ease.ts';
 import { TenvideoError, type Rect, type Vec2 } from './types.ts';
@@ -195,6 +196,124 @@ export function alongPath(path: PathLike, { progress, rotate = true, angle = 0, 
   if (!rotate) return { position };
   return { position, rotation: (time, info) => measure.angleAt(fraction(time, info) * measure.length) + angle };
 }
+
+// ---- a path through keyframes --------------------------------------------------------------------------------------
+// A position keyframed in space and in time separately, as in an animation program: where it goes is a curve
+// through the keyframes' points (a Bézier, its handles worked out so that it bends smoothly through each point, or
+// given), and how fast it goes along that curve is another matter. Distance along the curve is what is animated, so
+// the speed is what the timing says it is however the curve bends or its handles are spaced; a position keyframed
+// as plain numbers slows wherever the curve is tight.
+//
+//   layer(ball, { ...motionPath([[0, [200, 800]], [1, [900, 300]], [2.4, [1700, 700]]]) })
+//
+// With no eases it passes through the keyframes without stopping, its speed changing smoothly from one move's to
+// the next's, and sets off and arrives at rest. With `ease` (for every move, or on a keyframe for the move that
+// arrives at it) each move is eased along its own stretch of the curve, as keyframes() does on straight lines.
+export interface MotionKey {
+  at: number;                 // when, in seconds of the layer's time
+  point: Vec2;                // where, in the units of the group the layer is in
+  in?: Vec2;                  // the curve's handle on its way in, from the point, as a pen tool's. Default: worked out
+  out?: Vec2;                 // …and on its way out
+  corner?: boolean;           // no handles worked out here: the path turns sharply at this point
+  ease?: EaseLike;            // the pace of the move that arrives here
+}
+export type MotionKeyLike = MotionKey | readonly [at: number, point: Vec2, ease?: EaseLike];
+
+export interface MotionPathOptions {
+  ease?: EaseLike;            // every move's pace, where its keyframe names none. Default: none, the smooth pacing above
+  tension?: number;           // how far the worked-out handles reach: 1 a round curve (the default), 0 straight lines
+  rotate?: boolean;           // also turn the layer to face the way it is going. Default false
+  angle?: number;             // degrees added to that turn, for a picture that faces up (90) or left (180)
+  loop?: boolean;             // start over after the last keyframe. Default false
+}
+
+interface MotionSegment { from: Vec2; to: Vec2; data: string; measure?: PathMeasure; length: number; turn: number }
+
+function motion(keysLike: readonly MotionKeyLike[], { ease, tension = 1, loop = false }: MotionPathOptions) {
+  const keys: MotionKey[] = keysLike.map(key => ('point' in key ? key : { at: key[0], point: key[1], ease: key[2] }));
+  if (keys.length < 2) throw new TenvideoError('motionPath(): give at least two keyframes');
+  for (let i = 1; i < keys.length; i++)
+    if (!(keys[i].at > keys[i - 1].at)) throw new TenvideoError(`motionPath(): each keyframe is later than the one before (${keys[i].at} follows ${keys[i - 1].at})`);
+  const same = (a: Vec2, b: Vec2) => distance(a, b) < 1e-9;
+  // the way the path is heading as it passes through a point: from the point before it towards the one after
+  // (the nearest that are somewhere else: where it waits, the same point comes twice)
+  const heading = (i: number): Vec2 => {
+    let before = i - 1, after = i + 1;
+    while (before >= 0 && same(keys[before].point, keys[i].point)) before--;
+    while (after < keys.length && same(keys[after].point, keys[i].point)) after++;
+    const a = before >= 0 ? keys[before].point : keys[i].point, b = after < keys.length ? keys[after].point : keys[i].point, d = distance(a, b);
+    return d > 0 ? [(b[0] - a[0]) / d, (b[1] - a[1]) / d] : [0, 0];
+  };
+  const handle = (i: number, towards: number, given: Vec2 | undefined, sign: number): Vec2 => {
+    const [x, y] = keys[i].point;
+    if (given) return [x + given[0], y + given[1]];
+    if (keys[i].corner) return [x, y];
+    const [dx, dy] = heading(i), reach = (tension * distance(keys[i].point, keys[towards].point)) / 3;
+    return [x + dx * reach * sign, y + dy * reach * sign];
+  };
+  const n = (value: number) => String(Math.round(value * 1e4) / 1e4);
+  const segments: MotionSegment[] = [];
+  for (let i = 0; i < keys.length - 1; i++) {
+    const from = keys[i].point, to = keys[i + 1].point;
+    const c1 = handle(i, i + 1, keys[i].out, 1), c2 = handle(i + 1, i, keys[i + 1].in, -1);
+    const data = `C${n(c1[0])} ${n(c1[1])} ${n(c2[0])} ${n(c2[1])} ${n(to[0])} ${n(to[1])}`;
+    const measure = same(from, to) && same(from, c1) && same(to, c2) ? undefined : measurePath(`M${n(from[0])} ${n(from[1])}${data}`);
+    segments.push({ from, to, data, measure, length: measure?.length ?? 0, turn: 0 });
+  }
+  // each stretch's angles carried on from the last one's, the short way round (a corner turns at once)
+  let facing: number | undefined;
+  for (const segment of segments) {
+    if (!segment.measure) continue;
+    const begins = segment.measure.angleAt(0);
+    if (facing !== undefined) segment.turn = facing + ((((begins - facing) % 360) + 540) % 360) - 180 - begins;
+    facing = segment.measure.angleAt(segment.length) + segment.turn;
+  }
+  const times = keys.map(key => key.at), totals = [0];
+  for (const segment of segments) totals.push(totals[totals.length - 1] + segment.length);
+  const eased = ease !== undefined || keys.some(key => key.ease !== undefined);
+  const eases = keys.map(key => toEase(key.ease ?? ease));
+  // (distance along the whole path against time: never backwards, its slope carried through each keyframe)
+  const smooth = splineThrough(times, totals.map(total => [total]), { monotone: true });
+  const first = times[0], last = times[times.length - 1];
+
+  // the stretch a time falls in, and how far along that stretch it is, in units
+  const locate = (time: number): [segment: MotionSegment, along: number] => {
+    let t = time;
+    if (loop && t > last) t = first + ((t - first) % (last - first));
+    if (t <= first) return [segments[0], 0];
+    if (t >= last) return [segments[segments.length - 1], segments[segments.length - 1].length];
+    let i = times.length - 2;
+    while (i > 0 && times[i] > t) i--;
+    const segment = segments[i];
+    const along = eased ? segment.length * eases[i + 1]((t - times[i]) / (times[i + 1] - times[i])) : smooth(t)[0] - totals[i];
+    return [segment, Math.max(0, Math.min(segment.length, along))];
+  };
+  const resting = (segment: MotionSegment): number => {
+    // (where it waits it keeps facing the way it arrived, or the way it will leave)
+    const i = segments.indexOf(segment);
+    for (let k = i - 1; k >= 0; k--) if (segments[k].measure) return segments[k].measure!.angleAt(segments[k].length) + segments[k].turn;
+    for (let k = i + 1; k < segments.length; k++) if (segments[k].measure) return segments[k].measure!.angleAt(0) + segments[k].turn;
+    return 0;
+  };
+  return {
+    position: (time: number): Vec2 => { const [segment, along] = locate(time); return segment.measure ? segment.measure.pointAt(along) : segment.from; },
+    facing: (time: number): number => { const [segment, along] = locate(time); return segment.measure ? segment.measure.angleAt(along) + segment.turn : resting(segment); },
+    distance: (time: number): number => { const [segment, along] = locate(time); return totals[segments.indexOf(segment)] + along; },
+    data: `M${n(keys[0].point[0])} ${n(keys[0].point[1])}${segments.map(segment => segment.data).join('')}`,
+    length: totals[totals.length - 1]
+  };
+}
+
+// A layer's position (and, with `rotate`, its rotation) through keyframed points on a curve, as props to spread
+// into the layer. The layer's anchor is the point that follows the path.
+export function motionPath(keys: readonly MotionKeyLike[], options: MotionPathOptions = {}): { position: Animation<Vec2>; rotation?: Animation<number> } {
+  const made = motion(keys, options), angle = options.angle ?? 0;
+  return options.rotate ? { position: time => made.position(time), rotation: time => made.facing(time) + angle } : { position: time => made.position(time) };
+}
+
+// The curve such a motion follows, as SVG path data: to draw it with path(), to measure it, to move something else
+// along it with alongPath()
+export const motionPathData = (keys: readonly MotionKeyLike[], options: Pick<MotionPathOptions, 'tension'> = {}): string => motion(keys, options).data;
 
 // ---- one path into another ---------------------------------------------------------------------------------------
 // The strokes of a path, each as `count` points evenly spaced along it. Closed strokes go clockwise and start at

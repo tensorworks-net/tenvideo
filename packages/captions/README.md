@@ -63,11 +63,11 @@ On screen, words come a page at a time. `paginate(captions, options)` breaks cap
 | `look` | |
 |---|---|
 | `'subtitles'` | the default: two lines at the bottom, on a dark box |
-| `'karaoke'` | a few words at a time, the one being said in colour (or on a box: `highlight: { box: '#7c3aed' }`, which slides from word to word) |
+| `'karaoke'` | a few words at a time, the one being said in color (or on a box: `highlight: { box: '#7c3aed' }`, which slides from word to word) |
 | `'pop'` | each word pops in as it is said |
 | `'word'` | one word at a time, big, in the middle |
 
-Every look takes `font`, `size`, `weight`, `color`, `spoken` and `upcoming` (colours for words already said and yet to come), `stroke` and `strokeWidth`, `shadow`, `box` (behind each line), `highlight` (`color`, `stroke`, `box`, `padding`, `radius`, `scale`, `move`), `uppercase`, `maxWidth` (a page wider than this is scaled down), `align`, `place` (`'bottom'`, `'middle'`, `'top'`) and `margin` or a `position`, `fade`, `pop`, and `pages` (the options above; each look has its own defaults, in `LOOKS`).
+Every look takes `font`, `size`, `weight`, `color`, `spoken` and `upcoming` (colors for words already said and yet to come), `stroke` and `strokeWidth`, `shadow`, `box` (behind each line), `highlight` (`color`, `stroke`, `box`, `padding`, `radius`, `scale`, `move`), `uppercase`, `maxWidth` (a page wider than this is scaled down), `align`, `place` (`'bottom'`, `'middle'`, `'top'`) and `margin` or a `position`, `fade`, `pop`, and `pages` (the options above; each look has its own defaults, in `LOOKS`).
 
 `each` animates words your own way. It is told each word's text, times, place on its page, `state` (`'upcoming'`, `'active'` or `'spoken'`), `progress` through it and seconds `since` it began, and the state the look gave it; it returns an `opacity`, `offset`, `scale`, `rotation`, `color`, `stroke` or `box`:
 

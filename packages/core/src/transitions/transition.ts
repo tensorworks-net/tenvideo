@@ -47,6 +47,7 @@ export interface TransitionFrame {
   readonly density: number;      // device pixels per unit
   readonly pool: SurfacePool;
   readonly preview: boolean;
+  readonly linear?: boolean;     // the sequence is in a group that blends in linear light: mix the two that way too
 }
 
 export interface Transition {

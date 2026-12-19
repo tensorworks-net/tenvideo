@@ -15,6 +15,7 @@
 import { availableParallelism, freemem } from 'node:os';
 import { Worker } from 'node:worker_threads';
 import type { CompositionRef } from './load.ts';
+import type { FrameBlur, FramePixels, PixelLayout } from './render.ts';
 import type { Logger } from './source.ts';
 import { TenvideoError } from './types.ts';
 
@@ -28,20 +29,22 @@ export interface WorkerSetup {
   fps: number;
   cacheDir: string;
   preview: boolean;
-  opaque: boolean;            // send each frame as stored (premultiplied: the picture over black)
-  straight: boolean;          // …and/or unpremultiplied, for formats that keep transparency
+  motionBlur?: FrameBlur;     // what each frame is made of, as the render was told
+  supersample?: number;
+  linear?: boolean;
+  layouts: readonly PixelLayout[];   // how to send each frame: over black or with its transparency, in 8 or 16 bits
 }
 
 // What it sends back
 export type WorkerMessage =
   | { type: 'ready'; width: number; height: number; frames: number }
-  | { type: 'frame'; index: number; opaque?: ArrayBuffer; straight?: ArrayBuffer }
+  | { type: 'frame'; index: number; pixels: Partial<Record<PixelLayout, ArrayBuffer>> }
   | { type: 'done' }
   | { type: 'warn'; message: string }
   | { type: 'error'; message: string; stack?: string; tenvideo: boolean }
   | { type: 'closed' };
 
-export interface ParallelFrame { index: number; opaque?: Buffer; straight?: Buffer }
+export interface ParallelFrame extends FramePixels { index: number }
 
 export interface ParallelOptions {
   ref: CompositionRef;
@@ -83,7 +86,7 @@ const workerUrl = () => new URL(import.meta.url.endsWith('.ts') ? './worker.ts' 
 export async function* parallelFrames(options: ParallelOptions): AsyncGenerator<ParallelFrame> {
   const { ref, first, last, setup, expect, log, signal } = options;
   const count = Math.max(1, Math.min(options.workers, last - first));
-  const frameBytes = expect.width * expect.height * 4 * ((setup.opaque ? 1 : 0) + (setup.straight ? 1 : 0));
+  const frameBytes = setup.layouts.reduce((bytes, layout) => bytes + expect.width * expect.height * (layout.endsWith('16') ? 8 : 4), 0);
   const plan = planChunks({ workers: count, frames: last - first, frameBytes, fps: setup.fps });
   const chunk = options.chunk ?? plan.chunk, window = options.window ?? Math.max(plan.window, chunk * count);
 
@@ -114,7 +117,7 @@ export async function* parallelFrames(options: ParallelOptions): AsyncGenerator<
         if (!closing && code !== 0) fail(new TenvideoError(`a render worker stopped (exit ${code})`));
         resolve();
       })));
-      worker.on('error', error => fail(error));
+      worker.on('error', error => fail(error instanceof Error ? error : new Error(String(error))));
       worker.on('message', (message: WorkerMessage) => {
         switch (message.type) {
           case 'ready':
@@ -125,11 +128,7 @@ export async function* parallelFrames(options: ParallelOptions): AsyncGenerator<
             }
             idle.add(worker); handOut(); break;
           case 'frame':
-            waiting.set(message.index, {
-              index: message.index,
-              opaque: message.opaque ? Buffer.from(message.opaque) : undefined,
-              straight: message.straight ? Buffer.from(message.straight) : undefined
-            });
+            waiting.set(message.index, { index: message.index, ...Object.fromEntries(Object.entries(message.pixels).map(([layout, memory]) => [layout, Buffer.from(memory)])) });
             if (message.index === nextOut) notify();
             break;
           case 'done': idle.add(worker); handOut(); break;

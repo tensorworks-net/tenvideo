@@ -195,7 +195,7 @@ async function drawJoin(ctx: Context2D, from: Layer, to: Layer, join: Join, scop
   const out = pool.acquire(width, height);
   out.ctx.setTransform(at, 0, 0, at, 0, 0);
   const progress = join.transition.ease(clamp((scope.time - join.start) / join.duration));
-  await join.transition.draw(out.ctx, { from: side(from, fromParts, a), to: side(to, toParts, b), progress, time: scope.time - join.start, duration: join.duration, frame: scope.frame, fps: scope.fps, size, density: at, pool, preview: scope.preview });
+  await join.transition.draw(out.ctx, { from: side(from, fromParts, a), to: side(to, toParts, b), progress, time: scope.time - join.start, duration: join.duration, frame: scope.frame, fps: scope.fps, size, density: at, pool, preview: scope.preview, linear: scope.linear });
   ctx.save();
   ctx.scale(1 / at, 1 / at);
   ctx.imageSmoothingEnabled = true;

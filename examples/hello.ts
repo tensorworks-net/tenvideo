@@ -14,7 +14,7 @@ export interface HelloOptions {
   title?: string;
   subtitle?: string;
   colors?: string[];         // the background's gradient
-  accent?: string;           // the subtitle's colour
+  accent?: string;           // the subtitle's color
   seconds?: number;          // Default 4
   font?: string;
 }

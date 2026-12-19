@@ -11,6 +11,7 @@
     "packages/core",
     "packages/3d",
     "packages/browser",
+    "packages/desktop",
     "packages/lottie",
     "packages/map",
     "packages/shader",
@@ -19,6 +20,10 @@
     "packages/rive",
     "packages/captions",
     "packages/sketch",
+    "packages/math",
+    "packages/cutout",
+    "packages/credits",
+    "packages/track",
     "packages/visualizer",
     "examples"
   ],
@@ -26,13 +31,15 @@
     "build": "npm run build --workspaces --if-present",
     "clean": "rm -rf packages/*/dist",
     "typecheck": "tsc -p tsconfig.json",
+    "benchmark:quality": "node --conditions=source scripts/quality.ts",
     "test": "node --conditions=source --test --test-concurrency=1 \"packages/*/test/*.test.ts\"",
     "tenvideo": "node --conditions=source packages/core/src/cli.ts",
     "check": "npm run typecheck && npm test"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
-    "playwright": "1.65.1",
-    "typescript": "6.0.3"
+    "@types/node": "^26.6.12",
+    "onnxruntime-node": "1.31.1",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2"
   }
 }

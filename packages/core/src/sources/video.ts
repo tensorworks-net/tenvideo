@@ -162,12 +162,14 @@ class Decoder {
     // ten for a file whose frames can last that long), keeping the file's own timestamps, so that the frame that
     // began before the moment and still shows at it is among those decoded; the even-rate frames are made from
     // those timestamps, and the ones before the moment dropped. (Entering exactly at the moment would lose a frame
-    // that began earlier, and shift every frame after it.)
+    // that began earlier, and shift every frame after it.) They are dropped by count, not by time: the even-rate
+    // frames begin at `from`, so the one wanted is so many along, whereas a time half a frame before it, written
+    // out in decimals, comes out a hair short at 30 frames a second and lets the frame before through.
     const { rate, start, uneven } = this.stream, seconds = (value: number) => value.toFixed(6);
-    const from = Math.max(0, Math.floor((index / rate - (uneven ? 10 : Math.max(1, 4 / rate))) * rate) / rate);
+    const from = Math.max(0, Math.floor((index / rate - (uneven ? 10 : Math.max(1, 4 / rate))) * rate) / rate), skip = index - Math.round(from * rate);
     this.running = runFfmpeg([
       ...(from > 0 ? ['-ss', seconds(from)] : []), '-copyts', ...(this.stream.decoder ? ['-c:v', this.stream.decoder] : []), '-i', this.file,
-      '-an', '-sn', '-vf', `fps=${this.stream.rateText}:start_time=${seconds(start + from)},trim=start=${seconds(start + (index - 0.5) / rate)}`,
+      '-an', '-sn', '-vf', `fps=${this.stream.rateText}:start_time=${seconds(start + from)}${skip > 0 ? `,select='gte(n,${skip})'` : ''}`,
       '-pix_fmt', 'rgba', '-f', 'rawvideo', 'pipe:1'
     ], `decoding ${basename(this.file)}`);
     this.running.child.stdin.end();

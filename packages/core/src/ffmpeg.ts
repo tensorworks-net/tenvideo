@@ -90,8 +90,9 @@ const ratio = (text: string | undefined): number => {
 export function probe(file: string, { countFrames = false }: { countFrames?: boolean } = {}): MediaInfo {
   let json: { streams?: Record<string, any>[]; format?: Record<string, any> };
   try {
+    // Request the stream list by name. FFprobe 4.x lacks the stream_side_data section alias.
     json = JSON.parse(execFileSync(ffprobePath(), ['-v', 'error', ...(countFrames ? ['-count_packets'] : []), '-show_entries',
-      'stream=codec_type,codec_name,profile,pix_fmt,width,height,avg_frame_rate,r_frame_rate,nb_frames,nb_read_packets,duration,sample_rate,channels,color_space,color_primaries,color_transfer,color_range:stream_tags=rotate:stream_side_data=rotation:format=duration,size,bit_rate',
+      'stream=codec_type,codec_name,profile,pix_fmt,width,height,avg_frame_rate,r_frame_rate,nb_frames,nb_read_packets,duration,sample_rate,channels,color_space,color_primaries,color_transfer,color_range:stream_tags=rotate:stream_side_data_list:format=duration,size,bit_rate',
       '-of', 'json', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 16 << 20 }));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw missing('ffprobe');

@@ -1,0 +1,28 @@
+{
+  "name": "@tensorworks-net/tenvideo-math",
+  "version": "0.1.1",
+  "description": "Tenvideo module: mathematics as video. TeX formulas typeset as vectors with no LaTeX to install, written on and turned into one another; coordinate planes with graphs, areas, vectors and fields; planes bent by matrices and functions",
+  "keywords": ["tenvideo", "video", "math", "tex", "latex", "mathjax", "graph", "plot", "manim", "animation"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/tensorworks-net/tenvideo.git", "directory": "packages/math" },
+  "homepage": "https://github.com/tensorworks-net/tenvideo/tree/main/packages/math#readme",
+  "bugs": { "url": "https://github.com/tensorworks-net/tenvideo/issues" },
+  "publishConfig": { "access": "public" },
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@mathjax/src": "^4.1.3"
+  },
+  "peerDependencies": {
+    "@tensorworks-net/tenvideo": "^0.1.0"
+  }
+}

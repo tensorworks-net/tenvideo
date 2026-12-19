@@ -18,7 +18,8 @@
 // The pictures are averaged as 16-bit sums of premultiplied pixels, so eight 8-bit pictures make an average that
 // is right to the last bit, and a moving edge fades to transparent rather than to a dark fringe.
 import { resolve, type Animatable, type AnimationInfo } from './animate.ts';
-import { ImageData, type Context2D } from './canvas.ts';
+import { breathe, ImageData, readPixels, type Context2D } from './canvas.ts';
+import { FrameSum } from './deep.ts';
 import type { Matrix } from './outline.ts';
 import type { DrawContext, PrepareContext, Source } from './source.ts';
 import type { Surface, SurfacePool } from './surface.ts';
@@ -58,39 +59,51 @@ export function multiply(a: Matrix, b: Matrix): Matrix {
 
 // Pictures added up and averaged. They are summed premultiplied (as the canvas keeps them), so a pixel that is
 // transparent in some of them counts for nothing there, and the average is turned back to straight colour once.
+// `linear`: the pictures are averaged as linear light, for a group that blends its layers that way (deep.ts).
 export class Accumulator {
   readonly width: number;
   readonly height: number;
-  private readonly sum: Uint16Array;
+  private sum?: Uint16Array;
+  private light?: FrameSum;
+  private linear = false;
   private count = 0;
 
   constructor(width: number, height: number) {
     this.width = width;
     this.height = height;
-    this.sum = new Uint16Array(width * height * 4);
   }
 
-  clear(): this {
-    this.sum.fill(0);
+  clear(linear = false): this {
+    this.linear = linear;
+    if (linear) (this.light ??= new FrameSum(this.width, this.height)).clear();
+    else (this.sum ??= new Uint16Array(this.width * this.height * 4)).fill(0);
     this.count = 0;
     return this;
   }
 
   // adds a surface of the same size
   add(surface: Surface): void {
-    const data = surface.canvas.data(), sum = this.sum;
-    for (let i = 0; i < sum.length; i++) sum[i] += data[i];
+    const data = readPixels(surface.canvas);
+    if (this.linear) this.light!.add(data);
+    else { const sum = (this.sum ??= new Uint16Array(this.width * this.height * 4)); for (let i = 0; i < sum.length; i++) sum[i] += data[i]; }
     this.count++;
   }
 
   // counts a moment at which there was nothing to draw
   skip(): void {
+    if (this.linear) this.light!.addNothing();
     this.count++;
   }
 
   // the average, written over everything on `target` (a surface of the same size)
   write(target: Surface): void {
-    const sum = this.sum, count = Math.max(1, this.count);
+    if (this.linear) {
+      const image = new ImageData(this.width, this.height);
+      this.light!.bytes(image.data, true);
+      target.ctx.putImageData(image, 0, 0);
+      return;
+    }
+    const sum = (this.sum ??= new Uint16Array(this.width * this.height * 4)), count = Math.max(1, this.count);
     const out = new Uint8ClampedArray(sum.length);
     for (let i = 0; i < sum.length; i += 4) {
       const alpha = sum[i + 3];
@@ -108,11 +121,11 @@ export class Accumulator {
 // Accumulators are handed out and given back like surfaces, a few kept per render for the next frame: a 1080p one
 // is 16 MB, too much to make every frame. (One blur can be inside another, so each user has its own while it works.)
 const idle = new WeakMap<SurfacePool, Accumulator[]>();
-export function acquireAccumulator(pool: SurfacePool, width: number, height: number): Accumulator {
+export function acquireAccumulator(pool: SurfacePool, width: number, height: number, linear = false): Accumulator {
   const kept = idle.get(pool) ?? [];
   idle.set(pool, kept);
   const i = kept.findIndex(sum => sum.width === width && sum.height === height);
-  return i >= 0 ? kept.splice(i, 1)[0].clear() : new Accumulator(width, height);
+  return (i >= 0 ? kept.splice(i, 1)[0] : new Accumulator(width, height)).clear(linear);
 }
 export function releaseAccumulator(pool: SurfacePool, sum: Accumulator): void {
   const kept = idle.get(pool) ?? [];
@@ -177,9 +190,9 @@ function wrapper(kind: string, inner: Source, name: string | undefined, draw: So
     sources: () => [inner],
     describe: () => [inner.kind, inner.describe?.()].filter(Boolean).join(': ')
   };
-  const comp = inner as Source & { fps?: number; layers?: unknown; background?: unknown };
+  const comp = inner as Source & { fps?: number; layers?: unknown; background?: unknown; linear?: boolean };
   if (inner.kind === 'composition' && typeof comp.fps === 'number')
-    return Object.assign(self, { kind: 'composition', fps: comp.fps, layers: comp.layers, background: comp.background });
+    return Object.assign(self, { kind: 'composition', fps: comp.fps, layers: comp.layers, background: comp.background, linear: comp.linear });
   return self;
 }
 
@@ -203,10 +216,11 @@ export function motionBlur(inner: Source, { name, padding = 0, ...options }: Mot
     const own = alone(frame, padding);
     if (!settings) await drawAlone(inner, frame, frame.time, own);
     else {
-      const sum = acquireAccumulator(frame.pool, own.surface.width, own.surface.height);
+      const sum = acquireAccumulator(frame.pool, own.surface.width, own.surface.height, frame.linear);
       for (const time of shutterTimes(frame.time, frame.fps, settings)) {
         await drawAlone(inner, frame, within(time, frame, inner), own);
         sum.add(own.surface);
+        await breathe();
       }
       sum.write(own.surface);
       releaseAccumulator(frame.pool, sum);

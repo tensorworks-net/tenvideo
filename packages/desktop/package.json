@@ -1,0 +1,25 @@
+{
+  "name": "@tensorworks-net/tenvideo-desktop",
+  "version": "0.1.0",
+  "description": "Tenvideo module: scripted recordings of Linux apps and customizable window chrome",
+  "keywords": ["tenvideo", "video", "desktop", "screen-recording", "demo-video", "xvfb"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/tensorworks-net/tenvideo.git", "directory": "packages/desktop" },
+  "homepage": "https://github.com/tensorworks-net/tenvideo/tree/main/packages/desktop#readme",
+  "bugs": { "url": "https://github.com/tensorworks-net/tenvideo/issues" },
+  "publishConfig": { "access": "public" },
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@tensorworks-net/tenvideo": "^0.1.0"
+  }
+}

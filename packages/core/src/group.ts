@@ -8,8 +8,11 @@
 // layers off at its edges. A composition is what gets rendered. It is also still a source, so one composition
 // can be a layer in another (a precomp): build a scene once, then place, scale and time it as a whole.
 import { layerAudio, type AudioClip } from './audio.ts';
-import type { Context2D } from './canvas.ts';
-import { drawLayers, layerOutlines } from './compositor.ts';
+import { gradientRaster } from './gradient.ts';
+import { solidGradients } from './sources/solid.ts';
+import { acquireFloats } from './deep.ts';
+import { readPixels, type Context2D } from './canvas.ts';
+import { drawLayers, drawLayersLinear, layerOutlines } from './compositor.ts';
 import { fillStyle, type Fill } from './fill.ts';
 import { layerName, resolveTiming, toLayer, type Layer, type LayerLike } from './layer.ts';
 import type { DrawContext, PrepareContext, Source } from './source.ts';
@@ -22,6 +25,10 @@ export interface GroupOptions {
   duration?: Lazy<number>;           // default: until its last layer ends
   background?: Fill;                 // painted beneath the layers
   clip?: boolean;                    // cut the layers off at its edges. Default false
+  // Blend its layers in linear light, as floats: fades, soft edges, glows and `add` then mix the way light does
+  // (deep.ts). It changes how a picture looks, so it is a choice: default, as the group it is in does (and at the
+  // top, as the render is told: off unless asked for). Slower: every layer costs a pass over the picture.
+  linear?: boolean;
 }
 
 export interface Group extends Source {
@@ -63,8 +70,33 @@ export function group(options: GroupOptions): Group {
   const drawGroup = async (ctx: Context2D, frame: DrawContext, shown: readonly Layer[], ground: Fill | undefined) => {
     const { width, height } = frame.size;
     if (clip) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, width, height); ctx.clip(); }
+    const scope = { ...frame, duration: until(frame.duration), linear: options.linear ?? frame.linear };
+    const target = frame.floats;
+    if (target && target.canvas === ctx.canvas) {
+      const first = shown[0];
+      const base = first && !Object.keys(first.props).length ? solidGradients.get(first.source) : undefined;
+      const gradient = base ?? (typeof ground === 'object' ? ground : undefined);
+      if (gradient) {
+        const above = base ? shown.slice(1) : shown;
+        const { width: w, height: h } = ctx.canvas;
+        const raster = gradientRaster(gradient, frame.size, w, h);
+        // Flatten only independent source-over layers. A backdrop or blend mode must see
+        // the original canvas. Linear compositing already handles these layer by layer.
+        if (raster && (scope.linear || above.every(({ source, props }) => source.flat && !source.backdrop && !props.blend))) {
+          if (scope.linear) await drawLayersLinear(ctx, above, scope, raster);
+          else {
+            await drawLayers(ctx, above, scope);
+            const floats = acquireFloats(frame.pool, w * h * 4);
+            raster(floats, above.length ? readPixels(ctx.canvas) : undefined);
+            target.take(floats);
+          }
+          if (clip) ctx.restore();
+          return;
+        }
+      }
+    }
     if (ground) { ctx.save(); ctx.fillStyle = fillStyle(ctx, ground, frame.size); ctx.fillRect(0, 0, width, height); ctx.restore(); }
-    await drawLayers(ctx, shown, { ...frame, duration: until(frame.duration) });
+    await drawLayers(ctx, shown, scope);
     if (clip) ctx.restore();
   };
   const self: Group = {
@@ -124,6 +156,7 @@ export interface Composition extends Group {
   readonly size: Size;
   readonly fps: number;
   readonly background?: Fill;
+  readonly linear?: boolean;         // as it was given: whether its layers blend in linear light
 }
 
 export function composition(options: CompositionOptions): Composition {
@@ -132,7 +165,7 @@ export function composition(options: CompositionOptions): Composition {
   const fps = options.fps ?? 60;
   if (!(fps > 0)) throw new TenvideoError('composition(): fps must be greater than 0');
   // (with no background a composition is transparent where nothing is drawn: black in a video that has no alpha)
-  return Object.assign(group({ ...options, size, clip: true }), { kind: 'composition' as const, size, fps, background: options.background }) as Composition;
+  return Object.assign(group({ ...options, size, clip: true }), { kind: 'composition' as const, size, fps, background: options.background, linear: options.linear }) as Composition;
 }
 
 export const isComposition = (value: unknown): value is Composition =>

@@ -3,6 +3,7 @@
 //
 //   npx tenvideo render examples/3d.ts
 //   npx tenvideo render examples/3d.ts --set music=false
+//   npx tenvideo render examples/3d.ts --comp materialsFilm        the row of materials alone
 //
 // Each scene is a function with its values as options, to use in a film of your own:
 //
@@ -108,6 +109,12 @@ export function materialsScene({ samples = SAMPLES, gap = 1.75, backdrop = '#dfe
       ...heading(title, caption, { ink, dim, font })
     ]
   });
+}
+
+// The row of balls alone, as a film of its own
+//   npx tenvideo render examples/3d.ts --comp materialsFilm
+export function materialsFilm({ seconds = 8, fps = 30, ...materials }: MaterialsOptions & { seconds?: number; fps?: number } = {}): Composition {
+  return composition({ name: 'materials', size: FRAME, fps, layers: [layer(materialsScene(materials), { duration: seconds })] });
 }
 
 // ---- shapes -----------------------------------------------------------------------------------------------------------

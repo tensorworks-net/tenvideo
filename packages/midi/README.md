@@ -123,7 +123,7 @@ A score saved with `save()` has a track a part, on a channel of its own. MIDI ha
 
 ## Drawing the music
 
-`pianoRoll(music, options)` is a source that draws the notes scrolling past a line that marks now, each a bar as long as it is held, coloured by its track, lit while it sounds. It works for scores and MIDI files alike.
+`pianoRoll(music, options)` is a source that draws the notes scrolling past a line that marks now, each a bar as long as it is held, colored by its track, lit while it sounds. It works for scores and MIDI files alike.
 
 ```ts
 layer(pianoRoll(music, { size: [1920, 600], window: 9, colors: ['#f59e0b', '#fff7ed', '#b45309'] }), { position: [960, 600] })
@@ -133,9 +133,9 @@ layer(pianoRoll(music, { size: [1920, 600], window: 9, colors: ['#f59e0b', '#fff
 
 ## The soundfont
 
-The module includes **MuseScore General** (`soundfonts/MuseScore_General.sf3`, 40 MB): a complete General MIDI set with an orchestra's sections, by S. Christian Collins from Frank Wen's Fluid R3 and others, under the **MIT licence**. Its licence and credits are in [`soundfonts/MuseScore_General_License.md`](soundfonts/MuseScore_General_License.md), and must go with it if you pass it on.
+The module includes **MuseScore General** (`soundfonts/MuseScore_General.sf3`, 40 MB): a complete General MIDI set with an orchestra's sections, by S. Christian Collins from Frank Wen's Fluid R3 and others, under the **MIT license**. Its license and credits are in [`soundfonts/MuseScore_General_License.md`](soundfonts/MuseScore_General_License.md), and must go with it if you pass it on.
 
-Any other SoundFont can be used instead, for one piece (`soundfont: 'path.sf2'`) or for all (`configureMidi({ soundfont })`). Check its licence: many free soundfonts are not free for commercial work, and some contain samples of unclear origin.
+Any other SoundFont can be used instead, for one piece (`soundfont: 'path.sf2'`) or for all (`configureMidi({ soundfont })`). Check its license: many free soundfonts are not free for commercial work, and some contain samples of unclear origin.
 
 ## How it plays
 

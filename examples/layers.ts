@@ -3,6 +3,8 @@
 //
 //   npx tenvideo render examples/layers.ts
 //
+//   npx tenvideo render examples/layers.ts --comp mattesFilm      the matte and the glass alone
+//
 // The three demonstrations and the card they sit in are exported, each with its values as options:
 //
 //   import { glass, lights, showcase } from './layers.ts';
@@ -54,6 +56,21 @@ export function glass({ words = 'glass', amount = 18 }: { words?: string; amount
       layer(backdrop({ size: [300, 190] }), { position: [240, 260], mask: clipRect({ radius: 28 }), effects: [blur(amount), saturate(1.4)] }),
       layer(rect({ size: [300, 190], radius: 28, fill: 'rgba(255, 255, 255, 0.14)', stroke: 'rgba(255, 255, 255, 0.5)', strokeWidth: 1.5 }), { position: [240, 260] }),
       layer(text(words, { size: 44, weight: 600, font }), { position: [240, 260] })
+    ]
+  });
+}
+
+// 2 and 3 alone, side by side: a film of just the matte and the glass
+//   npx tenvideo render examples/layers.ts --comp mattesFilm --set words=LAYER --set on=frost
+export function mattesFilm({ words = 'MATTE', on = 'glass', colors = ['#1e293b', '#0f172a'], seconds = 6 }: { words?: string; on?: string; colors?: string[]; seconds?: number } = {}): Composition {
+  return composition({
+    size: [1920, 1080],
+    fps: 60,
+    duration: seconds,
+    layers: [
+      solid(linearGradient(colors)),
+      layer(matted({ words }), { position: [520, 540], scale: 1.5, enter: fade({ duration: 0.6 }) }),
+      layer(glass({ words: on }), { position: [1400, 540], scale: 1.5, start: 0.3, enter: fade({ duration: 0.6 }) })
     ]
   });
 }

@@ -30,7 +30,7 @@ Wherever sound is asked for, give a file FFmpeg can read, any source with sound 
 
 ## Sources
 
-Each takes the sound and options, and is placed on a layer like any source. Every number can change over time (a function of time, `tween`, `keyframes`), sizes are in units, and everything is drawn as vectors, so it is sharp at any scale. Leave out `size` and it fills what it is placed in. Colours can be gradients (`linearGradient`, `radialGradient`), laid over the whole box: a gradient from left to right colours bars by frequency, one from bottom to top by height.
+Each takes the sound and options, and is placed on a layer like any source. Every number can change over time (a function of time, `tween`, `keyframes`), sizes are in units, and everything is drawn as vectors, so it is sharp at any scale. Leave out `size` and it fills what it is placed in. Colors can be gradients (`linearGradient`, `radialGradient`), laid over the whole box: a gradient from left to right colors bars by frequency, one from bottom to top by height.
 
 **`spectrum(sound, options)`**: how much of each frequency there is, now.
 
@@ -115,7 +115,7 @@ For drawing your own: `loadAudio(sound, { channels: 'mono' | 'all', sampleRate }
 
 The core never decodes sound; this module has FFmpeg decode it, once, to 32-bit floats at 48 kHz, kept in the cache folder (`.tenvideo/visualizer/`) under the file's name, size and time of change. A source with sound is prepared first, so a synthesized song is written to its WAV and that is decoded. A composition's sound is mixed by FFmpeg exactly as the render will mix it. Sources decode when the render prepares; `level` decodes the first time it is asked for a value.
 
-A frame is a function of time. Spectra are taken on a grid of the render's frame rate, each centred on its frame's moment, by a fast Fourier transform written in plain JavaScript. Smoothing that would normally carry a value from frame to frame (a bar that rises fast and falls slowly) is worked out afresh each frame from the frames just before it, far enough back that where it started no longer shows. Any frame can be drawn alone, in any order, on any thread, and comes out the same.
+A frame is a function of time. Spectra are taken on a grid of the render's frame rate, each centered on its frame's moment, by a fast Fourier transform written in plain JavaScript. Smoothing that would normally carry a value from frame to frame (a bar that rises fast and falls slowly) is worked out afresh each frame from the frames just before it, far enough back that where it started no longer shows. Any frame can be drawn alone, in any order, on any thread, and comes out the same.
 
 A 64-bar spectrum adds about a millisecond to a 1080p frame. Memory: decoded sound is 11.5 MB a minute a channel kept (one, mixed, unless asked for all); spectra are worked out as frames need them and kept, 29 MB a minute of sound at 60 fps, up to `memory` (64 MB by default) before the oldest are let go and worked out again if wanted. `level` with a `band` goes through the sound once before its first value, about a second for five minutes of sound (a fifth of that without a band); `onsets` and `beats` take about half a second a minute.
 

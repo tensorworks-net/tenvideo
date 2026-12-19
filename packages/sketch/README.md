@@ -48,9 +48,9 @@ Every shape takes these, and the numbers marked animatable can be functions of t
 
 | Option | |
 |---|---|
-| `stroke` | the outline's colour, or `false` for none. Default white. Animatable |
+| `stroke` | the outline's color, or `false` for none. Default white. Animatable |
 | `strokeWidth` | units. Default 4. Animatable |
-| `fill` | the fill's colour. Default: no fill. Animatable |
+| `fill` | the fill's color. Default: no fill. Animatable |
 | `fillStyle` | `'hachure'` (strokes at an angle), `'cross-hatch'`, `'zigzag'`, `'dots'` or `'solid'`. Default `'hachure'` |
 | `fillWeight` | the width of each hatching stroke, or radius of each dot. Default half of `strokeWidth`. Animatable |
 | `hachureAngle` | of the hatching, degrees clockwise from pointing right. Default -41 (rising to the right) |

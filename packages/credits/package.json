@@ -1,0 +1,25 @@
+{
+  "name": "@tensorworks-net/tenvideo-credits",
+  "version": "0.1.1",
+  "description": "Tenvideo module: end credits. One list of credits, shown as a crawl up the screen, as pages of cards, as a ticker along the bottom or as a poster's billing block, in styles from a studio film's to a typewritten one's",
+  "keywords": ["tenvideo", "video", "credits", "end credits", "crawl", "roll", "titles", "billing block", "film"],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/tensorworks-net/tenvideo.git", "directory": "packages/credits" },
+  "homepage": "https://github.com/tensorworks-net/tenvideo/tree/main/packages/credits#readme",
+  "bugs": { "url": "https://github.com/tensorworks-net/tenvideo/issues" },
+  "publishConfig": { "access": "public" },
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "exports": {
+    ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@tensorworks-net/tenvideo": "^0.1.0"
+  }
+}

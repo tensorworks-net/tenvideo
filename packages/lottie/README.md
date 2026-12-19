@@ -58,9 +58,9 @@ animatedEmoji('thumbs-up', { size: 200, loop: false })
 
 The animation is downloaded from Google's CDN the first time and kept in the cache folder (`lottie/emoji` in `.tenvideo`, or the render's `cacheDir`), so later renders work offline. `emojiNames` lists the short names this package knows (`'heart-eyes'`, `'fire'`, `'party-popper'`, `'tada'`…); any other name Google gives an emoji is found in Google's list. `emojiCodepoints('👍🏽')` gives the code points (`'1f44d_1f3fd'`). It takes the options of `lottie`, plus `cacheDir`; it loops unless `loop` is `false`.
 
-**Licence:** Google publishes the animated emoji under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), which requires attribution. A video that uses them should credit them, for example: "Animated emoji: Noto Emoji Animation by Google, CC BY 4.0". The animations are not part of this package, which is MIT; they are downloaded when used.
+**License:** Google publishes the animated emoji under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), which requires attribution. A video that uses them should credit them, for example: "Animated emoji: Noto Emoji Animation by Google, CC BY 4.0". The animations are not part of this package, which is MIT; they are downloaded when used.
 
-Static emoji in `text()` need no module: they are drawn in colour when the Noto Color Emoji font is installed.
+Static emoji in `text()` need no module: they are drawn in color when the Noto Color Emoji font is installed.
 
 ## License
 

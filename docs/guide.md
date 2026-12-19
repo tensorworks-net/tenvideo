@@ -14,6 +14,10 @@ This is a tour of the core. Each section is short; the types in your editor have
 - [Groups](#groups)
 - [Sequences and transitions](#sequences-and-transitions)
 - [Sketches and annotations](#sketches-and-annotations)
+- [Mathematics](#mathematics)
+- [Cut-out animation](#cut-out-animation)
+- [Tracking](#tracking)
+- [End credits](#end-credits)
 - [Audio](#audio)
 - [Captions](#captions)
 - [Rendering](#rendering)
@@ -43,7 +47,7 @@ Three conventions hold everywhere:
 
 ## Layers
 
-`layer(source, props)` places a source. Anything that takes layers also takes bare sources, which get the defaults: the source's own size, centred, for its whole length.
+`layer(source, props)` places a source. Anything that takes layers also takes bare sources, which get the defaults: the source's own size, centered, for its whole length.
 
 ```ts
 layer(image('logo.png'), {
@@ -110,7 +114,9 @@ layer(card, { position: flyIn, motionBlur: true })  // only the layer's own move
 trail(ball, { copies: 5, lag: 0.04 })               // fading copies of it, lagging behind
 ```
 
-`motionBlur(source)` draws its source at `samples` moments (default 8) across the shutter and averages them: real motion blur of anything that moves, since a frame is a function of time. The shutter is an angle of a frame: 180° (the default) is open for half of it, 360° for all of it; `phase` says when it opens (by default the moments are centred on the frame). It costs `samples` times the drawing, plus about 25 ms a sample at 1080p for reading and averaging the pictures (eight samples: a fifth of a second a frame); fast movement needs more samples to look smooth rather than stepped. The layer prop `motionBlur` is the cheap kind: the layer is drawn once and that picture placed where the layer is at each moment, so a layer flying in, spinning or growing is blurred, but not what moves inside it.
+`motionBlur(source)` draws its source at `samples` moments (default 8) across the shutter and averages them: real motion blur of anything that moves, since a frame is a function of time. The shutter is an angle of a frame: 180° (the default) is open for half of it, 360° for all of it; `phase` says when it opens (by default the moments are centered on the frame). It costs `samples` times the drawing, plus about 25 ms a sample at 1080p for reading and averaging the pictures (eight samples: a fifth of a second a frame); fast movement needs more samples to look smooth rather than stepped. The layer prop `motionBlur` is the cheap kind: the layer is drawn once and that picture placed where the layer is at each moment, so a layer flying in, spinning or growing is blurred, but not what moves inside it.
+
+To blur a whole film without changing it, ask the render: `tenvideo render film.ts --motion-blur` (see [Rendering](#motion-blur-supersampling-and-linear-light)).
 
 ## Animation
 
@@ -131,7 +137,19 @@ rotation: wiggle(2, 3)                                  // twice a second, up to
 scale:    tween(0.8, 1, { duration: 1, ease: spring({ bounce: 0.3 }) })
 ```
 
-Numbers, tuples of numbers and colours all interpolate. In `keyframes` an easing belongs to the move that *arrives* at its keyframe. Easings are named (`'easeInOutCubic'`, `'easeOutBack'`…) or functions (`cubicBezier(0.2, 0, 0, 1)`, `steps(8)`, `spring()`).
+Numbers, tuples of numbers and colors all interpolate. In `keyframes` an easing belongs to the move that *arrives* at its keyframe. Easings are named (`'easeInOutCubic'`, `'easeOutBack'`…) or functions (`cubicBezier(0.2, 0, 0, 1)`, `steps(8)`, `spring()`).
+
+Plain keyframes change speed at once at each keyframe, and an eased move stops at one. `smooth` carries the speed through instead:
+
+```ts
+position: keyframes([[0, [200, 800]], [1.2, [960, 300]], [3, [1700, 800]]], { smooth: true })
+scale:    keyframes([[0, 1], [1, 1.4], [2, 1.4], [3, 1]], { smooth: 'monotone' })
+position: axes(tween(200, 1700, { duration: 3, ease: 'linear' }), springTween(900, 540))
+```
+
+With `smooth: true` the value follows a curve through the keyframes: each move takes up the speed and direction of the one before, and a point's path bends through its keyframes, since each of its axes follows a curve of its own. It leaves the first keyframe and reaches the last at rest (or, looping from a value back to the same value, carries on through the join). A natural curve may swing a little past a keyframe where it turns round; `'monotone'` never goes beyond the values either side, so a value held over two keyframes stays put between them. Smooth keyframes are for numbers and lists of numbers, and their eases have no part in it.
+
+`axes(x, y)` makes a point from an animation for each axis, so one can ease while the other springs, or each can have keyframes at times of its own. For a position on a curve whose speed is set separately, see [`motionPath`](#moving-along-a-path).
 
 There is no hidden state: the function is called with the time and returns the value, so frames can be rendered in any order.
 
@@ -192,13 +210,26 @@ layer(plane, { ...alongPath('M100 900 C 600 100, 1300 1000, 1800 300', { duratio
 
 It takes `start`, `duration` and `ease` like `tween` (or `progress`, 0 to 1, instead), `rotate: false` for position only, `angle` to add to the turn (for a picture that faces up rather than right), and `loop`. `measurePath(path)` measures a path once for questions of your own: `length`, `bounds`, `pointAt(distance)`, `tangentAt`, `angleAt`, `at(fraction)` and `points(count)`; `pathLength` and `pathBounds` are the short forms.
 
+`motionPath(keyframes, options)` is for a position keyframed the way an animation program does it: where it goes and how fast are separate. The keyframes are times and points; the path is a curve through the points, and the speed along it comes from the times:
+
+```ts
+layer(ball, { ...motionPath([[0, [200, 800]], [1, [900, 300]], [2.4, [1700, 700]]]) })
+layer(car, { ...motionPath([
+  { at: 0, point: [200, 800], out: [300, 0] },                   // handles, as a pen tool's, from the point
+  { at: 2, point: [1000, 400], corner: true },                   // a sharp turn here
+  { at: 3, point: [1700, 400], ease: 'easeOutCubic' }            // the pace of the move that arrives
+], { rotate: true }) })
+```
+
+What is animated is the distance along the curve, so the speed is what the timing says however the curve bends: a position keyframed as plain numbers slows down wherever its curve is tight and its points close together. With no eases the layer passes through each keyframe without stopping, its speed changing smoothly from one move's to the next's, and it sets off and arrives at rest. With an `ease` (in the options for every move, or on a keyframe for the move that arrives there) each move is eased along its own stretch of the curve. The same point twice is a wait. `tension` says how round the worked-out curve is (1 by default, 0 for straight lines), `rotate` turns the layer to face the way it is going, and `loop` starts over. `motionPathData(keyframes)` is the curve itself as path data, to draw with `path()`.
+
 `tweenPath(from, to, options)` turns one path into another over time, as path data for `path()` or `clipPath()`; `mixPaths(a, b, t)` is one moment of it. Both are resampled evenly along their length and matched up from the top, clockwise, so any two closed shapes turn into each other without crossing over.
 
 ## Sources
 
 | | |
 |---|---|
-| `solid(fill)` | a colour or a gradient, filling its box |
+| `solid(fill)` | a color or a gradient, filling its box |
 | `rect`, `ellipse`, `polygon`, `line`, `path` | shapes with fill and stroke; `trim` draws a stroke on |
 | `star`, `regularPolygon`, `triangle`, `pie`, `arc`, `heart`, `arrow`, `callout`, `rays` | [more shapes](#more-shapes), the same way |
 | `cursor(options)` | a [mouse pointer](#cursor) moving and clicking, for laying over screen recordings |
@@ -211,7 +242,7 @@ It takes `start`, `duration` and `ease` like `tween` (or `progress`, 0 to 1, ins
 | `paint(draw)` | your own Canvas 2D drawing code, per frame |
 | `group`, `composition`, `sequence` | arrangements of other layers, which are sources too |
 
-Fills are CSS colours or gradients: `linearGradient(['#f00', '#00f'], { angle: 90 })`, `radialGradient`, `conicGradient`. Gradients span the box of whatever they fill.
+Fills are CSS colors or gradients: `linearGradient(['#f00', '#00f'], { angle: 90 })`, `radialGradient`, `conicGradient`. Gradients span the box of whatever they fill.
 
 Text can be revealed and animated piece by piece:
 
@@ -225,6 +256,8 @@ text('one word at a time', {
 ```
 
 Fonts installed on the machine are found by name. `registerFont('fonts/Inter.ttf')` adds one from a file.
+
+Text is placed to the part of a pixel, so a layer of it can move or grow as slowly as you like and do so evenly (a canvas left to itself keeps text on whole pixels, and a slow zoom would go a pixel at a time).
 
 ### More shapes
 
@@ -296,7 +329,7 @@ layer(cursor({
 }))
 ```
 
-`ink`, `paper` and `shadow` set its colours; `press` and `ring` (or `false`) its click. The drawings are the ones `@tensorworks-net/tenvideo-browser` draws into its recordings (`cursorShapes`, `cursorSvg`, `drawCursor`).
+`ink`, `paper` and `shadow` set its colors; `press` and `ring` (or `false`) its click. The drawings are the ones `@tensorworks-net/tenvideo-browser` draws into its recordings (`cursorShapes`, `cursorSvg`, `drawCursor`).
 
 `paint` is the escape hatch: the context is the standard Canvas 2D API.
 
@@ -319,10 +352,10 @@ Built in: `blur`, `brightness`, `contrast`, `saturate`, `grayscale`, `sepia`, `i
 
 More come with the core, none of them needing a browser:
 
-- Colour: `exposure` (stops), `vibrance`, `whiteBalance({ temperature, tint })`, `curves({ master, red, green, blue })` (points through a smooth curve that never overshoots), `gradientMap(colours)` and `duotone(dark, light)` (brightness mapped through colours), `lut(file)` (a 1D or 3D `.cube` LUT, with `amount`), `posterize`, `threshold`, `shadowsHighlights`.
+- Color: `exposure` (stops), `vibrance`, `whiteBalance({ temperature, tint })`, `curves({ master, red, green, blue })` (points through a smooth curve that never overshoots), `gradientMap(colors)` and `duotone(dark, light)` (brightness mapped through colors), `lut(file)` (a 1D or 3D `.cube` LUT, with `amount`), `posterize`, `threshold`, `shadowsHighlights`.
 - Space: `cornerPin({ topLeft, topRight, bottomRight, bottomLeft })` (the layer's corners moved to four points, in true perspective), `tilt({ rotateX, rotateY, distance })` (the layer turned in space, as CSS's rotateX and rotateY), `mirror({ keep })`, `reflection()` (a floor reflection that fades), `tile({ columns, rows, mirror })`.
 - Blurs: `directionalBlur({ angle, length })`, `zoomBlur({ amount, center })`, `sharpen` (an unsharp mask).
-- Shape: `stroke({ width, color, position })` (an even line round the layer's alpha: outside, inside or centred), `longShadow({ angle, length })`, `scanlines`.
+- Shape: `stroke({ width, color, position })` (an even line round the layer's alpha: outside, inside or centered), `longShadow({ angle, length })`, `scanlines`.
 
 ```ts
 layer(screenshot, { effects: [cornerPin({ topLeft: [210, 90], topRight: [1650, 60], bottomRight: [1700, 990], bottomLeft: [180, 1010] })] })
@@ -338,7 +371,7 @@ The effects that visit every pixel in JavaScript cost time in proportion to the 
 
 ```ts
 layer(photo, { effects: [masked(blur(24), clipRect({ inset: [0, 0, 0, 960] }))] })                    // the right half blurred
-layer(photo, { effects: [masked([grayscale(), contrast(1.3)], matte(gradient, { mode: 'luma' }))] })  // colour draining away across it
+layer(photo, { effects: [masked([grayscale(), contrast(1.3)], matte(gradient, { mode: 'luma' }))] })  // color draining away across it
 ```
 
 ## Masks
@@ -387,6 +420,8 @@ layer(title, { enter: slide({ from: 'bottom', distance: 60 }), exit: fade({ dura
 
 A `composition` used as a layer is a group with its own size that clips to its box: a nested composition.
 
+`linear: true` on a group or a composition blends its layers in linear light: see [Rendering](#motion-blur-supersampling-and-linear-light).
+
 ## Sequences and transitions
 
 `sequence([...])` plays clips one after another. A transition between two clips overlaps them by its duration.
@@ -403,7 +438,7 @@ sequence([
 
 `crossfade`, `dip`, `wipe`, `push`, `cover`, `uncover`, `whip`, `irisWipe`, `clockWipe`, `blinds`, `split`, `zoom`, `flip`, `cube`, `morph`. Clips need a length: a recording or video has one, and anything else gets it from `layer(source, { duration })`. A clip's `start` is a pause before it. Sound crosses over with the picture. A transition longer than what the clip before has left (a short clip between two transitions) is shortened to fit, so a clip is never in two transitions at once.
 
-`overlay(item, { duration, offset })` goes between two clips like a transition, and is drawn over the cut without making the clips overlap: a flash, a light leak, a whoosh. It is centred on the cut (on the middle of the transition, if there is one there too); `offset` moves it later or earlier. It is a layer like any other, with its blend mode, opacity and sound:
+`overlay(item, { duration, offset })` goes between two clips like a transition, and is drawn over the cut without making the clips overlap: a flash, a light leak, a whoosh. It is centered on the cut (on the middle of the transition, if there is one there too); `offset` moves it later or earlier. It is a layer like any other, with its blend mode, opacity and sound:
 
 ```ts
 sequence([intro, overlay(layer(video('leak.mp4'), { blend: 'screen' })), demo, crossfade(), overlay(flash, { duration: 0.3 }), outro])
@@ -441,14 +476,14 @@ const bars = group({ size: [1280, 720], background: '#1e1b4b', layers: [
 sequence([layer(dots, { duration: 3 }), morph({ duration: 1.2 }), layer(bars, { duration: 3 })])
 ```
 
-Each dot travels to a bar's place, changing shape and colour on the way; the background goes from one colour to the other; the words fade across. Both clips keep moving while it happens, so a shape lands exactly where the second clip has it.
+Each dot travels to a bar's place, changing shape and color on the way; the background goes from one color to the other; the words fade across. Both clips keep moving while it happens, so a shape lands exactly where the second clip has it.
 
 What can be taken apart like this:
 
 | Clip | Its parts |
 |---|---|
 | a shape (`rect`, `ellipse`, `polygon`, `line`, `path`) | itself, under its name |
-| a `group` or `composition` | its layers, by name, where the layer's source is a shape, a group or a parted picture. The group's `background` is mixed when it is a plain colour |
+| a `group` or `composition` | its layers, by name, where the layer's source is a shape, a group or a parted picture. The group's `background` is mixed when it is a plain color |
 | `parted({ parts })` | the parts that give `outlines`. Parts that `draw` with the canvas fade across |
 
 Between clips that cannot be taken apart (a video, a recording, text), `morph()` is a crossfade.
@@ -468,7 +503,7 @@ const moon = parted({ size: [854, 480], background: '#eee', settled: ['moon'], p
 
 `enter(start, length)` is how far along an entrance is, 0 to 1. A part that something morphs into should not also be making an entrance: list it in `settled` and its `enter()` is 1 from the start. `heroes` says which parts are worth turning into something, most important first, for when no `pairs` are given.
 
-**Limits.** Outlines have straight edges (curves become many short ones), one colour for a fill and one for a stroke (a gradient gives the average of its colours, so it changes at the join), and no dashes. Masks and effects on the clips' own layers shape what fades across, but not the shapes that are morphing: put those on the sequence's layer. A part morphs as it is at each instant, so a layer still making its `enter` motion will be morphed into mid-entrance. For shapes to match up without twisting, draw closed ones from the top, clockwise (the built-in shapes and `outline.*` do), or use `align`.
+**Limits.** Outlines have straight edges (curves become many short ones), one color for a fill and one for a stroke (a gradient gives the average of its colors, so it changes at the join), and no dashes. Masks and effects on the clips' own layers shape what fades across, but not the shapes that are morphing: put those on the sequence's layer. A part morphs as it is at each instant, so a layer still making its `enter` motion will be morphed into mid-entrance. For shapes to match up without twisting, draw closed ones from the top, clockwise (the built-in shapes and `outline.*` do), or use `align`.
 
 [`examples/morph.ts`](../examples/morph.ts) does this with ordinary shapes, and [`examples/tapes.ts`](../examples/tapes.ts) with parted pictures.
 
@@ -530,7 +565,7 @@ map({
 })
 ```
 
-The world's countries, cities and a satellite photograph come with it; `streets: true` adds OpenStreetMap's detail when the camera comes close. `pitch` leans the camera back for flyovers (`map({ center: 'Zurich', zoom: 8, pitch: 60, bearing: t => t * 6 })`), over photographed land, any drawn style with `relief: true`, or streets. There are 24 projections and 16 styles, countries coloured by numbers, and `mapPath('Italy', { size })`, which gives a country's outline to the core's shapes, masks and morphs. A map layer takes masks, effects and blend modes like any other, and `aMap.project(place, time)` says where a place is, for putting other layers on it. [The module's README](../packages/map) has all of it, and [`examples/maps.ts`](../examples/maps.ts) and [`examples/flyover.ts`](../examples/flyover.ts) are films of it.
+The world's countries, cities and a satellite photograph come with it; `streets: true` adds OpenStreetMap's detail when the camera comes close. `pitch` leans the camera back for flyovers (`map({ center: 'Zurich', zoom: 8, pitch: 60, bearing: t => t * 6 })`), over photographed land, any drawn style with `relief: true`, or streets. There are 24 projections and 16 styles, countries colored by numbers, and `mapPath('Italy', { size })`, which gives a country's outline to the core's shapes, masks and morphs. A map layer takes masks, effects and blend modes like any other, and `aMap.project(place, time)` says where a place is, for putting other layers on it. [The module's README](../packages/map) has all of it, and [`examples/maps.ts`](../examples/maps.ts) and [`examples/flyover.ts`](../examples/flyover.ts) are films of it.
 
 ## 3D
 
@@ -593,7 +628,94 @@ annotate({ x: 200, y: 700, width: 300, height: 80 }, { type: 'circle' })  // or 
 ...annotateInTurn([{ target: a, type: 'box' }, { target: b, type: 'highlight' }], { start: 2 })   // one after another
 ```
 
-Shapes are lines, rectangles, ellipses, circles, polygons, arcs, SVG paths and arrows, with doubled, wandering outlines and fills of hatching, cross-hatching, zigzags, dots or a swept colour; `roughness`, `bowing`, `strokeWidth` and the colours can be animated. Drawn on (by `duration` or an animated `progress` from 0 to 1), the pen goes along each stroke in turn, the outline before the fill. Annotations are `underline`, `box`, `circle`, `highlight` (multiplied, so it can lie over its target), `strike-through`, `crossed-off` and `bracket`. On a text layer, underlines, strike-throughs and highlights follow each line of the text, as long as that line (from the text source's `lines()`); `lines` overrides that, or marks line by line anything else of several lines. The strokes are seeded from each shape's own numbers, so they are the same at any render scale and in a still as in a render. The [module's README](../packages/sketch/README.md) has every option, and [`examples/sketch.ts`](../examples/sketch.ts) is a page of notes marked up in turn and a diagram drawing itself.
+Shapes are lines, rectangles, ellipses, circles, polygons, arcs, SVG paths and arrows, with doubled, wandering outlines and fills of hatching, cross-hatching, zigzags, dots or a swept color; `roughness`, `bowing`, `strokeWidth` and the colors can be animated. Drawn on (by `duration` or an animated `progress` from 0 to 1), the pen goes along each stroke in turn, the outline before the fill. Annotations are `underline`, `box`, `circle`, `highlight` (multiplied, so it can lie over its target), `strike-through`, `crossed-off` and `bracket`. On a text layer, underlines, strike-throughs and highlights follow each line of the text, as long as that line (from the text source's `lines()`); `lines` overrides that, or marks line by line anything else of several lines. The strokes are seeded from each shape's own numbers, so they are the same at any render scale and in a still as in a render. The [module's README](../packages/sketch/README.md) has every option, and [`examples/sketch.ts`](../examples/sketch.ts) is a page of notes marked up in turn and a diagram drawing itself.
+
+## Mathematics
+
+`@tensorworks-net/tenvideo-math` typesets TeX and draws coordinate planes:
+
+```ts
+import { counter, derive, matrixMap, plane, tex, transformTex } from '@tensorworks-net/tenvideo-math';
+
+layer(tex(String.raw`e^{i\pi} + 1 = 0`, { size: 160, colors: { '\\pi': '#38bdf8' }, write: tween(0, 1, { duration: 2 }) }))   // written on
+layer(transformTex('a^2 + b^2 = c^2', String.raw`c = \sqrt{a^2 + b^2}`, { start: 1, duration: 1.2 }))                       // one into another
+layer(derive(['x^2 + 6x + 5 = 0', 'x^2 + 6x = -5', '(x + 3)^2 = 4'], { align: '=', hold: 1.5 }))                              // a derivation
+
+const p = plane({ size: [1400, 800], x: [-7, 7], y: [-2, 2] });
+layer(p.figure([
+  p.grid(), p.axes(),
+  p.plot(Math.sin, { draw: tween(0, 1, { duration: 2 }) }),
+  p.tangent(Math.sin, time => time - 4),
+  p.riemann(Math.sin, { from: 0, to: Math.PI, count: time => 4 + time * 8 })
+]))
+```
+
+Formulas need no LaTeX on the machine: MathJax typesets them in the render, and they are drawn from the glyphs' outlines, so they are vectors at any size. A formula's parts are named by key (a `\part{name}{…}` in the TeX, the TeX of a part, or a character) to color them, anchor a layer on them, and say what turns into what. When one formula turns into another, what the two share moves across and the rest fades out and in.
+
+A plane's sources stack in `p.figure([...])`. Everything in one may be a function of time, the function being graphed included, so there is nothing to keep up to date: move a number and what depends on it follows. A plane with a `map` is bent by it: `still.with({ map: matrixMap([[1, 1], [0, 1]], amount) })` shears the grid and everything drawn in it, and `warp(fn, amount)` does the same with any function of a point. The package's [README](../packages/math/README.md) has every option and a table for those who know Manim; [`examples/math.ts`](../examples/math.ts) is a film of six scenes.
+
+## Cut-out animation
+
+`@tensorworks-net/tenvideo-cutout` makes puppets of paper pieces and moves them the way cut-out films are made: a pose at a time.
+
+```ts
+import { blink, character, cut, held, hill, lipsync, puppet, walk } from '@tensorworks-net/tenvideo-cutout';
+
+const ada = character({ hair: 'bun', glasses: true, top: '#facc15' }, {                    // a person, made to order
+  style: 'paper',                                                                          // or 'sticker', 'collage', 'felt', 'storybook', 'silhouette', 'flat'
+  pose: [walk({ amount: time => (time < 4 ? 1 : 0) }), blink(), lipsync(words, { offset: 4 })]
+});
+layer(ada, { position: held(time => [200 + 160 * Math.min(4, time), 900]), anchor: ada.ground })   // stood by her feet, moved on twos
+layer(cut(hill(1600, 300), { fill: '#74b783' }), { position: [960, 820], anchor: [0.5, 1] })       // scenery from the same paper
+```
+
+A puppet is parts pinned to parts. Each has a shape (SVG path data; there are helpers for the usual ones), a pin, a pivot, and perhaps several looks, of which one shows: mouth shapes, an open and a shut eye. A pose names the parts that are not at rest and says what each is doing (`{ armR: { rotate: -120 }, mouth: { look: 'open' } }`), and a puppet's `pose` is any number of functions of time giving poses, added together: a walk, blinking, speech, and whatever the scene needs on top. `puppet(parts, options)` takes parts of your own; `character(look)` builds a person whose parts have the names the motions expect.
+
+The paper is a style: how the edge is cut (snipped in facets, torn, drawn freehand), the sheet's texture, the shadow each piece casts on the one under it, a rim, a line, and how the puppet is animated: the rate its poses are held at, and how far a piece slips when it is moved. The named styles are starting points; a style is an object, and every part of it can be changed. Everything is cut from a seed, so a render is the same every time and on every thread.
+
+`lipsync(words)` takes a transcript's word times (the captions module's) and shapes the mouth from each word's spelling; `talk(level)` opens it with a voice's loudness instead. The package's [README](../packages/cutout/README.md) has every option; [`examples/cutout.ts`](../examples/cutout.ts) is a film of four scenes.
+
+## Tracking
+
+`@tensorworks-net/tenvideo-track` follows something through a clip and gives you its outline in every frame. You point the target out once, with a box round it in one frame.
+
+```ts
+import { aura, ink, outline, silhouette, spotlight, track } from '@tensorworks-net/tenvideo-track';
+
+const skater = await track('rink.webm', { box: [467, 123, 617, 490] });             // left, top, right, bottom, in the first frame
+
+layers: [video('rink.webm'), spotlight(skater), aura(skater), ink(skater)]          // everything else dimmed, flames, a brushed line round him
+layer(video('rink.webm'), { mask: skater.clip() })                                  // the skater cut out of his clip (with { matte: true }: mask: matte(silhouette(skater)), soft-edged)
+layer(group({ layers: [title] }), { mask: matte(silhouette(skater, { invert: true })) })   // a title that goes behind him
+layer(label, { position: skater.point('top', { smooth: 0.2, offset: [0, -34] }) })  // a label pinned to him
+```
+
+The tracker is SAM 2.1 (Meta's Segment Anything model for video) run from TypeScript by ONNX Runtime, on the GPU where there is one. Nothing at render time uses Python; the model's files are converted from Meta's checkpoint once, by a script in the package. Tracking takes minutes, so it happens once per clip and target and is cached; `keep: 'skater.track'` puts the result in a file that can be committed, and a machine with that file renders without the model.
+
+`track(file, { box, matte: true })` adds the target's alpha matte, made by MatAnyone from the tracker's mask: `silhouette()` then has the target's own soft edge (hair, a blurred arm), and outlines are drawn from the matte, which is finer than the tracker's mask. It needs a second converted model, and MatAnyone's license allows non-commercial use only.
+
+`tracked.shape(time)` is the target at a moment (`outlines`, `bounds`, `center`, `area`, and `present`, which is false while it is out of the picture), `tracked.path(time, { grow })` the same as a path, and `tracked.point()` a place on it as an animation. The sources that draw with it (`silhouette`, `outline`, `ink`, `aura`, `trail`, `spotlight`, `focusLines`) are the clip's size and length, so they line up laid over the clip's own layer. The package's [README](../packages/track/README.md) has every option, how to get the model, how fast it runs and what it cannot do; [`examples/track.ts`](../examples/track.ts) is a film of three scenes.
+
+## End credits
+
+`@tensorworks-net/tenvideo-credits` shows one list of credits as a crawl, as pages, as a ticker or as a poster's billing block.
+
+```ts
+import { cards, crawl, credit, parseCredits, title } from '@tensorworks-net/tenvideo-credits';
+
+const principals = [credit('Directed by', 'Mara Ellison'), title('The Quiet Meridian')];
+const everyone = parseCredits(`
+  # Cast
+  Ines Calder :: Odile Marchetti
+  Captain Jonah Roe :: Tobias Arkwright
+`);
+
+sequence([cards(principals, { drift: 0.035, spread: 0.05 }), crawl(everyone, { style: 'cinema', end: 'hold' })])
+```
+
+The list is made of blocks (`title`, `credit`, `heading`, `roles`, `names`, `song`, `note`, `legal`, `logos`, `billing`), written in code or as plain text for `parseCredits()`. A style (`'cinema'`, `'classic'`, `'modern'`, `'minimal'`, `'playful'`, `'typewriter'`, or your own) decides the faces, sizes and how a role sits with its names.
+
+A crawl moves a whole number of pixels every frame, which keeps moving text from shimmering; its speed is rounded to fit and its length follows, so let a sequence or group take the length from it. `end: 'hold'` stops the last block in the middle of the frame. The package's [README](../packages/credits/README.md) has every option; [`examples/credits.ts`](../examples/credits.ts) is a feature film's ending.
 
 ## Audio
 
@@ -675,7 +797,7 @@ layers: [
 ]
 ```
 
-The looks are `subtitles` (the default: two lines at the bottom, on a box), `karaoke` (a few words at a time, the spoken one coloured or on a box that slides from word to word), `pop` (words pop in as they are said) and `word` (one word at a time, big). Words are put on pages by length, pauses and sentences (`paginate`), and `each` animates them your own way from their timing. The first transcription builds whisper.cpp (git, CMake and a C++ compiler are needed) and downloads the model; transcripts are kept in the cache folder, so a render never transcribes the same sound twice. `writeCaptionFiles(video, lines)` writes `.srt` and `.vtt` files beside a render, and `embedCaptions` adds them to it as a track players can turn on. [`examples/captions.ts`](../examples/captions.ts) is a short clip with a voice.
+The looks are `subtitles` (the default: two lines at the bottom, on a box), `karaoke` (a few words at a time, the spoken one colored or on a box that slides from word to word), `pop` (words pop in as they are said) and `word` (one word at a time, big). Words are put on pages by length, pauses and sentences (`paginate`), and `each` animates them your own way from their timing. The first transcription builds whisper.cpp (git, CMake and a C++ compiler are needed) and downloads the model; transcripts are kept in the cache folder, so a render never transcribes the same sound twice. `writeCaptionFiles(video, lines)` writes `.srt` and `.vtt` files beside a render, and `embedCaptions` adds them to it as a track players can turn on. [`examples/captions.ts`](../examples/captions.ts) is a short clip with a voice.
 
 ## Rendering
 
@@ -689,7 +811,7 @@ tenvideo render film.ts --width 1280              # …or a width (or height): t
 tenvideo render film.ts --from 3 --to 5 --preview # a quick look at a stretch
 tenvideo render film.ts --frames 90-119           # frames 90 to 119, both included
 tenvideo render film.ts -o out/film.mp4 -f mp4,wav  # the video, and its sound beside it as out/film.wav
-tenvideo render film.ts -f mp4 --chroma 4:4:4     # full colour resolution: coloured text in screen recordings stays sharp
+tenvideo render film.ts -f mp4 --chroma 4:4:4     # full color resolution: colored text in screen recordings stays sharp
 tenvideo render film.ts -j 1                      # draw on one thread
 tenvideo still film.ts --at 2.5 -o frame.jpg      # .png, .jpg or .webp; --at end is the last frame
 tenvideo preview film.ts                          # a live preview in the browser
@@ -698,6 +820,77 @@ tenvideo info film.ts                             # the layer tree, with times
 ```
 
 A file's default export is rendered; `--comp name` picks another export. An export may be a function (async if it likes) that returns the composition; `--set name=value` gives it values, and `--props file.json` gives many at once, with `--set` laid over them (see below).
+
+### Render profiles
+
+Choose a profile based on the destination. Both profiles preserve the composition’s frame rate and output dimensions.
+
+| Option | Output | Supersampling | Use case |
+| --- | --- | --- | --- |
+| Default | H.264 MP4, 8-bit 4:2:0 | 1× | Broad playback support |
+| `--profile production` | HEVC Main10 MP4, 10-bit 4:2:0 | 2× | Delivery to players that support HEVC |
+| `--profile master` | ProRes 4444 MOV, 10-bit 4:4:4 encoder input | 4× | Editing, compositing, and detailed graphics |
+
+```sh
+tenvideo render film.ts --profile production -o out/delivery.mp4
+tenvideo render film.ts --profile master -o out/master.mov
+tenvideo render film.ts --profile master --supersample 2 -f prores-alpha -o out/overlay.mov
+```
+
+```ts
+await render(film, { profile: 'production', out: 'out/delivery.mp4' });
+await render(film, { profile: 'master', supersample: 2, formats: [prores({ alpha: true })] });
+```
+
+Explicit `--format` and `--supersample` options override profile defaults independently. In TypeScript, use `formats` and `supersample`. The encoder speed option `--preset` is independent of the render profile. Choose either a profile or `--preview`. Motion blur and linear-light blending remain optional.
+
+At 4× the renderer draws 16 times as many pixels per frame. Reduce supersampling or use `-j 1` if memory is limited. ProRes 4444 preserves full color resolution. To retain transparency, select `-f prores-alpha`.
+
+### Motion blur, supersampling and linear light
+
+By default a frame is one picture, drawn once at the frame's size. A render can make each frame of several:
+
+```sh
+tenvideo render film.ts --motion-blur                          # everything that moves, blurred as a camera would
+tenvideo render film.ts --motion-blur --samples 16 --shutter 270
+tenvideo render film.ts --supersample 2                        # drawn twice as large each way, averaged down
+tenvideo render film.ts --motion-blur --supersample 2 -f prores   # a master
+tenvideo render film.ts --linear                               # layers blended in linear light
+```
+
+```ts
+await render(film, { motionBlur: true, supersample: 2, formats: [prores()] });
+await render(film, { motionBlur: { samples: 16, shutter: 270 } });
+```
+
+**Motion blur** (`--motion-blur`, `motionBlur`) draws each frame at several moments while a shutter is open and averages them: 8 moments across half the frame's time by default (`--samples`, 2 to 256; `--shutter` in degrees of a frame, 180 for half, 360 for all of it). Everything that moves is blurred by exactly as much as it moves, whatever makes it move: a layer's position, a shader, a 3D camera, a map. The shutter opens at the frame's own time, so a cut is clean and a layer that starts on a frame is whole in its first frame (`phase` in code moves it). The renderer evaluates all `samples` in time order, including brief changes between matching samples. Fast movement needs more samples to look smooth rather than stepped: a layer that crosses 200 pixels in a frame shows 8 moments as 8 steps 12 pixels apart. What is baked at the frame rate (a browser recording, a video file) has nothing between its frames and comes out as it is. To blur one layer or one scene instead of the whole film, use `motionBlur()` in the composition ([above](#motion-blur-and-trails)).
+
+**Supersampling** (`--supersample 2`, up to 4) draws each frame that many times larger each way and averages the pixels down. Thin lines, small type, map detail and shader edges come out cleaner than antialiasing alone makes them, and gradients smoother. Everything is drawn at the larger size, including what is baked: a browser recording is recorded that much larger (and recorded again if the cache has it at the frame's own size). It costs the square of the factor in drawing and memory: `--supersample 2` on a 4K frame draws 8K pictures of 133 MB each.
+
+Both are averaged **as light**. The numbers in a picture are sRGB, which is not a count of light: its middle gray, 128, is about a fifth of white's. Averaging the numbers makes every mixed pixel too dark, which shows as dark fringes on moving and antialiased edges; Tenvideo converts to linear light, averages there in 32-bit floats, and converts back.
+
+**Color precision.** Supersampling, motion blur, and linear blending enable floating-point processing. Tenvideo passes 16-bit samples to supported encoders and dithers when converting to 8-bit output. Use `-f png16` for 16-bit PNG frames.
+
+For smooth backgrounds, set an opaque linear, radial, or conic gradient as the composition’s `background` or its first unmodified, unsized `solid()` layer. The renderer evaluates the gradient at pixel centers before quantization. With standard blending, this path requires flat foreground layers without backdrops or custom blend modes. Linear blending supports more complex foreground layers. Transparent stops, animated fills, and canvas effects such as shadows still use 8-bit drawing surfaces.
+
+**Linear light for the layers** is a separate choice, because it changes how a film looks. Skia blends layers on the sRGB numbers, as CSS and most image editors do. With `linear: true` on a composition (or `--linear`, for every composition that does not say itself), each layer is drawn alone and laid over the ones beneath in linear light, in floats:
+
+```ts
+composition({ size: [1920, 1080], linear: true, layers: [...] })
+```
+
+A layer at half opacity then lets half the light through; a crossfade or a fade to black passes evenly through the middle instead of dipping dark; light text on a dark ground is a little heavier and dark on light a little finer, because their antialiased edges mix as light; `add` adds light, so glows and light leaks bloom instead of clipping to flat color; and a fade keeps every tone, where 8 bits leave a layer at a tenth of its opacity 26. Groups and compositions inside take it from the one they are in unless they say `linear: false`. Every blend mode is worked out in floats (the same formulas, on linear numbers, so `multiply`, `screen`, `overlay` and the rest come out differently than in sRGB, as in After Effects with a linearized working space). Effects still work on a layer's own 8-bit picture, and that shows in one place: the faint outer edge of a blur or a glow over a dark ground. The smallest step of an 8-bit alpha is a small step in sRGB numbers but a large one in light near black, so such an edge can show faint rings in linear light that it does not show otherwise. It is slower: each layer costs a pass over the frame in JavaScript, some 40 ms a layer at 4K, and a group that is not the composition being rendered goes back to 8 bits when it is done.
+
+### Measure rendering quality
+
+From the repository root, run `npm run --silent benchmark:quality > quality.json`. Use FFmpeg with libx264, libx265, and prores_ks. The suite renders synthetic fixtures in a temporary directory and deletes the media after measurement.
+
+- **Precision** checks a dark 16-bit ramp and a flash visible for half the exposure.
+- **Sampling** compares moving one-pixel stripes with their analytic pixel coverage at 1×, 2×, and 4×.
+- **Encoding** compares decoded colored text with the uncompressed frames at each sampling level. The H.264 pair isolates chroma subsampling. The HEVC and ProRes tests use the production and master sampling levels.
+
+Higher RGB PSNR and luma SSIM indicate closer matches. Lower RGB RMSE and temporal RMSE indicate smaller pixel and frame-to-frame errors. SSIM uses non-overlapping 8 × 8 luma windows. The benchmark also records elapsed seconds and encoded bytes. Compare runs with the same fonts, FFmpeg version, and hardware.
+
 
 ### Threads
 
@@ -780,11 +973,11 @@ await renderStill(film, 'end', { out: 'poster.jpg', quality: 90 });     // JPEG 
 | `prores()` | ProRes 4444, with `alpha: true` to keep transparency; for editing |
 | `webm()` | VP9, with `alpha: true` to keep transparency; for the web |
 | `gif()` | with its own palette; `fps` and `width` keep it small; `loop: false` plays once, `loop: 3` three times |
-| `pngSequence()` | a folder of lossless frames, with transparency |
+| `pngSequence()` | a folder of lossless frames, with transparency (`{ depth: 16 }`: 16 bits a channel, from a render with motion blur, supersampling or linear light) |
 | `jpegSequence()`, `webpSequence()` | folders of smaller frames (`quality`); WebP keeps transparency |
 | `wav()`, `mp3()`, `aac()`, `flac()` | the sound alone, mixed; no frames are drawn when these are all that is asked for |
 
-`mp4()` aims at a visually lossless master by default (`quality: 'high'`). Flat graphics and screen recordings stay small at it; pictures full of moving noise, such as film grain over the whole frame, become very large. Pass `crf` (x264's scale: 14 is the default, 20 is a good delivery file, 23 is FFmpeg's own default) or `quality: 'draft'` for smaller files, or `bitrate: '8M'` for a file of a known size. `preset` is x264's speed (`slow` by default). `chroma: '4:4:4'` keeps every pixel's colour, which thin coloured lines and text in screen recordings need; browsers play it, some hardware players do not. `encoder` picks where it is encoded: `'auto'` tries each hardware encoder the machine may have by encoding a few frames with it once, and uses x264 when none works or the frame is under 256 px a side (some hardware refuses small frames); `'gpu'` insists on one; `'nvenc'`, `'qsv'`, `'vaapi'` or `'videotoolbox'` names it (`TENVIDEO_VAAPI_DEVICE` names the VAAPI device, `/dev/dri/renderD128` by default).
+`mp4()` aims at a visually lossless master by default (`quality: 'high'`). Flat graphics and screen recordings stay small at it; pictures full of moving noise, such as film grain over the whole frame, become very large. Pass `crf` (x264's scale: 14 is the default, 20 is a good delivery file, 23 is FFmpeg's own default) or `quality: 'draft'` for smaller files, or `bitrate: '8M'` for a file of a known size. `preset` is x264's speed (`slow` by default). `chroma: '4:4:4'` keeps every pixel's color, which thin colored lines and text in screen recordings need; browsers play it, some hardware players do not. `encoder` picks where it is encoded: `'auto'` tries each hardware encoder the machine may have by encoding a few frames with it once, and uses x264 when none works or the frame is under 256 px a side (some hardware refuses small frames); `'gpu'` insists on one; `'nvenc'`, `'qsv'`, `'vaapi'` or `'videotoolbox'` names it (`TENVIDEO_VAAPI_DEVICE` names the VAAPI device, `/dev/dri/renderD128` by default).
 
 Several formats and a file name put each beside it under its own extension: `out: 'out/film.mp4'` with `[mp4(), wav()]` writes `out/film.mp4` and `out/film.wav`, the video with its sound and the sound alone. `muted: true` leaves the sound out. Formats without transparency are given the frame over black, a GIF included.
 

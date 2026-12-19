@@ -31,9 +31,9 @@ export default composition({
 });
 ```
 
-A scene is written as plain values. Any of them that moves is a function of time, as everywhere in Tenvideo: a position, a colour, a light's intensity, the camera's lens. Where nothing is drawn the picture is clear, so a scene lies over the layers beneath it, and can be masked, blended, faded and given effects like any other layer.
+A scene is written as plain values. Any of them that moves is a function of time, as everywhere in Tenvideo: a position, a color, a light's intensity, the camera's lens. Where nothing is drawn the picture is clear, so a scene lies over the layers beneath it, and can be masked, blended, faded and given effects like any other layer.
 
-Units are the scene's own (think metres). y is up, x is to the right, and the default camera looks along −z. Angles are in degrees.
+Units are the scene's own (think meters). y is up, x is to the right, and the default camera looks along −z. Angles are in degrees.
 
 ## Objects
 
@@ -63,7 +63,7 @@ A shape's own measurements (a box's size, a word's letters) are fixed when the s
 model('fox.glb', { fit: 3, ground: true, rotation: [0, 70, 0], animation: 'Run' })
 ```
 
-glTF (`.gltf`, `.glb`) is the kind to prefer: it carries materials, bones and animations. OBJ, STL, PLY and FBX are read too. `fit` makes its longest side that many units with its middle at `position`; `ground` stands it on `position` instead; `center` centres it at its own size.
+glTF (`.gltf`, `.glb`) is the kind to prefer: it carries materials, bones and animations. OBJ, STL, PLY and FBX are read too. `fit` makes its longest side that many units with its middle at `position`; `ground` stands it on `position` instead; `center` centers it at its own size.
 
 `animation` says which of its clips play, and all of it follows the film's time, so a frame is the same whenever it is drawn:
 
@@ -87,12 +87,12 @@ After a render's prepare, the same is on `model(...).info` and on the scene's `m
 
 ## Materials
 
-A `material` is three.js's standard material, or its physical one when you ask for something only that has (`clearcoat`, `transmission`, `sheen`, `iridescence`…). Every number and colour can be a function of time.
+A `material` is three.js's standard material, or its physical one when you ask for something only that has (`clearcoat`, `transmission`, `sheen`, `iridescence`…). Every number and color can be a function of time.
 
 ```ts
 { color: '#2563eb', roughness: 0.3, metalness: 0 }
 { color: '#ffffff', transmission: 1, thickness: 0.6, ior: 1.5 }       // glass
-{ kind: 'unlit', color: '#ff0000' }                                   // its colour as it is, whatever the light
+{ kind: 'unlit', color: '#ff0000' }                                   // its color as it is, whatever the light
 { kind: 'shadow', opacity: 0.4 }                                      // only the shadows on it
 { map: 'wood.jpg', normalMap: 'wood-normal.jpg', roughnessMap: { file: 'wood-rough.jpg', repeat: [4, 4] } }
 ```
@@ -118,14 +118,14 @@ plane({ size: [3.2, 2], material: { kind: 'unlit', map: dashboard } })
 | `point({ position, color, intensity, distance, decay, shadow })` | a lamp |
 | `spot({ position, target, angle, penumbra, … })` | a lamp with a shade |
 | `ambient({ color, intensity })` | the same light from everywhere |
-| `hemisphere({ sky, ground, intensity })` | one colour from above, another from below |
+| `hemisphere({ sky, ground, intensity })` | one color from above, another from below |
 | `threePoint({ key, fill, rim, turn, target })` | a photographer's three, as a list |
 
 With no `lights` a scene has one sun, from the upper right. Intensities are three.js's physical ones: a white surface facing a sun of intensity π is white (the default sun is 3), and lamps are in candela, so tens or hundreds.
 
 `shadow: { size, area, radius }` sets a light's shadow: `size` the pixels of its shadow picture, `area` how far from its target a sun's shadows reach, `radius` how soft the edge. The scene's `shadows` is `'soft'` (the default), `'hard'` or `false`.
 
-`environment` is what surrounds the scene, lighting it and showing in whatever is shiny: `'studio'` (the default; three.js's soft-lit room, made in the engine, nothing loaded), an `.hdr` or `.exr` panorama, or `false`. `environmentIntensity` and `environmentRotation` can move. `background` is a colour, `'environment'`, or left out for a clear picture.
+`environment` is what surrounds the scene, lighting it and showing in whatever is shiny: `'studio'` (the default; three.js's soft-lit room, made in the engine, nothing loaded), an `.hdr` or `.exr` panorama, or `false`. `environmentIntensity` and `environmentRotation` can move. `background` is a color, `'environment'`, or left out for a clear picture.
 
 ## Cameras
 
@@ -135,7 +135,7 @@ camera: orbit({ target: [0, 1, 0], distance: 8, azimuth: t => t * 20, elevation:
 camera: { kind: 'orthographic', position: [0, 10, 0], target: [0, 0, 0], up: [0, 0, -1], height: 8 }
 ```
 
-`fov` is the lens (20 long, 35 ordinary, 60 wide). `tone` chooses how light becomes the picture's colours (`'neutral'` by default; `'aces'`, `'agx'`, `'cineon'`, `'reinhard'`, `'none'`), with `exposure`. `fog` fades what is far.
+`fov` is the lens (20 long, 35 ordinary, 60 wide). `tone` chooses how light becomes the picture's colors (`'neutral'` by default; `'aces'`, `'agx'`, `'cineon'`, `'reinhard'`, `'none'`), with `exposure`. `fog` fades what is far.
 
 ### 2D layers pinned to 3D places
 
@@ -189,6 +189,6 @@ After drawing scenes outside a render (`modelInfo`, `sceneInfo`), call `closeSce
 
 Tested: glTF with bones and animations, OBJ, STL, `.hdr` surroundings, every shape and light, pictures from files and from sources, custom modules. Wired up but not tested here: PLY and FBX, `.exr`, glTF files packed with Draco, Meshopt or KTX2 (three.js's own decoders are served when a model asks for them), a lamp's shadows (`point({ shadow: true })`).
 
-## Licence
+## License
 
 MIT. three.js is MIT (© three.js authors) and is a dependency, not a copy.

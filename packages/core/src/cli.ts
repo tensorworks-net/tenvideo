@@ -22,7 +22,7 @@ import { candidateExports, compositionFrom, importModule, loadComposition, merge
 import { consoleLogger, silentLogger } from './log.ts';
 import { av1, aac, formats, gif, hardwareEncoders, jpegSequence, mp3, mp4, videoEncoders, webm, webpSequence, type OutputFormat, type VideoEncoder, type X264Preset } from './output.ts';
 import { startPreview } from './preview/server.ts';
-import { createRenderer, render, renderStill, stillFormat } from './render.ts';
+import { createRenderer, render, renderProfiles, type RenderProfile, renderStill, stillFormat, type RendererOptions } from './render.ts';
 import { isSource, type Source } from './source.ts';
 import { TenvideoError } from './types.ts';
 
@@ -51,6 +51,18 @@ Size and time
       --height <px>         made even for the formats that need it
       --fps <n>             frames a second (default: the composition's)
       --preview             a quick look: half size, 30 fps at most, fast encoding
+
+Quality (each frame made of several pictures, averaged as light; slower by as many)
+      --motion-blur         blur whatever moves: each frame drawn at 8 moments of a half-open shutter
+      --samples <n>         …at this many moments instead (2 to 256); more for faster movement
+      --shutter <degrees>   …with the shutter open this much of the frame: 180 is half (the default), 360 all
+      --profile <name>      render defaults: production (2×, HEVC Main10) or master (4×, ProRes 4444)
+                            --supersample and --format override these defaults
+      --supersample <n>     draw each frame n times larger each way and average it down (2 to 4):
+                            cleaner thin lines, small type and edges
+      --linear              blend layers in linear light, where a composition does not say itself
+                            (fades, glows and soft edges mix as light does; it changes the look)
+                            With any of these, prores, hevc, av1 and png16 are given 16-bit frames
 
 Output
   -o, --out <path>          the file to write; with several formats, a folder, or a file name that each
@@ -86,9 +98,10 @@ const parse = () => {
       options: {
         out: { type: 'string', short: 'o' }, format: { type: 'string', short: 'f' }, comp: { type: 'string' }, set: { type: 'string', multiple: true }, props: { type: 'string' },
         scale: { type: 'string' }, width: { type: 'string' }, height: { type: 'string' }, fps: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, frames: { type: 'string' },
-        preview: { type: 'boolean' }, encoder: { type: 'string' }, crf: { type: 'string' }, bitrate: { type: 'string' }, preset: { type: 'string' }, chroma: { type: 'string' },
+        preview: { type: 'boolean' }, profile: { type: 'string' }, encoder: { type: 'string' }, crf: { type: 'string' }, bitrate: { type: 'string' }, preset: { type: 'string' }, chroma: { type: 'string' },
         'audio-bitrate': { type: 'string' }, loop: { type: 'string' }, quality: { type: 'string' }, muted: { type: 'boolean' }, concurrency: { type: 'string', short: 'j' },
         reuse: { type: 'boolean' }, cache: { type: 'string' }, at: { type: 'string' }, port: { type: 'string' }, host: { type: 'string' },
+        'motion-blur': { type: 'boolean' }, samples: { type: 'string' }, shutter: { type: 'string' }, supersample: { type: 'string' }, linear: { type: 'boolean' },
         'no-verify': { type: 'boolean' }, quiet: { type: 'boolean', short: 'q' }, help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' }
       }
     });
@@ -100,7 +113,7 @@ const parse = () => {
 const { positionals, values } = parse();
 const [command, file, ...extra] = positionals;
 
-const number = (name: 'scale' | 'width' | 'height' | 'fps' | 'from' | 'to' | 'at' | 'crf' | 'quality' | 'port'): number | undefined => {
+const number = (name: 'scale' | 'width' | 'height' | 'fps' | 'from' | 'to' | 'at' | 'crf' | 'quality' | 'port' | 'samples' | 'shutter' | 'supersample'): number | undefined => {
   const text = values[name];
   if (text === undefined) return undefined;
   const value = Number(text);
@@ -136,6 +149,14 @@ function sizing(): { scale?: number; width?: number; height?: number } {
   return { scale: values.preview ? (scale ?? 1) / 2 : scale };
 }
 
+// What each frame is to be made of: motion blur (asked for by name, or by giving its samples or shutter),
+// supersampling, linear light
+function quality(): Pick<RendererOptions, 'motionBlur' | 'supersample' | 'linear'> {
+  const samples = number('samples'), shutter = number('shutter'), supersample = number('supersample');
+  const blurred = values['motion-blur'] || samples !== undefined || shutter !== undefined;
+  return { motionBlur: blurred ? { samples, shutter } : undefined, supersample, linear: values.linear };
+}
+
 // "30-59" → [30, 59]
 function frameRange(): [number, number] | undefined {
   if (values.frames === undefined) return undefined;
@@ -146,8 +167,8 @@ function frameRange(): [number, number] | undefined {
 
 // The formats asked for, with the options that apply to each. An option no chosen format takes is a mistake
 // worth saying, not something to ignore.
-function pickFormats(): OutputFormat[] {
-  const names = (values.format ?? 'mp4').split(',').map(name => name.trim().toLowerCase()).filter(Boolean);
+function pickFormats(profile?: RenderProfile): OutputFormat[] {
+  const names = (values.format ?? (profile ? renderProfiles[profile].format : 'mp4')).split(',').map(name => name.trim().toLowerCase()).filter(Boolean);
   const used = new Set<string>();
   const take = <T>(flag: string, value: T): T => { if (value !== undefined) used.add(flag); return value; };
   const crf = values.crf === undefined ? undefined : Number(values.crf), quality = values.quality === undefined ? undefined : Number(values.quality);
@@ -213,8 +234,12 @@ async function main(): Promise<void> {
   if (values.version) { console.log(packageVersion()); return; }
   if (values.help || !command) { console.log(usage); return; }
   if (extra.length) throw new TenvideoError(`one file at a time: "${extra.join(' ')}" is more than ${command} takes (options start with --)`);
+  const profile = values.profile as RenderProfile | undefined;
+  if (profile !== undefined && (command !== 'render' || !Object.hasOwn(renderProfiles, profile))) {
+    throw new TenvideoError('--profile requires render and a value of production or master');
+  }
   const log = consoleLogger({ quiet: values.quiet });
-  const shared = { log, cacheDir: values.cache, reuse: values.reuse, preview: values.preview };
+  const shared = { log, cacheDir: values.cache, reuse: values.reuse, preview: values.preview, ...quality() };
   switch (command) {
     case 'render': {
       const ref = reference(file), source = await loadComposition(ref);
@@ -222,7 +247,7 @@ async function main(): Promise<void> {
       const from = number('from'), to = number('to'), frames = frameRange();
       if (frames && (from !== undefined || to !== undefined)) throw new TenvideoError('give --from/--to or --frames, not both');
       const result = await render(ref, {
-        ...shared, ...sizing(), fps, out: values.out, formats: pickFormats(), verify: !values['no-verify'], muted: values.muted, concurrency: concurrency(),
+        ...shared, ...sizing(), fps, profile, out: values.out, formats: pickFormats(profile), verify: !values['no-verify'], muted: values.muted, concurrency: concurrency(),
         range: from !== undefined || to !== undefined ? [from ?? 0, to ?? Infinity] : undefined, frameRange: frames
       });
       if (values.quiet) for (const written of result.files) console.log(written.path);

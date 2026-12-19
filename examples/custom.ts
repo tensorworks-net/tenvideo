@@ -2,6 +2,7 @@
 // built-in ones use. docs/modules.md walks through this file.
 //
 //   npx tenvideo render examples/custom.ts
+//   npx tenvideo render examples/custom.ts --comp scanlinesFilm     the effect and the transition alone
 //
 // All four are exported and take their values as options, so they work in any script:
 //
@@ -70,6 +71,22 @@ export const blinds = ({ slats = 12, ...options }: TransitionOptions & { slats?:
 // A plain card with a few words on it
 export const card = (words: string, background: string, seconds = 2) =>
   layer(composition({ size: [1280, 720], layers: [solid(background), text(words, { size: 90, weight: 700, font: 'Inter, sans-serif' })] }), { duration: seconds });
+
+// The scanlines and the blinds alone: one card under the effect, and the transition opening on the next
+//   npx tenvideo render examples/custom.ts --comp scanlinesFilm --set strength=0.4 --set slats=20
+export function scanlinesFilm({ words = ['scanlines', 'blinds'], colors = ['#0e7490', '#1d4ed8'], strength = 0.25, slats = 12, seconds = 2.5 }: { words?: string[]; colors?: string[]; strength?: number; slats?: number; seconds?: number } = {}): Composition {
+  return composition({
+    size: [1280, 720],
+    fps: 60,
+    layers: [
+      sequence([
+        layer(card(words[0], colors[0], seconds), { effects: [scanlines(strength)] }),
+        blinds({ duration: 0.8, slats }),
+        card(words[1], colors[1], seconds)
+      ])
+    ]
+  });
+}
 
 export function customFilm({ color = '#38bdf8', seconds = 3, slats = 12 }: { color?: string; seconds?: number; slats?: number } = {}): Composition {
   return composition({

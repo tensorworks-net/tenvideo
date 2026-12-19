@@ -3,6 +3,7 @@
 //   npx tenvideo render examples/shaders.ts
 //   npx tenvideo render examples/shaders.ts --set hold=2.5 --set fps=30 --set music=false
 //   npx tenvideo render examples/shaders.ts --scale 1.5          1920×1080
+//   npx tenvideo render examples/shaders.ts --comp effectsFilm   the six effects alone
 //
 // Four scenes and an end card, each joined to the next by a shader:
 //   1. a shader is a layer          flowGradient, starfield, lightRays, and silk in a rounded window
@@ -119,6 +120,12 @@ export function asEffect({ effects = shown, card, background = '#0b1020', ...loo
     name: 'a shader changes a layer', size: FRAME, background,
     layers: [...cards, ...heading('A shader changes a layer', 'effects: [glitch()], or your own: shaderEffect(code)', look)]
   });
+}
+
+// The six cards alone, as a film of its own
+//   npx tenvideo render examples/shaders.ts --comp effectsFilm
+export function effectsFilm({ seconds = 5, fps = 60, ...cards }: AsEffectOptions & { seconds?: number; fps?: number } = {}): Composition {
+  return composition({ name: 'effects', size: FRAME, fps, layers: [layer(asEffect(cards), { duration: seconds })] });
 }
 
 // ---- 3. through a mask ----

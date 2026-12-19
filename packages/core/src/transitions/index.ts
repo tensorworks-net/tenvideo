@@ -1,19 +1,39 @@
 // The transitions that come with the core. More are beside this file: shapes that grow to uncover the second clip
 // (wipes.ts: clockWipe, blinds, split) and turns in space (perspective.ts: flip, cube).
+import { ImageData, readPixels } from '../canvas.ts';
+import { mixBytes } from '../deep.ts';
 import { streakSurface } from '../effects/blurs.ts';
 import { easeInOutCubic, easeInOutQuart, linear } from '../ease.ts';
 import type { Side } from '../motion.ts';
 import { clamp, type Vec2 } from '../types.ts';
-import { defineTransition, type Transition, type TransitionOptions } from './transition.ts';
-import { drawThrough } from './wipes.ts';
+import { defineTransition, type Transition, type TransitionFrame, type TransitionOptions, type TransitionSide } from './transition.ts';
+import { drawThrough, placePicture, sidePicture } from './wipes.ts';
 
 export * from './transition.ts';
 export * from './wipes.ts';
 export * from './perspective.ts';
 
+// One side mixed with another picture in linear light, `amount` of the way to it, and drawn: `paint` makes the
+// other picture on a surface of the same size (deep.ts)
+function mixLinear(ctx: Parameters<Transition['draw']>[0], side: TransitionSide, frame: TransitionFrame, amount: number, paint: (other: ReturnType<typeof sidePicture>) => void): void {
+  const picture = sidePicture(side, frame), other = frame.pool.acquire(picture.width, picture.height);
+  paint(other);
+  const image = new ImageData(picture.width, picture.height);
+  mixBytes(image.data, readPixels(picture.canvas), readPixels(other.canvas), amount);
+  picture.ctx.putImageData(image, 0, 0);
+  placePicture(ctx, picture, frame);
+  frame.pool.release(picture);
+  frame.pool.release(other);
+}
+
 // A dissolve: an exact mix of the two pictures
 export const crossfade = (options: TransitionOptions = {}): Transition =>
-  defineTransition('crossfade', options, linear, (ctx, { from, to, progress }) => {
+  defineTransition('crossfade', options, linear, (ctx, frame) => {
+    const { from, to, progress } = frame;
+    if (frame.linear) {
+      mixLinear(ctx, from, frame, progress, other => { other.ctx.setTransform(frame.density, 0, 0, frame.density, 0, 0); to.draw(other.ctx); });
+      return;
+    }
     from.draw(ctx, 1 - progress);
     // (added, not laid over: the two weights sum to one, so nothing dims in the middle)
     ctx.globalCompositeOperation = 'lighter';
@@ -22,7 +42,12 @@ export const crossfade = (options: TransitionOptions = {}): Transition =>
 
 // Through a colour: the first clip fades to it, the second fades up from it
 export const dip = ({ color = '#000', ...options }: TransitionOptions & { color?: string } = {}): Transition =>
-  defineTransition('dip', { duration: 0.8, ...options }, linear, (ctx, { from, to, progress, size }) => {
+  defineTransition('dip', { duration: 0.8, ...options }, linear, (ctx, frame) => {
+    const { from, to, progress, size } = frame;
+    if (frame.linear) {
+      mixLinear(ctx, progress < 0.5 ? from : to, frame, progress < 0.5 ? progress * 2 : (1 - progress) * 2, other => { other.ctx.fillStyle = color; other.ctx.fillRect(0, 0, other.width, other.height); });
+      return;
+    }
     (progress < 0.5 ? from : to).draw(ctx);
     ctx.globalAlpha = progress < 0.5 ? progress * 2 : (1 - progress) * 2;
     ctx.fillStyle = color;

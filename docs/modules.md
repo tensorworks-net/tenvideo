@@ -102,7 +102,7 @@ export function sprite(file: string): Source {
 | `context.reuse` | the user asked for what is in the cache to be used as it is |
 | `context.preview` | trade quality for speed |
 | `context.log` | `info`, `warn`, `progress(label, done, total)` |
-| `context.signal` | aborted if the render is cancelled |
+| `context.signal` | aborted if the render is canceled |
 | `context.prepare(other)` | prepares a source this one wraps |
 
 `dispose` runs when the render is over.
@@ -144,7 +144,7 @@ export function simulation(name: string, seconds: number): Source {
 
 Record at `context.fps` and `context.scale`, so that a 4K render gets 4K frames. A store can carry `markers` (named moments, which the source should expose as `source.markers`) and arbitrary `data`. `@tensorworks-net/tenvideo-browser` is built exactly this way.
 
-The writer builds the store in a folder beside `dir` and renames it into place when it is finished, so a store already there stays readable until then; call `writer.abort()` if the recording fails, to take the half-made one away. Honour `context.reuse`: a render on several threads prepares the composition once on the main thread, then once on every worker thread with `reuse: true`, and a source that looks in the cache when asked to is made once, not once per thread. Anything a module starts for itself at the module level (a browser, a server) is started once per thread.
+The writer builds the store in a folder beside `dir` and renames it into place when it is finished, so a store already there stays readable until then; call `writer.abort()` if the recording fails, to take the half-made one away. Honor `context.reuse`: a render on several threads prepares the composition once on the main thread, then once on every worker thread with `reuse: true`, and a source that looks in the cache when asked to is made once, not once per thread. Anything a module starts for itself at the module level (a browser, a server) is started once per thread.
 
 ## Sources with sound
 
@@ -231,7 +231,7 @@ A transition can draw something of its own between the clips instead of mixing t
 
 ```ts
 from.parts?.heroes                               // the parts worth turning into something: [['sun'], ['water']]
-from.parts?.background                           // the colour beneath it, if it has one
+from.parts?.background                           // the color beneath it, if it has one
 from.parts?.outlines(['sun'])                    // those parts as outlines, now, in the sequence's box
 await from.parts?.drawWithout(ctx, ['sun'], 0.5) // the clip without them (and without its background), half faded
 ```
@@ -244,7 +244,7 @@ A source of your own takes part by having `morphable`:
 morphable: {
   names: ['needle', 'dial'],                               // its parts that have outlines, back to front
   heroes: [['needle']],                                    // optional: the ones worth turning into something
-  background: '#111827',                                   // optional: a colour it paints beneath everything
+  background: '#111827',                                   // optional: a color it paints beneath everything
   outlines: (frame, names) => [...],                       // the parts named (all, if none are) at frame.time, in its own coordinates
   without: names => sourceThatDrawsTheRest(names)          // the same source without those parts and without the background
 }
@@ -256,6 +256,7 @@ The built-in shapes, `group` and `parted` all do this, and a group gathers its l
 
 - List `@tensorworks-net/tenvideo` as a **peer dependency**, not a dependency, so an application has one copy of the core.
 - If the module needs the native canvas (its `Path2D`, its Lottie player), take it from the core (`import { native, createCanvas, Path2D } from '@tensorworks-net/tenvideo'`) and do not depend on `@napi-rs/canvas` yourself. Two copies of a native canvas cannot draw each other's objects.
+- A source that draws text of its own draws it with `fillTextExact(ctx, text, x, y)` and `strokeTextExact(ctx, text, x, y)` instead of `ctx.fillText` and `ctx.strokeText`, unless it only ever moves it by whole pixels. The canvas keeps text on whole pixels, which makes anything slow (a layer growing, letters drifting apart) wobble; these place every letter exactly, look the same, and cost nothing more for text that does not change. `text()` draws this way.
 - Name it `tenvideo-<thing>`, or `@scope/tenvideo-<thing>`, and add the `tenvideo` keyword so it can be found.
 - Export a function per source, effect or transition, named for what it makes: `lottie(...)`, `browser(...)`, `shaderEffect(...)`.
 - A source that draws from other sources which are not its layers (a texture for a shader, say) prepares them itself and lists them in its own `sources()`, so that they are disposed of.

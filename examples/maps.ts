@@ -4,6 +4,7 @@
 //   npx tenvideo render examples/maps.ts
 //   npx tenvideo render examples/maps.ts --set streets=false        (nothing is fetched: the descent stops at the city)
 //   npx tenvideo render examples/maps.ts --set music=false
+//   npx tenvideo render examples/maps.ts --comp routeFilm          the journey alone
 //
 // The descent's streets are OpenStreetMap's, fetched from OpenFreeMap as the render needs them and kept in the
 // cache folder; everything else comes with @tensorworks-net/tenvideo-map.
@@ -140,6 +141,13 @@ export function journey({ stops = ['Lisbon', 'Madrid', 'Paris', 'Berlin', 'Warsa
       ...heading(title, caption, { font, band: look2.background || '#000000', ...look })
     ]
   });
+}
+
+// The journey alone, as a film of its own
+//   npx tenvideo render examples/maps.ts --comp routeFilm
+//   npx tenvideo render examples/maps.ts --comp routeFilm --set stops='["Cairo","Nairobi","Cape Town"]' --set countries='[]' --set style=atlas
+export function routeFilm({ seconds = 8.4, fps = 30, ...journeys }: JourneyOptions & { seconds?: number; fps?: number } = {}): Composition {
+  return composition({ name: 'route', size: FRAME, fps, layers: [layer(journey(journeys), { duration: seconds })] });
 }
 
 // ---- numbers ------------------------------------------------------------------------------------------------------------

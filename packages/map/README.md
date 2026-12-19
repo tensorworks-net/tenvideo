@@ -1,6 +1,6 @@
 # @tensorworks-net/tenvideo-map
 
-Maps in [Tenvideo](https://www.npmjs.com/package/tenvideo): the world in any projection and any style, a camera that flies, routes that draw themselves, markers, countries picked out or coloured by numbers, and street-level detail when the camera comes close.
+Maps in [Tenvideo](https://www.npmjs.com/package/tenvideo): the world in any projection and any style, a camera that flies, routes that draw themselves, markers, countries picked out or colored by numbers, and street-level detail when the camera comes close.
 
 ```sh
 npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-map
@@ -78,7 +78,7 @@ flight([
 ])
 ```
 
-The far ground fades into the style's `haze` (its background, unless given a colour; `hazeSize` is how deep the fade is, `haze: false` turns it off). The ground is flat: mountains are light and shadow on it, they do not rise. A globe does not lean; the `satellite` projection has a `tilt` of its own.
+The far ground fades into the style's `haze` (its background, unless given a color; `hazeSize` is how deep the fade is, `haze: false` turns it off). The ground is flat: mountains are light and shadow on it, they do not rise. A globe does not lean; the `satellite` projection has a `tilt` of its own.
 
 [`examples/flyover.ts`](../../examples/flyover.ts) is a film made this way, and its `flyover()` takes any country, route and place.
 
@@ -122,7 +122,7 @@ All take the same camera. On a globe and the "from a point" ones, `center` is th
 
 `light`, `dark`, `political`, `atlas`, `blueprint`, `neon`, `ink`, `natural`, `midnight`, `pastel`, `wire`, `dots`, `papercut`, `documentary`, `terrain`, `satellite`. The last three are made for leaning cameras: `documentary` and `terrain` carry relief well.
 
-A style is a plain object of colours, widths and a few switches. Start from one and change what you like:
+A style is a plain object of colors, widths and a few switches. Start from one and change what you like:
 
 ```ts
 import { mapStyle, styles } from '@tensorworks-net/tenvideo-map';
@@ -134,16 +134,16 @@ map({ style: { ocean: '#0b1020', land: '#f8fafc', border: false } })       // pa
 
 | | |
 |---|---|
-| `background`, `ocean`, `land` | the three large colours. `false` leaves one undrawn |
-| `landColors` | a colour for each country, so that no neighbours share one (give seven) |
+| `background`, `ocean`, `land` | the three large colors. `false` leaves one undrawn |
+| `landColors` | a color for each country, so that no neighbors share one (give seven) |
 | `landShadow` | a shadow or glow under the land: with an offset the land is paper on the sea, without one it glows |
 | `dots` | land as a field of dots: `{ step, size, color }` |
 | `ripples` | lines round the coasts, as old charts have |
 | `coast`, `border`, `river`, `graticule`, `outline` | lines, each with a width; `borderDash`, `graticuleStep` |
-| `lake` | Default: the sea's colour |
+| `lake` | Default: the sea's color |
 | `shade`, `atmosphere`, `atmosphereSize` | on a globe: how dark its edge is, and the glow round it |
-| `haze`, `hazeSize` | when the camera leans: the colour the far ground fades into, and how deep the fade is |
-| `font`, `countryLabel`, `cityLabel`, `cityDot` | names: colour, halo, size, weight, italic, uppercase, letter spacing |
+| `haze`, `hazeSize` | when the camera leans: the color the far ground fades into, and how deep the fade is |
+| `font`, `countryLabel`, `cityLabel`, `cityDot` | names: color, halo, size, weight, italic, uppercase, letter spacing |
 | `accent` | what markers, routes and highlights are drawn in unless they say |
 | `imagery` | a picture of the Earth over the drawn sea and land: see below |
 | `park`, `building`, `road`, `roadCasing`, `highway`, `rail` | streets, when the map has them |
@@ -162,8 +162,8 @@ import { bubbles, caption, choropleth, geo, highlight, marker, night, route, tim
 
 | | |
 |---|---|
-| `highlight(countries, options)` | Countries in a colour. `countries` is a name, several, a continent or region, or a test: `country => country.population > 1e8`. Options: `fill`, `stroke`, `opacity`, `glow`, `lift` (it rises off the map on a shadow), `over` |
-| `choropleth({ France: 68, Germany: 84 }, options)` | Countries coloured by a number each. `colors` low to high, `domain`, `steps` (classes), `scale: 'log'`, `amount` (animate it to bring the data in) and `stagger` (one country after another) |
+| `highlight(countries, options)` | Countries in a color. `countries` is a name, several, a continent or region, or a test: `country => country.population > 1e8`. Options: `fill`, `stroke`, `opacity`, `glow`, `lift` (it rises off the map on a shadow), `over` |
+| `choropleth({ France: 68, Germany: 84 }, options)` | Countries colored by a number each. `colors` low to high, `domain`, `steps` (classes), `scale: 'log'`, `amount` (animate it to bring the data in) and `stagger` (one country after another) |
 | `marker(place, options)` | A mark: `shape` (`dot`, `ring`, `pin`, `square`, `diamond`, `none`), `color`, `size`, `label` and `labelSide`, `appear` (the second it pops in), `pulse` (rings spreading from it). The place can move: `marker(t => [t * 5, 40])` |
 | `route(places, options)` | A line through places. `draw: { start, duration }` or `progress` draws it; `head` (`dot`, `arrow`, `plane`) leads it; `trail` under 1 makes it a comet; `dash` and `dashSpeed` make it flow; `glow`. `path` is `geodesic` (the shortest way over the globe, which most maps show curved), `arc` (bowed in the picture, the flight-map look) or `straight` |
 | `bubbles([{ at, value, label }], options)` | Circles whose areas are numbers. `max`, `grow`, `stagger` |
@@ -172,9 +172,9 @@ import { bubbles, caption, choropleth, geo, highlight, marker, night, route, tim
 | `caption(place, text, options)` | Words written on the map itself, turning and leaning with it: a country's name across its land. `size`, `zoom` (the zoom at which it is that size: given one, it grows and shrinks with the map), `color`, `opacity`, `appear`, `turn`, `weight`, `spacing`. `flat: false` stands it up |
 | `timed(item, { start, end, fade })` | Any of these for part of the map's time. Its own animations count from `start`, as a layer's do |
 
-Areas of colour (`highlight`, `choropleth`, `night`) lie under the borders and names; lines and marks lie over them.
+Areas of color (`highlight`, `choropleth`, `night`) lie under the borders and names; lines and marks lie over them.
 
-`colorScale(colors, domain, options)` is the function a choropleth colours with, for drawing a key.
+`colorScale(colors, domain, options)` is the function a choropleth colors with, for drawing a key.
 
 ### An item of your own
 
@@ -258,9 +258,9 @@ import { blueMarbleTiles, landsatTiles, mapStyle } from '@tensorworks-net/tenvid
 map({ style: mapStyle('satellite', { imagery: [blueMarbleTiles(), landsatTiles()] }), center: [7.66, 45.98], zoom: 11 })
 ```
 
-`landsatTiles()` is Landsat's photographs of the land from the year 2000, 30 metres to a pixel, good to about zoom 13. It comes in over Blue Marble from zoom 6.5 and covers the land only (it has nothing good over the sea). Options a set of your own can use too: `from` (the zoom it comes in at), `key: 'black'` (what is black in it is clear) and `over: 'land'`.
+`landsatTiles()` is Landsat's photographs of the land from the year 2000, 30 meters to a pixel, good to about zoom 13. It comes in over Blue Marble from zoom 6.5 and covers the land only (it has nothing good over the sea). Options a set of your own can use too: `from` (the zoom it comes in at), `key: 'black'` (what is black in it is clear) and `over: 'land'`.
 
-**Relief.** `relief: true` lays the shape of the land over any style as light and shadow, from NASA's ASTER GDEM (30 metres, good to about zoom 13). `relief: { strength: 0.5 }` is gentler, and `relief: { tiles }` takes any grey shaded-relief tiles.
+**Relief.** `relief: true` lays the shape of the land over any style as light and shadow, from NASA's ASTER GDEM (30 meters, good to about zoom 13). `relief: { strength: 0.5 }` is gentler, and `relief: { tiles }` takes any gray shaded-relief tiles.
 
 ```ts
 map({ style: 'documentary', relief: true, center: [138, 36], zoom: 7, pitch: 55 })
@@ -272,7 +272,7 @@ Mind a service's terms before pointing a render at it. A flight from a continent
 
 ## How it is drawn
 
-Shapes are projected by [d3-geo](https://d3js.org/d3-geo), which cuts them at the edge of the world and the picture and bends straight lines into the curves a projection makes of them. The map is drawn in two sheets that are kept between frames: what lies beneath the items (sea, land, water, streets) and what lies over the coloured areas (borders, coasts, names). While the camera is still, only the items are redrawn, so a still map with a route drawing over it costs almost nothing a frame. A moving camera redraws everything: a tenth to a third of a second a frame at 1080p, more over streets.
+Shapes are projected by [d3-geo](https://d3js.org/d3-geo), which cuts them at the edge of the world and the picture and bends straight lines into the curves a projection makes of them. The map is drawn in two sheets that are kept between frames: what lies beneath the items (sea, land, water, streets) and what lies over the colored areas (borders, coasts, names). While the camera is still, only the items are redrawn, so a still map with a route drawing over it costs almost nothing a frame. A moving camera redraws everything: a tenth to a third of a second a frame at 1080p, more over streets.
 
 A leaning camera costs little. Straight lines stay straight in perspective, so shapes are leaned corner by corner as they are drawn and stay sharp. A row of the flat map stays a row of the picture, so tiles, which can only be drawn flat, are drawn flat in a few bands from far to near (the far ones from shallower levels, which is also why a horizon does not ask for thousands of tiles) and laid into the picture a row at a time.
 
@@ -288,7 +288,7 @@ Imagery is drawn by asking, for each pixel, which place on Earth is there. The p
 - Words on the ground (`caption`) lean as a whole, as the ground does where they are: very large ones across a steeply leaning map are not foreshortened letter by letter.
 - Names do not avoid markers' labels.
 
-## Data and licences
+## Data and licenses
 
 MIT for the module. What comes with it: Natural Earth (public domain) and NASA's Blue Marble (public domain); see [`data/SOURCE.md`](data/SOURCE.md). `npm run data -w @tensorworks-net/tenvideo-map` builds both again from their sources. d3-geo, d3-geo-projection and topojson-client are ISC; @mapbox/vector-tile and pbf are BSD-3-Clause.
 

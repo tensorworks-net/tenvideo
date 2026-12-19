@@ -27,11 +27,15 @@ export interface OutputContext {
   readonly clips: readonly AudioClip[];   // the same sound as clips in the file's time (empty when muted or silent)
   readonly preview: boolean;
   readonly log: Logger;
+  // How the frames will come: 8 bits a channel, or 16 (only ever for a format that says it takes them, from a
+  // render whose frames have more than 8 in them: one with motion blur, supersampling or linear light)
+  readonly depth?: 8 | 16;
 }
 
 export interface Sink {
   readonly path: string;
-  // one frame: width × height × 4 bytes of RGBA, top row first (never called for a format with `video: false`)
+  // One frame, top row first: width × height × 4 bytes of RGBA, or for a context with `depth: 16` as many 16-bit
+  // numbers in the machine's byte order (never called for a format with `video: false`)
   write(pixels: Buffer): Promise<void>;
   finish(): Promise<void>;
   abort(): void;
@@ -44,6 +48,9 @@ export interface OutputFormat {
   readonly even: boolean;          // needs an even width and height (4:2:0 video)
   readonly description: string;
   readonly video?: boolean;        // false: a sound file, which is given no frames. Default true
+  // 16: it can take frames as 16 bits a channel and is given them when the render has them (OutputContext.depth
+  // says which it is to be). Default 8
+  readonly depth?: 8 | 16;
   // why this machine cannot write it (no encoder for it), or undefined when it can
   check?(): string | undefined;
   open(path: string, context: OutputContext): Sink;
@@ -108,6 +115,8 @@ function stageFolder(folder: string, pattern: string): Staged {
 // the names of a sequence's frames: 000000.png, 000001.jpg…
 export const numbered = /^\d{6}\.(png|jpg|webp)$/;
 
+const endian = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1 ? 'le' : 'be';
+
 // A sink that pipes frames to FFmpeg, with the mixed sound as further inputs
 export function ffmpegSink(path: string, context: OutputContext, options: FfmpegSinkOptions): Sink {
   const sound = options.audio !== false ? context.audio : undefined;
@@ -115,7 +124,8 @@ export function ffmpegSink(path: string, context: OutputContext, options: Ffmpeg
   const staged = options.frames ? stageFolder(path, options.frames) : stageFile(path);
   const running = runFfmpeg([
     ...(options.before ?? []),
-    '-f', 'rawvideo', '-pix_fmt', options.alpha ? 'rgba' : 'rgb0', '-s', `${context.width}x${context.height}`, '-framerate', String(context.fps), '-i', 'pipe:0',
+    // (16-bit frames are rgba64 either way: without transparency their alpha is all ones, and no format here that takes them reads it)
+    '-f', 'rawvideo', '-pix_fmt', context.depth === 16 ? `rgba64${endian}` : options.alpha ? 'rgba' : 'rgb0', '-s', `${context.width}x${context.height}`, '-framerate', String(context.fps), '-i', 'pipe:0',
     ...(sound?.inputs.flat() ?? []),
     ...(graphs ? ['-filter_complex', graphs] : []),
     '-map', options.filterComplex ? '[vout]' : '0:v', ...(sound ? ['-map', `[${sound.label}]`] : []),
@@ -173,9 +183,9 @@ function soundSink(path: string, context: OutputContext, label: string, codec: r
   };
 }
 
-interface Traits { alpha?: boolean; even?: boolean; video?: boolean; check?: () => string | undefined }
-const format = (name: string, extension: string, description: string, { alpha = false, even = true, video = true, check }: Traits, open: OutputFormat['open']): OutputFormat =>
-  ({ name, extension, description, alpha, even, video, check, open });
+interface Traits { alpha?: boolean; even?: boolean; video?: boolean; depth?: 8 | 16; check?: () => string | undefined }
+const format = (name: string, extension: string, description: string, { alpha = false, even = true, video = true, depth = 8, check }: Traits, open: OutputFormat['open']): OutputFormat =>
+  ({ name, extension, description, alpha, even, video, depth, check, open });
 const needs = (...encoders: string[]) => () => encoders.some(hasEncoder) ? undefined : `this FFmpeg has no ${encoders.join(' or ')} encoder`;
 
 // ---- video ----
@@ -235,7 +245,8 @@ export function mp4({ codec = 'h264', encoder = 'auto', quality, crf, bitrate: r
   const name = hevc ? 'hevc' : 'mp4';
   const description = `${hevc ? 'H.265 Main10' : 'H.264'} MP4${full ? ' 4:4:4 (sharp colour; not every player)' : hevc ? ' (smaller; Apple-compatible)' : ' (plays everywhere)'}`;
   const check = () => hasEncoder(software) || hardwareEncoders().some(kind => hasEncoder(`${codec}_${kind}`)) ? undefined : `this FFmpeg has no ${software} encoder`;
-  return format(name, '.mp4', description, { even: !full, check }, (path, context) => {
+  // (16-bit frames into 8-bit H.264 are dithered on the way by FFmpeg, which keeps a smooth ramp smooth)
+  return format(name, '.mp4', description, { even: !full, depth: 16, check }, (path, context) => {
     const draft = (quality ?? (context.preview ? 'draft' : 'high')) === 'draft';
     const { kind, why } = chooseHardware(codec, encoder, chroma, context.width, context.height);
     if (!kind && encoder !== 'auto' && encoder !== 'software') throw new TenvideoError(`${why} (use encoder: 'auto' or 'software')`);
@@ -296,7 +307,7 @@ export function av1({ encoder = 'auto', quality, crf, bitrate: rate, preset, aud
   if (!['auto', 'svt', 'aom'].includes(encoder)) throw new TenvideoError(`av1: encoder is auto, svt or aom, not "${encoder}"`);
   if (crf !== undefined && !(crf >= 0 && crf <= 63)) throw new TenvideoError('av1: crf is a number from 0 to 63');
   const bits = rate === undefined ? undefined : parseBitrate(rate), audioBits = parseBitrate(audioBitrate);
-  return format('av1', '.mp4', 'AV1 MP4 (small; slow to encode)', { check: needs('libsvtav1', 'libaom-av1') }, (path, context) => {
+  return format('av1', '.mp4', 'AV1 MP4 (small; slow to encode)', { depth: 16, check: needs('libsvtav1', 'libaom-av1') }, (path, context) => {
     const draft = (quality ?? (context.preview ? 'draft' : 'high')) === 'draft';
     // (SVT-AV1 refuses frames under 64 px a side)
     const svt = encoder === 'svt' || (encoder === 'auto' && hasEncoder('libsvtav1') && Math.min(context.width, context.height) >= 64);
@@ -325,7 +336,7 @@ const proresProfiles = { proxy: 0, lt: 1, standard: 2, hq: 3, '4444': 4, '4444xq
 export function prores({ alpha = false, profile = '4444' }: ProresOptions = {}): OutputFormat {
   const full = profile === '4444' || profile === '4444xq';
   if (alpha && !full) throw new TenvideoError('prores: only the 4444 profiles carry transparency');
-  return format(alpha ? 'prores-alpha' : 'prores', '.mov', `ProRes ${profile} master${alpha ? ' with transparency' : ''}`, { alpha, even: !full, check: needs('prores_ks') }, (path, context) => {
+  return format(alpha ? 'prores-alpha' : 'prores', '.mov', `ProRes ${profile} master${alpha ? ' with transparency' : ''}`, { alpha, even: !full, depth: 16, check: needs('prores_ks') }, (path, context) => {
     if (!hasEncoder('prores_ks')) throw new TenvideoError('this FFmpeg has no prores_ks encoder');
     return ffmpegSink(path, context, {
       label: `ProRes ${profile}`, alpha,
@@ -344,7 +355,7 @@ export interface WebmOptions {
 // VP9 in a WebM: open, plays in browsers, and can carry transparency for video laid over a page
 export function webm({ alpha = false, crf, bitrate: rate, audioBitrate = '160k' }: WebmOptions = {}): OutputFormat {
   const bits = rate === undefined ? undefined : parseBitrate(rate), audioBits = parseBitrate(audioBitrate);
-  return format(alpha ? 'webm-alpha' : 'webm', '.webm', `VP9 WebM${alpha ? ' with transparency' : ''}`, { alpha, check: needs('libvpx-vp9') }, (path, context) => {
+  return format(alpha ? 'webm-alpha' : 'webm', '.webm', `VP9 WebM${alpha ? ' with transparency' : ''}`, { alpha, depth: 16, check: needs('libvpx-vp9') }, (path, context) => {
     if (!hasEncoder('libvpx-vp9')) throw new TenvideoError('this FFmpeg has no libvpx-vp9 encoder');
     return ffmpegSink(path, context, {
       label: 'VP9', alpha,
@@ -383,10 +394,14 @@ export function gif({ fps, width, loop = true }: GifOptions = {}): OutputFormat 
 const sequence = (path: string, context: OutputContext, label: string, extension: string, alpha: boolean, video: readonly string[]) =>
   ffmpegSink(path, context, { label, alpha, frames: framePattern.replace('.png', extension), video: [...video, '-start_number', '0', '-f', 'image2'], audio: false });
 
+export interface PngSequenceOptions {
+  depth?: 8 | 16;         // 16: 16 bits a channel, from a render whose frames have them (twice the size). Default 8
+}
 // Every frame as a PNG in a folder (000000.png…), losslessly, with transparency: for another tool to pick up
-export function pngSequence(): OutputFormat {
-  return format('png', '', 'a folder of PNG frames (lossless, with transparency)', { alpha: true, even: false, check: needs('png') }, (path, context) =>
-    sequence(path, context, 'PNG frames', '.png', true, ['-c:v', 'png', '-pred', 'mixed']));
+export function pngSequence({ depth = 8 }: PngSequenceOptions = {}): OutputFormat {
+  if (depth !== 8 && depth !== 16) throw new TenvideoError('pngSequence: depth is 8 or 16');
+  return format(depth === 16 ? 'png16' : 'png', '', `a folder of PNG frames (lossless, with transparency${depth === 16 ? ', 16 bits a channel' : ''})`, { alpha: true, even: false, depth, check: needs('png') }, (path, context) =>
+    sequence(path, context, 'PNG frames', '.png', true, ['-c:v', 'png', '-pred', 'mixed', ...(context.depth === 16 ? ['-pix_fmt', 'rgba64be'] : [])]));
 }
 
 export interface JpegSequenceOptions {
@@ -453,6 +468,7 @@ export const formats: Record<string, () => OutputFormat> = {
   'webm-alpha': () => webm({ alpha: true }),
   gif: () => gif(),
   png: () => pngSequence(),
+  png16: () => pngSequence({ depth: 16 }),
   jpeg: () => jpegSequence(),
   webp: () => webpSequence(),
   wav: () => wav(),

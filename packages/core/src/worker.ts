@@ -4,7 +4,7 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { loadComposition } from './load.ts';
 import type { WorkerMessage, WorkerSetup } from './parallel.ts';
-import { createRenderer, type Renderer } from './render.ts';
+import { createRenderer, type PixelLayout, type Renderer } from './render.ts';
 import type { Logger } from './source.ts';
 
 const port = parentPort!;
@@ -29,10 +29,14 @@ let renderer: Renderer | undefined, closing = false, work: Promise<void> = Promi
 
 async function run(from: number, to: number): Promise<void> {
   for (let index = from; index < to && !closing; index++) {
-    const surface = await renderer!.frame(index);
-    const opaque = setup.opaque ? own(surface.canvas.data()) : undefined;
-    const straight = setup.straight ? own(surface.ctx.getImageData(0, 0, renderer!.width, renderer!.height).data) : undefined;
-    send({ type: 'frame', index, opaque, straight }, [opaque, straight].filter(buffer => buffer !== undefined));
+    const made = await renderer!.pixels(index, setup.layouts);
+    const pixels: Partial<Record<PixelLayout, ArrayBuffer>> = {};
+    // (a deep frame's pixels are in memory of their own already; a canvas's are copied out of it)
+    for (const layout of setup.layouts) {
+      const bytes = made[layout]!;
+      pixels[layout] = renderer!.deep && bytes.byteOffset === 0 && bytes.buffer instanceof ArrayBuffer && bytes.byteLength === bytes.buffer.byteLength ? bytes.buffer : own(bytes);
+    }
+    send({ type: 'frame', index, pixels }, Object.values(pixels));
   }
   send({ type: 'done' });
 }
@@ -53,6 +57,7 @@ work = work.then(async () => {
   renderer = await createRenderer(source, {
     scale: setup.scale, width: setup.width, height: setup.height, even: setup.even, fps: setup.fps,
     cacheDir: setup.cacheDir, preview: setup.preview, log,
+    motionBlur: setup.motionBlur, supersample: setup.supersample, linear: setup.linear,
     // (the main thread prepared it first: what is slow to make is in the cache, and is taken as it is)
     reuse: true
   });

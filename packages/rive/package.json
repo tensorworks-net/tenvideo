@@ -20,7 +20,7 @@
     "prepack": "npm run build"
   },
   "dependencies": {
-    "@rive-app/canvas-advanced": "2.59.0"
+    "@rive-app/canvas-advanced": "2.61.0"
   },
   "peerDependencies": {
     "@tensorworks-net/tenvideo": "^0.1.0",

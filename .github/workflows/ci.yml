@@ -28,13 +28,15 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      - name: Install FFmpeg and fonts
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-inter
+      - name: Install FFmpeg, fonts and X11 recording tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-inter xvfb xauth xdotool x11-utils
       - run: npm ci
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - run: npm run typecheck
       - run: npm test
+      - name: Measure render quality
+        run: npm run benchmark:quality
       - name: Build the packages
         run: npm run build
       - name: Run the built command

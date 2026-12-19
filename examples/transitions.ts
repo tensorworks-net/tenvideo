@@ -34,7 +34,7 @@ export function transitionsFilm({ style = 'lofi', seed = 4, volume = 0.7, last =
         irisWipe({ duration: 0.8 }),
         titleCard('zoom', { note: 'through one into the other', colors: ['#db2777', '#be185d'] }),
         zoom({ duration: 0.6 }),
-        titleCard('dip', { note: 'by way of a colour', colors: ['#475569', '#334155'] }),
+        titleCard('dip', { note: 'by way of a color', colors: ['#475569', '#334155'] }),
         dip({ color: '#000', duration: 0.9 }),
         titleCard(last, { note: 'tenvideo', colors: ['#0f172a', '#1e293b'] })
       ]),

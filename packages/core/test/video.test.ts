@@ -40,6 +40,9 @@ before(() => {
   // a landscape picture, left half red and right half blue, marked as shown turned a quarter
   ffmpeg('-f', 'lavfi', '-i', 'color=c=red:s=32x16:r=10:d=0.5', '-f', 'lavfi', '-i', 'color=c=blue:s=32x16:r=10:d=0.5', '-filter_complex', '[0][1]hstack', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', file('flat.mp4'));
   ffmpeg('-display_rotation', '90', '-i', file('flat.mp4'), '-c', 'copy', file('turned.mp4'));
+  // 30 and 24 frames a second, whose frame times do not come out even in decimals
+  ffmpeg('-f', 'lavfi', '-i', numbered(8, 30, 1), '-c:v', 'libx264', '-qp', '0', '-pix_fmt', 'yuv444p', file('thirty.mp4'));
+  ffmpeg('-f', 'lavfi', '-i', numbered(8, 24, 1), '-c:v', 'libx264', '-qp', '0', '-pix_fmt', 'yuv444p', file('twentyfour.mp4'));
   // a second of picture with a second and a half of sound
   ffmpeg('-f', 'lavfi', '-i', numbered(24, 10, 1), '-f', 'lavfi', '-i', 'sine=d=1.5', '-c:v', 'libx264', '-qp', '0', '-pix_fmt', 'yuv444p', '-c:a', 'aac', file('long-sound.mp4'));
 });
@@ -100,6 +103,16 @@ test('a phone\'s sideways video stands upright, at its turned size', { skip: noF
   // (turned a quarter anticlockwise, as FFmpeg's display rotation of 90 is: the right-hand blue half is on top)
   assert.ok(top[2] > 200 && top[0] < 50, `blue on top (${top})`);
   assert.ok(bottom[0] > 200 && bottom[2] < 50, `red below (${bottom})`);
+});
+
+test('whichever frame a decode begins at, it is that frame: 30 and 24 frames a second', { skip: noFfmpeg }, async () => {
+  // (each asked for by itself, as a still asks, or a render's worker beginning its share of the frames)
+  for (const [name, rate] of [['thirty.mp4', 30], ['twentyfour.mp4', 24]] as const) {
+    for (let index = 0; index < rate; index++) {
+      const [r] = await pixel(composition({ size: [32, 32], fps: rate, duration: 1, layers: [layer(video(file(name)), { fit: 'fill' })] }), index / rate, 16, 16);
+      assert.ok(Math.abs(r - 8 * index) <= 3, `${name}: frame ${index} is shown as frame ${(r / 8).toFixed(1)}`);
+    }
+  }
 });
 
 test('past the end of the picture its last frame stays, even when the first frame asked for is there', { skip: noFfmpeg }, async () => {

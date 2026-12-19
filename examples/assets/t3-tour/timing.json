@@ -1,0 +1,29 @@
+{
+  "fps": 30,
+  "frames": 2560,
+  "cues": {
+    "intro": 12,
+    "agent": 158,
+    "actions": 226,
+    "providers": 352,
+    "account": 509,
+    "project": 624,
+    "colors": 689,
+    "thread": 777,
+    "context": 916,
+    "prompt": 1034,
+    "request": 1111,
+    "access": 1170,
+    "supervised": 1262,
+    "parallel": 1432,
+    "worktree": 1508,
+    "separate": 1644,
+    "changes": 1736,
+    "diff": 1841,
+    "peach": 1969,
+    "terminal": 2086,
+    "run": 2218,
+    "result": 2272,
+    "close": 2357
+  }
+}

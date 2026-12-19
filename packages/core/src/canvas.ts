@@ -23,6 +23,24 @@ export const ImageData = native.ImageData;
 export const DOMMatrix = native.DOMMatrix;
 export { native };
 
+// A canvas's pixels as it holds them: premultiplied sRGB bytes, row by row from the top left. They are a copy in
+// memory of its own, and that memory is given back only when the garbage collector has seen the copy go and the
+// event loop has then turned (it is freed by a callback, and callbacks wait for whatever is running to pause).
+// Code that reads picture after picture without pausing, as a render does, would hold every one of them: gigabytes
+// in a second of 4K frames. So what is read is counted here, and such code awaits breathe() between pictures,
+// which pauses for one turn of the loop once enough has piled up.
+let unreleased = 0;
+export function readPixels(canvas: Canvas): Buffer {
+  const data = canvas.data();
+  unreleased += data.length;
+  return data;
+}
+export async function breathe(): Promise<void> {
+  if (unreleased < 192e6) return;
+  unreleased = 0;
+  await new Promise<void>(resolve => setImmediate(resolve));
+}
+
 // An image from a file path, a URL, a data: URL, an SVG string or bytes
 export async function loadImage(source: string | URL | Buffer | Uint8Array): Promise<Image> {
   try {

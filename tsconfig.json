@@ -7,5 +7,5 @@
     "customConditions": ["source"],
     "lib": ["ES2024", "DOM", "DOM.Iterable"]
   },
-  "include": ["packages/*/src", "packages/*/test", "examples"]
+  "include": ["packages/*/src", "packages/*/test", "examples", "scripts/quality.ts"]
 }

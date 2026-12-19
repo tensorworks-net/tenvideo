@@ -4,7 +4,7 @@
 #
 #   docker build -t tenvideo .
 #   docker run --rm -v "$PWD":/work -w /work tenvideo npx tenvideo render my-video.ts
-FROM mcr.microsoft.com/playwright:v1.65.1-noble
+FROM mcr.microsoft.com/playwright:v1.66.1-noble
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg fonts-inter fonts-noto-color-emoji \

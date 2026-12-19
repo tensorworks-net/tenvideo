@@ -5,6 +5,8 @@
 //   opacity: t => Math.min(1, t / 0.4)               any function of time
 //   opacity: tween(0, 1, { duration: 0.4 })          from one value to another
 //   position: keyframes([[0, [200, 540]], [1.2, [960, 540], 'easeOutCubic'], [3, [960, 400]]])
+//   position: keyframes([[0, [200, 540]], [1.2, [960, 300]], [3, [1700, 540]]], { smooth: true })   through them, without stopping
+//   position: axes(tween(200, 1700, { duration: 3 }), springTween(900, 540))                       each axis its own way
 //
 // Numbers, lists of numbers (points, sizes) and colours are interpolated; anything else switches at the keyframe.
 import { isColor, mixColor } from './color.ts';
@@ -41,10 +43,50 @@ export type Keyframe<T> = readonly [time: number, value: T, ease?: EaseLike] | {
 export interface KeyframeOptions {
   ease?: EaseLike;                  // for moves that name none (default: linear)
   loop?: boolean | 'pingpong';      // repeat from the first keyframe after the last (or back and forth)
+  // Pass through the keyframes without stopping or turning sharply at them: each move takes up the speed and
+  // direction of the one before, on a curve through the values (each axis of a point by itself, so a point's path
+  // bends as well). true: a natural curve, which may swing a little past a keyframe it turns round at; 'monotone':
+  // never beyond the values either side, so what holds still holds. It sets off from the first keyframe and
+  // arrives at the last at rest, unless it loops round from a value to the same value. For numbers and lists of
+  // numbers; the keyframes' eases have no part in it (motionPath() in paths.ts eases moves along a curve).
+  smooth?: boolean | 'monotone';
+}
+
+// A curve through values at given times, whose slope carries on through each: a cubic through every pair, with the
+// slope at each value taken from its neighbors (Catmull-Rom's for times unevenly spaced), or with `monotone` the
+// slope that never overshoots (Fritsch and Carlson's). It is flat at both ends, or with `closed` carries its slope
+// round from the last value to the first. Two values at one time are a jump, flat either side.
+export function splineThrough(times: readonly number[], values: readonly (readonly number[])[], { monotone = false, closed = false }: { monotone?: boolean; closed?: boolean } = {}): (time: number) => number[] {
+  const count = times.length, axesCount = values[0]?.length ?? 0;
+  const slopes = values.map(() => new Array<number>(axesCount).fill(0));
+  for (let i = 0; i < count; i++) {
+    const end = i === 0 || i === count - 1;
+    if (end && !(closed && count > 2)) continue;
+    // (round a closed curve, the first and last value are one and the same keyframe)
+    const before = i === 0 ? count - 2 : i - 1, after = i === count - 1 ? 1 : i + 1;
+    const h0 = i === 0 ? times[count - 1] - times[count - 2] : times[i] - times[before], h1 = i === count - 1 ? times[1] - times[0] : times[after] - times[i];
+    if (!(h0 > 0) || !(h1 > 0)) continue;
+    for (let k = 0; k < axesCount; k++) {
+      const d0 = (values[i][k] - values[before][k]) / h0, d1 = (values[after][k] - values[i][k]) / h1;
+      if (!monotone) slopes[i][k] = (d0 * h1 + d1 * h0) / (h0 + h1);
+      else if (d0 * d1 > 0) { const w0 = 2 * h1 + h0, w1 = h1 + 2 * h0; slopes[i][k] = (w0 + w1) / (w0 / d0 + w1 / d1); }
+    }
+  }
+  return time => {
+    if (time <= times[0]) return [...values[0]];
+    if (time >= times[count - 1]) return [...values[count - 1]];
+    let i = count - 2;
+    while (i > 0 && times[i] > time) i--;
+    const h = times[i + 1] - times[i];
+    if (!(h > 0)) return [...values[i + 1]];
+    const s = (time - times[i]) / h, s2 = s * s, s3 = s2 * s;
+    const a = 2 * s3 - 3 * s2 + 1, b = (s3 - 2 * s2 + s) * h, c = -2 * s3 + 3 * s2, d = (s3 - s2) * h;
+    return values[i].map((value, k) => a * value + b * slopes[i][k] + c * values[i + 1][k] + d * slopes[i + 1][k]);
+  };
 }
 
 // The value is held before the first keyframe and after the last.
-export function keyframes<T>(frames: readonly Keyframe<T>[], { ease, loop = false }: KeyframeOptions = {}): Animation<T> {
+export function keyframes<T>(frames: readonly Keyframe<T>[], { ease, loop = false, smooth = false }: KeyframeOptions = {}): Animation<T> {
   if (!frames.length) throw new TenvideoError('keyframes: give at least one keyframe');
   const fallback = toEase(ease);
   // (told apart with isArray: an array has an `at` of its own)
@@ -53,6 +95,16 @@ export function keyframes<T>(frames: readonly Keyframe<T>[], { ease, loop = fals
   for (let i = 1; i < keys.length; i++)
     if (keys[i].at < keys[i - 1].at) throw new TenvideoError(`keyframes: times must not go backwards (${keys[i].at} follows ${keys[i - 1].at})`);
   const first = keys[0], last = keys[keys.length - 1], span = last.at - first.at;
+  let curve: ((time: number) => number[]) | undefined;
+  if (smooth) {
+    const numbers = keys.map(key => (typeof key.value === 'number' ? [key.value] : Array.isArray(key.value) && key.value.every(n => typeof n === 'number') ? (key.value as number[]) : undefined));
+    if (numbers.some(list => !list || list.length !== numbers[0]!.length)) throw new TenvideoError('keyframes: `smooth` is for numbers and lists of numbers of one length (a color or a word has no speed to carry on)');
+    if (smooth !== true && smooth !== 'monotone') throw new TenvideoError(`keyframes: \`smooth\` is true or 'monotone', not ${JSON.stringify(smooth)}`);
+    // (looping round from a value to the same value: the curve carries on through the join too)
+    const closed = loop === true && numbers[0]!.every((n, k) => n === numbers[numbers.length - 1]![k]);
+    curve = splineThrough(keys.map(key => key.at), numbers as number[][], { monotone: smooth === 'monotone', closed });
+  }
+  const single = typeof first.value === 'number';
   return time => {
     let t = time;
     if (loop && span > 0 && t > first.at) {
@@ -61,6 +113,7 @@ export function keyframes<T>(frames: readonly Keyframe<T>[], { ease, loop = fals
     }
     if (t <= first.at) return first.value;
     if (t >= last.at) return last.value;
+    if (curve) { const at = curve(t); return (single ? at[0] : at) as T; }
     // (the last keyframe at or before t: a second one at the same time is a jump)
     let i = keys.length - 2;
     while (i > 0 && keys[i].at > t) i--;
@@ -152,6 +205,16 @@ export function wiggle(frequency: number, amplitude: number, { seed = 1 }: { see
 
 // An animation started `seconds` later (and held at its first value until then)
 export const delay = <T>(animation: Animation<T>, seconds: number): Animation<T> => (time, info) => animation(Math.max(0, time - seconds), info);
+
+// A point (or any list of numbers) from an animation of its own for each axis: one may ease while another
+// springs or follows keyframes of its own, each at its own times.
+//   position: axes(tween(200, 1700, { duration: 3, ease: 'linear' }), keyframes([[0, 900], [1.5, 300, 'easeOutQuad'], [3, 900, 'easeInQuad']]))
+export function axes(x: Animatable<number>, y: Animatable<number>): Animation<[number, number]>;
+export function axes(...parts: Animatable<number>[]): Animation<number[]>;
+export function axes(...parts: Animatable<number>[]): Animation<number[]> {
+  if (!parts.length) throw new TenvideoError('axes(): give a number or an animation for each axis');
+  return (time, info) => parts.map(part => resolve(part, time, info));
+}
 
 // One animation's value passed through a function: map(tween(0, 1), v => [960, 540 - v * 40])
 export const map = <T, U>(value: Animatable<T>, fn: (value: T, time: number) => U): Animation<U> => (time, info) => fn(resolve(value, time, info), time);

@@ -431,7 +431,7 @@ test('renders side by side in threads fetch the same tiles into one cache folder
     })().catch(error => { throw error; });`;
   const gate = new SharedArrayBuffer(4), cacheDir = join(dir, 'threads'), tiles = new URL('../src/tiles.ts', import.meta.url).href;
   const workers = Array.from({ length: 4 }, () => new Worker(code, { eval: true, workerData: { tiles, cacheDir, gate } }));
-  const ended = workers.map(worker => new Promise<string>(done => { worker.on('error', error => done(error.message)); worker.on('exit', code => done(`exit ${code}`)); }));
+  const ended = workers.map(worker => new Promise<string>(done => { worker.on('error', error => done(error instanceof Error ? error.message : String(error))); worker.on('exit', code => done(`exit ${code}`)); }));
   await new Promise(done => setTimeout(done, 800));
   Atomics.store(new Int32Array(gate), 0, 1);
   Atomics.notify(new Int32Array(gate), 0);

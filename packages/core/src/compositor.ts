@@ -13,16 +13,22 @@
 //
 // A group therefore behaves like Photoshop's: pass-through while nothing is applied to it, isolated once it has
 // opacity, a blend mode, a mask or an effect.
+//
+// Both paths leave the blending to Skia, which does it on the sRGB numbers, eight bits a channel. A group that asks
+// for linear light (`linear: true`) is composited here instead: each layer is drawn alone, either way above, and
+// laid over the ones beneath it as floats of linear light (drawLayersLinear, and deep.ts).
+import type { GradientRaster } from './gradient.ts';
 import { resolve, type AnimationInfo } from './animate.ts';
-import type { Context2D } from './canvas.ts';
+import { breathe, ImageData, readPixels, type Canvas, type Context2D } from './canvas.ts';
+import { acquireFloats, blendFloats, fromFloats, releaseFloats, toFloats } from './deep.ts';
 import { applyEffects, type EffectFrame } from './effects/effect.ts';
 import { blur } from './effects/index.ts';
-import { compositeOperation, fitScale, resolveTiming, sourceSpan, sourceTimeAt, type Layer } from './layer.ts';
+import { compositeOperation, fitScale, resolveTiming, sourceSpan, sourceTimeAt, type BlendMode, type Layer } from './layer.ts';
 import { clipOutline, lumaToAlpha } from './mask.ts';
 import { mergeMotion, type MotionState } from './motion.ts';
 import { acquireAccumulator, blurSettings, releaseAccumulator, multiply, shutterTimes, type MotionBlurOptions } from './motionblur.ts';
 import { transformOutline, type Matrix, type Outline } from './outline.ts';
-import type { DrawContext } from './source.ts';
+import type { DrawContext, FloatTarget } from './source.ts';
 import type { Surface, SurfacePool } from './surface.ts';
 import { clamp, EPSILON, type Size, type Vec2 } from './types.ts';
 
@@ -36,13 +42,62 @@ export interface FrameScope {
   readonly fps: number;
   readonly pool: SurfacePool;
   readonly preview: boolean;
+  readonly linear?: boolean;   // blend the layers in linear light (and tell the groups among them to do the same)
+  readonly floats?: FloatTarget;   // as in DrawContext: where the picture may be left as floats
 }
 
 // A flattened layer is never drawn larger than this on a side: beyond it, it is drawn smaller and scaled up
 const MAX_RASTER = 8192;
 
 export async function drawLayers(ctx: Context2D, layers: readonly Layer[], scope: FrameScope): Promise<void> {
+  if (scope.linear) return drawLayersLinear(ctx, layers, scope);
   for (const item of layers) await drawLayer(ctx, item, scope);
+}
+
+// The layers blended in linear light. What is on the canvas already is taken as floats; each layer is drawn alone
+// on a surface of its own, as it would have been drawn on the canvas, and laid over the floats with its opacity
+// and blend mode (blendFloats); the result goes back to the canvas as bytes, or straight to the render as floats
+// when the canvas is the render's own frame. Costs a pass over the picture for every layer, in JavaScript: at 4K
+// some 40 ms a layer on top of drawing it.
+export async function drawLayersLinear(ctx: Context2D, layers: readonly Layer[], scope: FrameScope, background?: GradientRaster): Promise<void> {
+  const shown = layers.filter(item => layerState(item, scope));
+  if (!shown.length && !background) return;
+  const canvas = ctx.canvas, { width, height } = canvas, { pool } = scope;
+  const target = scope.floats?.canvas === canvas ? scope.floats : undefined;
+  const within: FrameScope = { ...scope, floats: undefined };
+  const floats = acquireFloats(pool, width * height * 4), alone = pool.acquire(width, height);
+  let beneath: Surface | undefined, taken = false;
+  const put = (surface: Surface) => {
+    const image = new ImageData(width, height);
+    fromFloats(image.data, floats);
+    surface.ctx.putImageData(image, 0, 0);
+  };
+  try {
+    if (background) background(floats);
+    else toFloats(floats, readPixels(canvas));
+    const m = ctx.getTransform();
+    for (const item of shown) {
+      alone.ctx.reset();
+      alone.ctx.setTransform(m.a, m.b, m.c, m.d, m.e, m.f);
+      // (a layer that draws from what is beneath it is given that as a picture: the floats so far, as bytes)
+      const placed = await placeLayer(alone.ctx, item, within, { below: () => { put(beneath ??= pool.acquire(width, height)); return beneath.canvas; } });
+      if (placed) blendFloats(floats, readPixels(alone.canvas), placed.opacity, placed.blend);
+      await breathe();
+    }
+    if (target) { taken = true; target.take(floats); return; }
+    // (written over what was there, through whatever clip the canvas has)
+    put(alone);
+    ctx.save();
+    ctx.resetTransform();
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'copy';
+    ctx.drawImage(alone.canvas, 0, 0);
+    ctx.restore();
+  } finally {
+    pool.release(alone);
+    pool.release(beneath);
+    if (!taken) releaseFloats(pool, floats);
+  }
 }
 
 // A layer as it is at one instant: when in itself and its source it is, and where, how big, how turned and how
@@ -133,9 +188,19 @@ export function layerOutlines(item: Layer, scope: FrameScope, names?: readonly s
 }
 
 export async function drawLayer(ctx: Context2D, item: Layer, scope: FrameScope): Promise<void> {
+  await placeLayer(ctx, item, scope);
+}
+
+// What is left to do to a layer drawn alone, for whoever lays it over the rest
+interface Placed { opacity: number; blend: BlendMode | undefined }
+
+// Draws a layer. With `alone`, the layer is drawn as it is without its opacity and blend mode, which are returned
+// for the caller to apply (it is being drawn on a surface of its own, to be blended in floats); `below` is then
+// what lies beneath it, for a source that draws from that.
+async function placeLayer(ctx: Context2D, item: Layer, scope: FrameScope, alone?: { below(): Canvas }): Promise<Placed | undefined> {
   const { source, props } = item;
   const state = layerState(item, scope);
-  if (!state) return;
+  if (!state) return undefined;
   const { time, duration, sourceTime, size, opacity, motion, info, rotation } = state;
   const { width, height } = size, [x, y] = state.position, [anchorX, anchorY] = state.anchor, [scaleX, scaleY] = state.scale;
 
@@ -155,16 +220,19 @@ export async function drawLayer(ctx: Context2D, item: Layer, scope: FrameScope):
     ctx.translate(-anchorX * width, -anchorY * height);
     const matrix = ctx.getTransform();
     const density = Math.sqrt(Math.abs(matrix.a * matrix.d - matrix.b * matrix.c));
-    if (!(density > 0)) return;
-    const frame = { time: sourceTime, frame: scope.frame, fps: scope.fps, size, duration: state.sourceSpan, pool: scope.pool, preview: scope.preview };
+    if (!(density > 0)) return undefined;
+    const frame = { time: sourceTime, frame: scope.frame, fps: scope.fps, size, duration: state.sourceSpan, pool: scope.pool, preview: scope.preview, linear: scope.linear };
+    const placed: Placed | undefined = alone ? { opacity, blend: props.blend } : undefined;
 
     if (direct) {
       if (mask?.kind === 'clip') { const { path, rule } = clipOutline(mask, size, time, info); ctx.clip(path, rule); }
       if (motion?.clip) ctx.clip(motion.clip);
-      ctx.globalAlpha *= opacity;
-      ctx.globalCompositeOperation = operation;
+      if (!alone) {
+        ctx.globalAlpha *= opacity;
+        ctx.globalCompositeOperation = operation;
+      }
       await source.draw(ctx, { ...frame, density });
-      return;
+      return placed;
     }
 
     // ---- flattened ----
@@ -187,7 +255,7 @@ export async function drawLayer(ctx: Context2D, item: Layer, scope: FrameScope):
     let drawBackdrop: DrawContext['drawBackdrop'];
     if (source.backdrop) {
       const snapshot = (below = scope.pool.acquire(ctx.canvas.width, ctx.canvas.height));
-      snapshot.ctx.drawImage(ctx.canvas, 0, 0);
+      snapshot.ctx.drawImage(alone ? alone.below() : ctx.canvas, 0, 0);
       const toUnits = matrix.inverse();
       drawBackdrop = target => {
         const m = target.getTransform().multiply(toUnits);
@@ -232,9 +300,11 @@ export async function drawLayer(ctx: Context2D, item: Layer, scope: FrameScope):
     if (late) await cutToMatte(result);
 
     if (blurred) {
-      placeBlurred(ctx, [parent.a, parent.b, parent.c, parent.d, parent.e, parent.f], item, scope, result, at, inset, operation, blurred);
+      // (each moment is placed with the opacity the layer has then, so none is left to apply)
+      placeBlurred(ctx, [parent.a, parent.b, parent.c, parent.d, parent.e, parent.f], item, scope, result, at, inset, alone ? 'source-over' : operation, blurred);
       scope.pool.release(result);
-      return;
+      scope.pool.release(below);
+      return placed && { ...placed, opacity: 1 };
     }
     if (motion?.clip) ctx.clip(motion.clip);
     if (late) {
@@ -244,13 +314,16 @@ export async function drawLayer(ctx: Context2D, item: Layer, scope: FrameScope):
       if (outline) ctx.clip(outline.path, outline.rule);
     }
     ctx.scale(1 / at, 1 / at);
-    ctx.globalAlpha *= opacity;
-    ctx.globalCompositeOperation = operation;
+    if (!alone) {
+      ctx.globalAlpha *= opacity;
+      ctx.globalCompositeOperation = operation;
+    }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(result.canvas, -inset, -inset);
     scope.pool.release(result);
     scope.pool.release(below);
+    return placed;
   } finally {
     ctx.restore();
   }
@@ -277,7 +350,7 @@ function placeBlurred(ctx: Context2D, parent: Matrix, item: Layer, scope: FrameS
   right = Math.min(ctx.canvas.width, Math.ceil(right)); bottom = Math.min(ctx.canvas.height, Math.ceil(bottom));
   if (!(right > left && bottom > top)) return;
   const width = right - left, height = bottom - top;
-  const surface = scope.pool.acquire(width, height), sum = acquireAccumulator(scope.pool, width, height);
+  const surface = scope.pool.acquire(width, height), sum = acquireAccumulator(scope.pool, width, height, scope.linear);
   moments.forEach((state, i) => {
     const m = matrices[i];
     if (!state || !m) { sum.skip(); return; }
