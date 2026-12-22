@@ -9,29 +9,6 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 - `desktop()` records scripted Linux app interactions on a private Xvfb display and saves the frames, input events and markers for playback.
 - `windowChrome()` puts macOS, Windows, GNOME or custom title bars around a sized source. The T3 Code example uses it with a terminal and diff walkthrough.
 
-### @tensorworks-net/tenvideo
-
-#### Added
-
-- Motion blur of the whole frame, from the render: `tenvideo render --motion-blur` (`--samples`, `--shutter`), `render(film, { motionBlur })`. Each frame is drawn at several moments across a shutter and averaged, so everything that moves is blurred, whatever moves it. The shutter opens at the frame's own time, which keeps cuts clean; a frame in which nothing moves costs two draws
-- Supersampling: `--supersample 2` (to 4), `render(film, { supersample })`. Each frame is drawn that many times larger each way and averaged down. Sources that bake pictures bake them at the larger size
-- Both are averaged in linear light, as 32-bit floats (`FrameSum`), and such frames go to the encoders as 16 bits a channel: ProRes, HEVC and AV1 files then hold real 10-bit pictures; H.264 and WebM get them dithered to 8. `pngSequence({ depth: 16 })` (`-f png16`) writes 16-bit PNGs. `OutputFormat.depth` and `OutputContext.depth` let a format of your own take 16-bit frames; `Renderer.pixels()` gives a frame's pixels in any layout, and `Renderer.deep` says whether there is more than 8 bits to be had
-- Linear-light compositing: `composition({ linear: true })` and `group({ linear: true })` blend their layers as floats of linear light, with every blend mode, opacity applied in floats, and `crossfade` and `dip` mixing the same way inside them. `--linear` (`render(film, { linear: true })`) turns it on for compositions that do not say. Off by default: it changes how a film looks
-- `keyframes(…, { smooth: true })`: a curve through the keyframes that carries speed and direction from each move into the next (`'monotone'` never overshoots); `splineThrough()` is the curve itself
-- `axes(x, y)`: a point from an animation for each axis
-- `fillTextExact(ctx, text, x, y)` and `strokeTextExact(ctx, text, x, y)`: as `ctx.fillText` and `ctx.strokeText`, with every letter exactly where it is asked to be (see Fixed, below). They fill the font's outlines, with their edges made what the canvas makes of a letter's, so the text looks the same; a gradient is told its colors (`tone`). Text drawn again just as it was is not filled again. For sources that draw text of their own
-- `motionPath(keyframes)`: a position through keyframed points on a Bézier curve (handles worked out, or given), paced by distance along the curve: smoothly through every keyframe, or eased move by move. `motionPathData()` gives the curve
-- `DrawContext.linear` and `DrawContext.floats` (`FloatTarget`), for sources that blend or hand over pictures as floats; `toFloats`, `fromFloats`, `blendFloats`, `mixBytes`, `toLinear`, `fromLinear`
-
-#### Changed
-
-- The threads of a parallel render are told a frame's layouts (`WorkerSetup.layouts`) instead of `opaque` and `straight`; a `ParallelFrame` may also carry `opaque16` and `straight16`
-
-#### Fixed
-
-- `text()` on a layer that moved or grew slowly wobbled: a canvas keeps a line of text on whole pixels and its letters on quarters of one, so the line went a pixel at a time and its letters shuffled. Its letters are now placed exactly (filled, stroked, with a gradient, whole or a piece at a time), and move evenly however slowly. Text that stands still looks as it did, to within a part of a pixel of where it was; text that changes every frame costs more to draw (about a tenth of a millisecond a letter). Scripts that join their letters (Arabic, Devanagari) and emoji are drawn by the canvas as before
-- `video()` showed the frame before the one asked for when a decode began at certain frames of a 30 or 24 fps clip (at 30 fps, every third): a still at such a moment, or the first frames of a parallel render's share, came out one frame early. Frames are now skipped by count, not by a time written in decimals
-
 ### @tensorworks-net/tenvideo-track
 
 New package: follow a moving target through a clip, and draw with its outline.
@@ -76,6 +53,36 @@ New package: mathematics.
 - `plane()`: a coordinate plane and what is drawn in one: `grid`, `axes` (ticks, numbers, names; `inPi` for multiples of π), `plot`, `parametric`, `area`, `riemann`, `tangent`, `point`, `segment`, `vector`, `polygon`, `field`, `label`, `place`. Every number, and every function graphed, may change with time
 - A plane's `map` bends it and everything in it: `matrixMap()` for a linear transformation, `warp()` for any function of a point, `chainMaps()`
 - `typeset()`, `select()` and `drawGlyph()` for sources of your own
+
+## 0.1.2 — 2026-12-22
+
+### @tensorworks-net/tenvideo-midi
+
+- The first audio render downloads MuseScore General (40 MB) from GitHub and verifies its SHA-256. The npm package keeps the instrument list and license. MIDI export and preset lookup still work offline. Use `await ensureSoundfont()` to prepare for offline playback or before calling `loadSoundfont()` directly. `bundledSoundfont` now points into the cache.
+
+### @tensorworks-net/tenvideo
+
+#### Added
+
+- `fetchAsset()` caches a linked file, such as a font or 3D model. `fetchAssets()` caches related files in one directory for loaders such as ONNX Runtime. `assetPath()` gives a file's destination without downloading it.
+- Motion blur of the whole frame, from the render: `tenvideo render --motion-blur` (`--samples`, `--shutter`), `render(film, { motionBlur })`. Each frame is drawn at several moments across a shutter and averaged, so everything that moves is blurred, whatever moves it. The shutter opens at the frame's own time, which keeps cuts clean; a frame in which nothing moves costs two draws
+- Supersampling: `--supersample 2` (to 4), `render(film, { supersample })`. Each frame is drawn that many times larger each way and averaged down. Sources that bake pictures bake them at the larger size
+- Both are averaged in linear light, as 32-bit floats (`FrameSum`), and such frames go to the encoders as 16 bits a channel: ProRes, HEVC and AV1 files then hold real 10-bit pictures; H.264 and WebM get them dithered to 8. `pngSequence({ depth: 16 })` (`-f png16`) writes 16-bit PNGs. `OutputFormat.depth` and `OutputContext.depth` let a format of your own take 16-bit frames; `Renderer.pixels()` gives a frame's pixels in any layout, and `Renderer.deep` says whether there is more than 8 bits to be had
+- Linear-light compositing: `composition({ linear: true })` and `group({ linear: true })` blend their layers as floats of linear light, with every blend mode, opacity applied in floats, and `crossfade` and `dip` mixing the same way inside them. `--linear` (`render(film, { linear: true })`) turns it on for compositions that do not say. Off by default: it changes how a film looks
+- `keyframes(…, { smooth: true })`: a curve through the keyframes that carries speed and direction from each move into the next (`'monotone'` never overshoots); `splineThrough()` is the curve itself
+- `axes(x, y)`: a point from an animation for each axis
+- `fillTextExact(ctx, text, x, y)` and `strokeTextExact(ctx, text, x, y)`: as `ctx.fillText` and `ctx.strokeText`, with every letter exactly where it is asked to be (see Fixed, below). They fill the font's outlines, with their edges made what the canvas makes of a letter's, so the text looks the same; a gradient is told its colors (`tone`). Text drawn again just as it was is not filled again. For sources that draw text of their own
+- `motionPath(keyframes)`: a position through keyframed points on a Bézier curve (handles worked out, or given), paced by distance along the curve: smoothly through every keyframe, or eased move by move. `motionPathData()` gives the curve
+- `DrawContext.linear` and `DrawContext.floats` (`FloatTarget`), for sources that blend or hand over pictures as floats; `toFloats`, `fromFloats`, `blendFloats`, `mixBytes`, `toLinear`, `fromLinear`
+
+#### Changed
+
+- The threads of a parallel render are told a frame's layouts (`WorkerSetup.layouts`) instead of `opaque` and `straight`; a `ParallelFrame` may also carry `opaque16` and `straight16`
+
+#### Fixed
+
+- `text()` on a layer that moved or grew slowly wobbled: a canvas keeps a line of text on whole pixels and its letters on quarters of one, so the line went a pixel at a time and its letters shuffled. Its letters are now placed exactly (filled, stroked, with a gradient, whole or a piece at a time), and move evenly however slowly. Text that stands still looks as it did, to within a part of a pixel of where it was; text that changes every frame costs more to draw (about a tenth of a millisecond a letter). Scripts that join their letters (Arabic, Devanagari) and emoji are drawn by the canvas as before
+- `video()` showed the frame before the one asked for when a decode began at certain frames of a 30 or 24 fps clip (at 30 fps, every third): a still at such a moment, or the first frames of a parallel render's share, came out one frame early. Frames are now skipped by count, not by a time written in decimals
 
 ## 0.1.1 — 2026-12-10
 

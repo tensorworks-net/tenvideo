@@ -6,7 +6,7 @@ import { TenvideoError } from '@tensorworks-net/tenvideo';
 import { melody, type Pattern } from '@tensorworks-net/tenvideo-synth';
 import { MIDIBuilder, type BasicMIDI } from 'spessasynth_core';
 import { instrumentNames, kits, patchOf, SYNTH_DRUMS, type InstrumentName, type KitName, type Patch } from './instruments.ts';
-import { loadSoundfont } from './soundfont.ts';
+import { soundfontCatalog } from './soundfont.ts';
 
 // A value that may change through the piece: one number, or points [beat, value] that it moves between in
 // straight lines (and holds before the first and after the last). [[0, 0.2], [8, 1]] swells over two bars.
@@ -131,7 +131,7 @@ function resolvePatch(track: MidiTrack, soundfont: string | undefined, label: st
   const known = patchOf(instrument);
   if (known) return known;
   // (not a General MIDI name: perhaps the soundfont's own name for one of its instruments)
-  const font = loadSoundfont(soundfont), preset = font.find(instrument);
+  const font = soundfontCatalog(soundfont), preset = font.find(instrument);
   if (preset) return { program: preset.program, bank: preset.bank };
   const word = instrument.trim().toLowerCase().split(/\s+/)[0];
   const near = [...new Set([...instrumentNames, ...font.presets.filter(item => !item.percussion).map(item => item.name)])].filter(name => name.toLowerCase().includes(word)).slice(0, 8);

@@ -1,11 +1,11 @@
 // MIDI into sound: a soundfont's instruments play it, as fast as the machine can go.
 import { applyEffect, effectTail, limit, type Fx } from '@tensorworks-net/tenvideo-synth';
 import { SpessaSynthProcessor, SpessaSynthSequencer, type BasicMIDI } from 'spessasynth_core';
-import { loadSoundfont } from './soundfont.ts';
+import { ensureSoundfont, loadSoundfont } from './soundfont.ts';
 
 export interface MidiRenderOptions {
   sampleRate?: number;       // Default 48000
-  soundfont?: string;        // a .sf2 or .sf3 file. Default: the one that comes with the module (or configureMidi's)
+  soundfont?: string;        // a .sf2 or .sf3 file. Default: MuseScore General (or configureMidi's)
   reverb?: number;           // how loud the reverb is: 1 as the soundfont player has it, 0 none, 2 twice. Default 1
   chorus?: number;           // …and the chorus. Default 1
   effects?: Fx[];            // on the whole mix, from @tensorworks-net/tenvideo-synth: reverb({ size: 0.9 }), compressor()…
@@ -35,7 +35,7 @@ const BLOCK = 128;
 
 // `length` is how long the music is, in seconds (a score's last bar may end after its last note). Default: the MIDI's own
 export async function renderMidi(midi: BasicMIDI, { sampleRate = 48000, soundfont, reverb = 1, chorus = 1, effects = [], normalize = 0.89, boost = 0, loop = false, tail = 12, length, bpm = 120 }: MidiRenderOptions & { length?: number; bpm?: number } = {}): Promise<RenderedMidi> {
-  const font = loadSoundfont(soundfont);
+  const font = loadSoundfont(await ensureSoundfont(soundfont));
   const synth = new SpessaSynthProcessor(sampleRate, { effectsEnabled: true, eventsEnabled: false });
   await synth.ready;
   // (nothing is in a hurry here: every note gets a voice, however many sound at once)

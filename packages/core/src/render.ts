@@ -22,6 +22,7 @@
 import { mkdirSync, readdirSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve as resolvePath } from 'node:path';
+import { defaultCacheDir } from './assets.ts';
 import { audioMix, type AudioClip } from './audio.ts';
 import { breathe, ImageData, readPixels } from './canvas.ts';
 import { FrameSum, releaseFloats } from './deep.ts';
@@ -103,8 +104,6 @@ export interface Renderer {
   // lets every source go (decoders, browsers, file handles); once, however often it is called
   close(): Promise<void>;
 }
-
-export const defaultCacheDir = () => resolvePath(process.env.TENVIDEO_CACHE || '.tenvideo');
 
 const toEven = (value: number) => Math.max(2, 2 * Math.round(value / 2));
 

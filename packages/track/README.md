@@ -49,6 +49,29 @@ How fast, measured on one machine: a 2017 laptop-class card (GTX 1060, 6 GB) fol
 
 Checked against Meta's own Python predictor on a 219-frame clip of a figure skater, same model and same box: the two masks overlap by 99.0% on average, 95.8% in the worst frame. The differences are of the size expected from the things that differ (the Python run read JPEG frames and keeps its memories at half precision).
 
+### Linking an exported model
+
+If you have already exported a model, you can host its files together and keep just the checksums in your project. For example, attach the four SAM graphs and `model.json` to a versioned GitHub release. Generate the checksums from the original export.
+
+```sh
+cd models/sam2.1-small
+sha256sum model.json encoder.onnx prompt.onnx track.onnx memory.onnx |
+  awk 'BEGIN {print "{"} {printf "%s  \"%s\": \"%s\"", sep, $2, $1; sep = ",\n"} END {print "\n}"}' > ../../sam2-small.json
+```
+
+Replace the example URL below with the directory containing your files. `fetchAssets()` in Tenvideo core 0.1.2 or later checks each SHA-256, keeps the files together under `$TENVIDEO_CACHE/assets` (default `.tenvideo/assets`), and returns the local folder. You can also run it once in a setup script and set `TENVIDEO_TRACK_MODEL` to the returned path for offline use.
+
+```ts
+import { fetchAssets } from '@tensorworks-net/tenvideo';
+import { track } from '@tensorworks-net/tenvideo-track';
+import files from './sam2-small.json' with { type: 'json' };
+
+const model = await fetchAssets('https://github.com/OWNER/REPO/releases/download/sam2-small-v1/', files);
+const skater = await track('rink.webm', { model, box: [467, 123, 617, 490] });
+```
+
+If you render from a kept track, you can skip this step. For a matting model, use a separate folder with `model.json` and `matte.onnx` and pass the local path to `matte`. See the license note below before sharing those files.
+
 ## A matte
 
 The tracker gives a shape: in or out, on a grid of 256×256 over the picture. That is enough to draw a line round something, and not enough to cut it out cleanly: a real edge is soft, and where an arm moves fast it is a blur that is half arm and half background. A matte says how much of each pixel is the target.

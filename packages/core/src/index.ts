@@ -22,6 +22,7 @@ export { drawOutline, drawOutlines, flattenPath, mixOutline, mixOutlines, outlin
 export { drift, driftPoint, noise2D, noise3D, noise4D, type DriftOptions, type Seed } from './noise.ts';
 export { alongPath, measurePath, mixPaths, motionPath, motionPathData, pathBounds, pathLength, resamplePath, tweenPath, type AlongPathOptions, type MotionKey, type MotionKeyLike, type MotionPathOptions, type PathLike, type PathMeasure } from './paths.ts';
 export { fontInfo, googleFont, loadFont, type FontCacheOptions, type GoogleFontOptions } from './fonts.ts';
+export { assetPath, defaultCacheDir, fetchAsset, fetchAssets, type AssetOptions } from './assets.ts';
 export { fillTextExact, strokeTextExact } from './glyphs.ts';
 
 // ---- the contracts modules are written against ----
@@ -77,7 +78,7 @@ export { cube, flip, type TurnTransitionOptions } from './transitions/perspectiv
 export { morph, pairsBetween, settledBy, type MorphOptions, type MorphPair } from './transitions/morph.ts';
 
 // ---- rendering ----
-export { renderProfiles, type RenderProfile, createRenderer, defaultCacheDir, frameBlur, frameSpan, outputPaths, pixelLayouts, render, renderStill, stillFormat, type FrameBlur, type FramePixels, type PixelLayout, type RenderedFile, type Renderer, type RendererOptions, type RenderOptions, type RenderResult, type StillOptions } from './render.ts';
+export { renderProfiles, type RenderProfile, createRenderer, frameBlur, frameSpan, outputPaths, pixelLayouts, render, renderStill, stillFormat, type FrameBlur, type FramePixels, type PixelLayout, type RenderedFile, type Renderer, type RendererOptions, type RenderOptions, type RenderResult, type StillOptions } from './render.ts';
 export { acquireFloats, blendFloats, FrameSum, fromFloats, fromLinear, LINEAR, mixBytes, releaseFloats, toFloats, toLinear } from './deep.ts';
 export { aac, av1, ffmpegSink, flac, formats, gif, hardwareEncoders, jpegSequence, mp3, mp4, parseBitrate, pngSequence, prores, videoEncoders, wav, webm, webpSequence, type Av1Options, type GifOptions, type HardwareEncoder, type JpegSequenceOptions, type Mp4Options, type OutputContext, type OutputFormat, type PngSequenceOptions, type ProresOptions, type Sink, type SoundFileOptions, type VideoEncoder, type WebmOptions, type WebpSequenceOptions, type X264Preset } from './output.ts';
 export { encoderWorks, ffmpegVersion, hardwareArgs, hasEncoder, probe, runFfmpeg, vaapiDevice, type MediaInfo } from './ffmpeg.ts';

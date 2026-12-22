@@ -1,7 +1,7 @@
 {
   "name": "@tensorworks-net/tenvideo-midi",
-  "version": "0.1.1",
-  "description": "Tenvideo module: music composed as MIDI and played by sampled instruments from a SoundFont (an orchestral one is included)",
+  "version": "0.1.2",
+  "description": "Tenvideo module: music composed as MIDI and played by sampled instruments from a SoundFont (MuseScore General downloads on first playback)",
   "keywords": ["tenvideo", "video", "audio", "midi", "soundfont", "sf2", "sf3", "music", "orchestra"],
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/tensorworks-net/tenvideo.git", "directory": "packages/midi" },
@@ -14,7 +14,7 @@
     ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
     "./package.json": "./package.json"
   },
-  "files": ["dist", "soundfonts", "README.md", "LICENSE"],
+  "files": ["dist", "soundfonts/MuseScore_General.json", "soundfonts/MuseScore_General_License.md", "README.md", "LICENSE"],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepack": "npm run build"
@@ -24,6 +24,6 @@
   },
   "peerDependencies": {
     "@tensorworks-net/tenvideo-synth": "^0.1.0",
-    "@tensorworks-net/tenvideo": "^0.1.0"
+    "@tensorworks-net/tenvideo": "^0.1.2"
   }
 }

@@ -1,6 +1,6 @@
 # @tensorworks-net/tenvideo-midi
 
-Music composed as MIDI and played by recorded instruments from a SoundFont, as [Tenvideo](https://www.npmjs.com/package/tenvideo) layers. An orchestra's worth of instruments comes with it.
+Music composed as MIDI and played by recorded instruments from a SoundFont, as [Tenvideo](https://www.npmjs.com/package/tenvideo) layers. The first audio render downloads [MuseScore General](#the-soundfont) unless you supply your own SoundFont.
 
 ```sh
 npm install @tensorworks-net/tenvideo @tensorworks-net/tenvideo-synth @tensorworks-net/tenvideo-midi
@@ -77,7 +77,7 @@ layer(title, { start: music.atBar(8) })      // arrives where the second part be
 
 ### Instruments
 
-`instrumentNames` lists the names: the 128 of General MIDI (`'violin'`, `'tubular bells'`, `'choir aahs'`…), shorter ones (`'piano'`, `'strings'`, `'horns'`, `'brass'`, `'choir'`, `'harp'`), and the sections of the included soundfont, each bowed fast or slow, tremolo, or plucked:
+`instrumentNames` lists the 128 General MIDI names (`'violin'`, `'tubular bells'`, `'choir aahs'`…), shorter ones (`'piano'`, `'strings'`, `'horns'`, `'brass'`, `'choir'`, `'harp'`), and the sections of the default soundfont, each bowed fast or slow, tremolo, or plucked.
 
 | | fast | slow | tremolo | pizzicato |
 |---|---|---|---|---|
@@ -133,9 +133,17 @@ layer(pianoRoll(music, { size: [1920, 600], window: 9, colors: ['#f59e0b', '#fff
 
 ## The soundfont
 
-The module includes **MuseScore General** (`soundfonts/MuseScore_General.sf3`, 40 MB): a complete General MIDI set with an orchestra's sections, by S. Christian Collins from Frank Wen's Fluid R3 and others, under the **MIT license**. Its license and credits are in [`soundfonts/MuseScore_General_License.md`](soundfonts/MuseScore_General_License.md), and must go with it if you pass it on.
+The package includes the instrument list. You can call `soundfontPresets()`, compile scores and save MIDI files offline. The first time a render needs the recordings, it downloads [MuseScore General](https://github.com/tensorworks-net/tenvideo/releases/download/assets-v1/MuseScore_General.sf3) (40 MB) from GitHub and checks its SHA-256. Later renders use the copy in `.tenvideo/assets/`. Set `TENVIDEO_CACHE` before starting Node to share a cache across projects.
 
-Any other SoundFont can be used instead, for one piece (`soundfont: 'path.sf2'`) or for all (`configureMidi({ soundfont })`). Check its license: many free soundfonts are not free for commercial work, and some contain samples of unclear origin.
+To prepare a machine for offline playback, run this once while online, using the same cache as the render.
+
+```sh
+node --input-type=module -e "import { ensureSoundfont } from '@tensorworks-net/tenvideo-midi'; console.log(await ensureSoundfont())"
+```
+
+`bundledSoundfont` names the cache path. If you call the synchronous `loadSoundfont()` directly, call `await ensureSoundfont()` first. A local file for one piece (`soundfont: 'path.sf2'`) or for all pieces (`configureMidi({ soundfont: 'path.sf2' })`) skips the download.
+
+MuseScore General is a General MIDI set by S. Christian Collins from Frank Wen's Fluid R3 and others. Its [MIT license and credits](https://github.com/tensorworks-net/tenvideo/releases/download/assets-v1/MuseScore_General_License.md) ship in the package. Include them if you pass it on.
 
 ## How it plays
 
@@ -147,4 +155,4 @@ Not there: per-track effects (the reverb and chorus are the player's own, shared
 
 ## License
 
-MIT. The included soundfont is MIT (see above); SpessaSynth is Apache-2.0.
+MIT. The default soundfont is MIT (see above). SpessaSynth is Apache-2.0.

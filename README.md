@@ -72,7 +72,7 @@ Modules add more kinds of source, effect and transition, each in its own package
 | [`@tensorworks-net/tenvideo-captions`](packages/captions) | Captions as data and as a layer: subtitles, or a few words at a time with the spoken word lit up, popping in, or one word at a time. Reads and writes SRT and WebVTT, reads transcripts from whisper.cpp, OpenAI and ElevenLabs, and transcribes speech on your own machine with whisper.cpp. |
 | [`@tensorworks-net/tenvideo-lottie`](packages/lottie) | Lottie animations, played from their vectors at whatever size they are shown: segments by marker, speed, direction, loops, text and images replaced. Google's animated emoji by name or character. |
 | [`@tensorworks-net/tenvideo-map`](packages/map) | Maps in any of 24 projections and 16 styles, from a globe down to streets: a camera that flies and leans back for flyovers, routes that draw themselves, markers, countries picked out or colored by numbers. The world (Natural Earth) and a photograph of it (NASA's Blue Marble) are included. |
-| [`@tensorworks-net/tenvideo-midi`](packages/midi) | Music composed as MIDI and played by recorded instruments from a SoundFont: an orchestra's sections, brass, choir and percussion are included. Reads and writes `.mid` files, and draws the music as a piano roll. |
+| [`@tensorworks-net/tenvideo-midi`](packages/midi) | Music composed as MIDI and played from a SoundFont. Downloads MuseScore General on first playback or uses a local file. Reads and writes `.mid` files and draws the music as a piano roll. |
 | [`@tensorworks-net/tenvideo-rive`](packages/rive) | Rive files as layers: an artboard's animations, or a state machine driven by inputs that change over time, with its text runs filled in. Drawn by Rive's own runtime. |
 | [`@tensorworks-net/tenvideo-shader`](packages/shader) | GLSL shaders as layers, effects, masks and transitions. Code written for Shadertoy, gl-transitions and ISF runs as it is, and a set of ready-made shaders comes with it. |
 | [`@tensorworks-net/tenvideo-cutout`](packages/cutout) | Cut-out animation: puppets of paper pieces pinned at their joints, posed and held on twos; mouths and eyes that swap for lip sync (from a transcript's word times, or a voice's loudness) and blinking; walks, waddles and pose-to-pose; a character builder; and paper as a style: construction paper, stickers, torn collage, felt, storybook ink, silhouettes, or your own. |
@@ -112,6 +112,8 @@ npx tenvideo doctor                                                           # 
 ```
 
 Compositions are TypeScript or JavaScript files. Node runs the TypeScript directly; there is no build step.
+
+To keep fonts, 3D models and other large files outside your package, [link the assets](docs/guide.md#linked-assets) and cache them on first use. Set `TENVIDEO_CACHE` to share the downloads across projects.
 
 ## A longer example
 

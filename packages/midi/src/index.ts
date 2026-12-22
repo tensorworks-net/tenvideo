@@ -16,7 +16,7 @@
 export { midiFile, midiSong, notesOf, readMidi, type MidiSoundOptions, type MidiSource, type PlayedNote } from './source.ts';
 export { compile, scoreBeats, TICKS, type Compiled, type CompiledTrack, type Curve, type MidiScore, type MidiTrack } from './score.ts';
 export { renderMidi, type MidiRenderOptions, type RenderedMidi } from './render.ts';
-export { bundledSoundfont, configureMidi, loadSoundfont, soundfontPresets, type MidiSettings, type Preset, type Soundfont } from './soundfont.ts';
+export { bundledSoundfont, configureMidi, ensureSoundfont, loadSoundfont, soundfontPresets, type MidiSettings, type Preset, type Soundfont } from './soundfont.ts';
 export {
   generalMidi, instrumentNames, instruments, kitNames, kits, percussion, percussionNames,
   type GeneralMidiName, type InstrumentName, type KitName, type Patch, type PercussionName

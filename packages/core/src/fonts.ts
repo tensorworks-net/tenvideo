@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { extname, join, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
+import { cacheFile, defaultCacheDir } from './assets.ts';
 import { native } from './canvas.ts';
 import { TenvideoError } from './types.ts';
 
@@ -25,8 +26,7 @@ export interface GoogleFontOptions extends FontCacheOptions {
   italic?: boolean;              // the italics too, at each weight. Default false
 }
 
-// (the rule render.ts uses for its cache folder, repeated here so loading a font needs nothing from rendering)
-const cacheRoot = (cacheDir?: string) => join(cacheDir ? resolvePath(cacheDir) : resolvePath(process.env.TENVIDEO_CACHE || '.tenvideo'), 'fonts');
+const cacheRoot = (cacheDir?: string) => join(cacheDir ? resolvePath(cacheDir) : defaultCacheDir(), 'fonts');
 const hash = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 20);
 
 // a file written whole or not at all (another render may be reading the cache at the same moment)
@@ -108,12 +108,7 @@ export async function loadFont(source: string | URL, family?: string, { cacheDir
   if (/^https?:\/\//i.test(href)) {
     const dir = join(cacheRoot(cacheDir), 'url');
     file = join(dir, `${hash(href)}${extname(new URL(href).pathname).toLowerCase() || '.ttf'}`);
-    if (!existsSync(file)) {
-      const response = await download(href, `the font ${href}`, dir);
-      if (!response.ok) throw new TenvideoError(`loadFont(): could not download ${href} (${response.status} ${response.statusText})`);
-      mkdirSync(dir, { recursive: true });
-      writeAtomically(file, new Uint8Array(await response.arrayBuffer()));
-    }
+    await cacheFile(new URL(href), file);
   } else {
     file = /^file:/i.test(href) ? fileURLToPath(href) : resolvePath(href);
     if (!existsSync(file)) throw new TenvideoError(`loadFont(): there is no font file at ${file}`);

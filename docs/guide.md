@@ -316,6 +316,25 @@ text('Hello', { font: inter, weight: 700 })
 
 `googleFont` downloads a family from Google Fonts once and keeps it in the cache folder (`$TENVIDEO_CACHE`, else `.tenvideo`, under `fonts/`); after that it needs no network. `loadFont` takes a file path or an http, https or file URL (downloaded once, likewise), and a family name if you want another than the file's. Both register each file with its weight and style, so `weight: 700` finds the bold, and return the family name to use.
 
+### Linked assets
+
+Use `fetchAsset()` when a font, model or other file lives outside your package. It returns a local path. For a file on GitHub, use a raw URL with the full commit ID or the download URL of a release asset. This example loads the [Fox model](../examples/assets/CREDITS.md) from Tenvideo's v0.1.1 commit.
+
+```ts
+import { fetchAsset } from '@tensorworks-net/tenvideo';
+import { model } from '@tensorworks-net/tenvideo-3d';
+
+const fox = await fetchAsset(
+  'https://raw.githubusercontent.com/tensorworks-net/tenvideo/80cc7318e6b9ad051082d99ee11bc05a2ebcf241/examples/assets/Fox.glb',
+  { sha256: 'd97044e701822bac5a62696459b27d7b375aada5de8574ed4362edbba94771f7' }
+);
+const runner = model(fox, { fit: 3, animation: 'Run' });
+```
+
+For a pinned font, use `await loadFont(await fetchAsset(url, { sha256 }))`. The optional `sha256` is the 64-digit hex digest of the original file. With it, Tenvideo checks downloads and cached files and fetches a fresh copy if the cached file is damaged. Without it, Tenvideo reuses the file by URL, so change the URL when the file changes.
+
+Files live under `assets/` in `$TENVIDEO_CACHE` or `.tenvideo`. You can also pass `{ cacheDir }` to the helper. Run the same calls once online to prepare an offline render. `assetPath(url, options)` gives the destination without accessing the network or disk. For a [model with several files](../packages/track#linking-an-exported-model), `fetchAssets(baseURL, checksums)` keeps them together and returns the folder.
+
 ### Cursor
 
 `cursor()` draws a mouse pointer, to lay over a screen recording made elsewhere. It fills the box it is placed in (or `size`), and `position` is where its hot spot is in that box, so a cursor layer placed like the recording takes the recording's own coordinates. `style` is `'arrow'`, `'hand'`, `'text'`, `'grab'`, `'grabbing'`, `'crosshair'` or `'wait'` (a spinner), and may change through keyframes. Each click presses the pointer and spreads a ring from where it landed; a click with `hold` keeps the button down for a drag (a `'grab'` shows `'grabbing'` meanwhile).
@@ -747,7 +766,7 @@ A level is in the time of whatever it is on (the layer's, or the sound's own) an
 
 No audio files to hand? [`@tensorworks-net/tenvideo-synth`](../packages/synth) synthesizes music and sound effects from code: `song(generate({ style: 'lofi' }))`, `sfx.whoosh()`.
 
-For recorded instruments, [`@tensorworks-net/tenvideo-midi`](../packages/midi) plays a score from a SoundFont, in the same notation. An orchestra's sections, brass, choir and percussion come with it:
+For recorded instruments, [`@tensorworks-net/tenvideo-midi`](../packages/midi) plays a score from a SoundFont in the same notation. It downloads [MuseScore General](../packages/midi#the-soundfont) (40 MB) the first time you render audio. You can prefetch it with `await ensureSoundfont()` or supply your own local file.
 
 ```ts
 import { chords, melody, midiSong, roll } from '@tensorworks-net/tenvideo-midi';

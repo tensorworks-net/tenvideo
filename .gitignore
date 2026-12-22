@@ -2,6 +2,8 @@ node_modules/
 dist/
 out/
 .tenvideo/
+/models/
+/packages/midi/soundfonts/*.sf[23]
 .npm-cache/
 *.tgz
 *.log

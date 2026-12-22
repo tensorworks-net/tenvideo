@@ -8,7 +8,7 @@ import { after, test } from 'node:test';
 import { composition, createRenderer, layer, probe, render, silentLogger, solid, TenvideoError } from '@tensorworks-net/tenvideo';
 import { near, noFfmpeg, pixel } from '../../core/test/helpers.ts';
 import {
-  bundledSoundfont, chords, compile, configureMidi, drums, generalMidi, instruments, kits, melody, midiFile, midiSong, noteNumber, notesOf, percussion, percussionHits, pianoRoll,
+  bundledSoundfont, chords, compile, configureMidi, drums, ensureSoundfont, generalMidi, instruments, kits, loadSoundfont, melody, midiFile, midiSong, noteNumber, notesOf, percussion, percussionHits, pianoRoll,
   readMidi, renderMidi, roll, soundfontPresets, trackLevels, type MidiScore, type RenderedMidi
 } from '../src/index.ts';
 
@@ -46,9 +46,10 @@ test('instruments, percussion and kits have names', () => {
   assert.deepEqual([kits.standard, kits.orchestra], [0, 48]);
 });
 
-test('the soundfont that comes with the module is there, with an orchestra in it', () => {
-  assert.ok(statSync(bundledSoundfont).size > 30e6);
+test('the preset list matches the soundfont downloaded for playback', async () => {
   const presets = soundfontPresets();
+  assert.equal(await ensureSoundfont(), bundledSoundfont);
+  assert.deepEqual(presets, loadSoundfont().presets);
   assert.ok(presets.length > 250);
   for (const name of ['Grand Piano', 'Violins Fast', 'Celli Slow', 'Basses Pizzicato', 'French Horns', 'Timpani', 'Choir Aahs', 'Tubular Bells']) assert.ok(presets.some(preset => preset.name === name && !preset.percussion), name);
   assert.deepEqual(presets.find(preset => preset.name === 'Celli Tremolo'), { name: 'Celli Tremolo', program: 44, bank: 40, percussion: false });

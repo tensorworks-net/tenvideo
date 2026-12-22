@@ -38,6 +38,10 @@ This package is the core: layers, timing, animation, the built-in sources (fills
 
 The guide, the architecture notes and how to write a module are in the repository's `docs/` folder.
 
+## Linked assets
+
+Use `await fetchAsset(url, { sha256 })` for a local path to a remote font, 3D model or other file. For several files that belong together, `await fetchAssets(baseURL, checksums)` returns their folder. Both use the cache for subsequent offline renders. See [linked assets](https://github.com/tensorworks-net/tenvideo/blob/main/docs/guide.md#linked-assets) for a GitHub example.
+
 ## License
 
 MIT

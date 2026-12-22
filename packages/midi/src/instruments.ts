@@ -26,7 +26,7 @@ export const generalMidi = [
 ] as const;
 export type GeneralMidiName = (typeof generalMidi)[number];
 
-// Shorter names for the same, and the sections of the soundfont that comes with the module (those with a bank: in
+// Shorter names for the same, and the sections of the default soundfont (those with a bank: in
 // another soundfont they fall back to the General MIDI instrument with the same program)
 const ALIASES = {
   piano: { program: 0 }, 'electric piano': { program: 4 }, bells: { program: 14 }, organ: { program: 19 }, guitar: { program: 24 }, bass: { program: 33 },

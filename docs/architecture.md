@@ -91,7 +91,7 @@ packages/lottie     @tensorworks-net/tenvideo-lottie    Lottie animations (peer 
 packages/map        @tensorworks-net/tenvideo-map       maps, their cameras and what is drawn on them (peer dependency: tenvideo; includes the world's data)
 packages/shader     @tensorworks-net/tenvideo-shader    GLSL shaders as sources, effects and transitions (peer dependencies: tenvideo, playwright)
 packages/synth      @tensorworks-net/tenvideo-synth     synthesized music and sound effects (peer dependency: tenvideo)
-packages/midi       @tensorworks-net/tenvideo-midi      MIDI music played from a SoundFont (peer dependencies: tenvideo, @tensorworks-net/tenvideo-synth; includes a soundfont)
+packages/midi       @tensorworks-net/tenvideo-midi      MIDI music played from a SoundFont (peers tenvideo and @tensorworks-net/tenvideo-synth, default samples fetched on first playback)
 packages/captions   @tensorworks-net/tenvideo-captions  captions as data and as a layer, and transcription with whisper.cpp (peer dependency: tenvideo)
 packages/visualizer @tensorworks-net/tenvideo-visualizer  spectrums, waveforms, meters; levels, onsets and beats for driving other things (peer dependency: tenvideo)
 examples/                                 compositions that use them
@@ -100,6 +100,12 @@ examples/                                 compositions that use them
 Modules depend on the core as a **peer**, so an application has one copy of it. Even so, nothing in the core uses `instanceof` across the boundary: layers and transitions are recognized by `Symbol.for` brands and sources by shape, so two copies of the core in one process still understand each other's objects.
 
 The packages are TypeScript, run from source during development (Node strips the types; `--conditions=source` points each package's export at `src/`) and compiled to `dist/` for publishing. The source uses only erasable syntax so both work.
+
+### Large assets
+
+For a new font or model, put the files on a versioned release or use a stable upstream download. Keep the URL, SHA-256 and credits with the module. Use [`fetchAsset()` or `fetchAssets()`](guide.md#linked-assets) when the source first needs the files. A cache hit for a finished render can skip the download entirely. Check the published file list with `npm pack --dry-run -w packages/midi` or the corresponding workspace.
+
+The MIDI module links to [MuseScore General in the assets-v1 release](https://github.com/tensorworks-net/tenvideo/releases/tag/assets-v1). Keep the release available for existing clients. To run a source checkout from before 0.1.2, download that file into `packages/midi/soundfonts/`. The preset list lets synchronous score operations run before the samples are available. When changing the default, update the URL, checksum and credits together. Regenerate `packages/midi/soundfonts/MuseScore_General.json` from `loadSoundfont(path).presets` with the new local file. The MIDI tests compare that list to the downloaded bank.
 
 ## Decisions, and what they cost
 

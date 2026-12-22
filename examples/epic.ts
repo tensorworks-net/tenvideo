@@ -1,5 +1,5 @@
-// Epic: a minute of orchestral music composed in code, played by @tensorworks-net/tenvideo-midi from the soundfont that comes
-// with it, and drawn as it plays.
+// Epic: a minute of orchestral music composed in code, played by @tensorworks-net/tenvideo-midi
+// with MuseScore General (downloaded on first playback), and drawn as it plays.
 //
 //   npx tenvideo render examples/epic.ts
 //   npx tenvideo render examples/epic.ts --set transpose=-2 --set pace=0.9 --set title=ASCENT

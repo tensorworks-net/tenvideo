@@ -9,7 +9,7 @@ import { wavSeconds, writeWav } from '@tensorworks-net/tenvideo-synth';
 import { BasicMIDI } from 'spessasynth_core';
 import { renderMidi, type MidiRenderOptions, type RenderedMidi } from './render.ts';
 import { compile, type CompiledTrack, type MidiScore } from './score.ts';
-import { loadSoundfont } from './soundfont.ts';
+import { soundfontId } from './soundfont.ts';
 
 // (bumped whenever rendering changes what the same MIDI sounds like, so old files in the cache are not used)
 const ENGINE = 1;
@@ -90,8 +90,7 @@ function source(kind: string, what: (soundfont: string | undefined) => Music, de
     render: () => renderMidi(music().midi, { ...options, length: music().seconds, bpm: music().bpm }),
 
     async prepare(context: PrepareContext) {
-      const font = loadSoundfont(options.soundfont);
-      const key = createHash('sha1').update(JSON.stringify({ ENGINE, PLAYER, font: font.id, options, seconds: music().seconds })).update(bytes()).digest('hex').slice(0, 16);
+      const key = createHash('sha1').update(JSON.stringify({ ENGINE, PLAYER, font: soundfontId(options.soundfont), options, seconds: music().seconds })).update(bytes()).digest('hex').slice(0, 16);
       const file = join(context.cacheDir, 'midi', `${slug(name ?? kind)}-${key}.wav`);
       let known = wavSeconds(file);
       if (known === undefined) {
