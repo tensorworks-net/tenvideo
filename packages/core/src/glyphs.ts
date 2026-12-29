@@ -136,7 +136,9 @@ function meanOf(tone: string | readonly string[]): readonly [number, number, num
 // the canvas fits its letters to the pixels up and down, so a level edge of its is not where the outline's is.)
 // null: this canvas's letters could not be matched to their outlines, and the curve is not to be relied on.
 function curveOf(face: Face, [r, g, b]: readonly [number, number, number, number]): Uint8Array | null {
-  const key = `${r},${g},${b}`;
+  // The calibration uses this face at a fixed size. Sharing a curve across faces would let
+  // each worker's first use of a color change the edges of every later label in that color.
+  const key = `${r},${g},${b}/${face.italic}/${face.weight}/${face.family}`;
   let curve = curves.get(key);
   if (curve !== undefined) return curve;
   const size = 64, across = 18, down = 8, cell = [112, 76], sample = [...'HIlNEd1[|'], large: Face = { ...face, size };
@@ -213,7 +215,7 @@ function inkOf([r, g, b, a]: readonly [number, number, number, number], curve: U
 }
 
 // As ctx.fillText(text, x, y), with every letter exactly where it is asked to be. It draws with the context's
-// font, fillStyle, letterSpacing and textAlign, under its transform, clip, opacity and blend mode.
+// font, fillStyle, letterSpacing, textAlign and textBaseline, under its transform, clip, opacity and blend mode.
 // `tone` is for a fill that is not one color: a gradient's colors (or one color to stand for them). The canvas
 // shapes the edges of such letters as it would those of the mean of the gradient's colors, and has to be told
 // them here. Without it such a fill is left to ctx.fillText.
@@ -264,7 +266,7 @@ function lay(ctx: Context2D, picture: Canvas, width: number, height: number, lef
 
 function drawExact(ctx: Context2D, text: string, x: number, y: number, stroke: boolean, tone?: string | readonly string[]): boolean {
   const paint = stroke ? ctx.strokeStyle : ctx.fillStyle, font = ctx.font, face = faceOf(font), plain = typeof paint === 'string';
-  if ((!plain && tone === undefined) || !face || ctx.textBaseline !== 'alphabetic' || ctx.direction === 'rtl') return false;
+  if ((!plain && tone === undefined) || !face || ctx.direction === 'rtl') return false;
   if (!APART.test(text) || JOINED.test(text)) return false;
   const m = ctx.getTransform(), scale = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d)), turn = m.a * m.d - m.b * m.c;
   if (!(scale > 0) || !turn || face.size * scale > LARGEST) return false;
@@ -273,7 +275,14 @@ function drawExact(ctx: Context2D, text: string, x: number, y: number, stroke: b
   const spacing = parseFloat(ctx.letterSpacing) || 0, line = lineOf(font, face, text, spacing), align = ctx.textAlign;
   if (!line) return false;
   if (!line.glyphs.length) return true;
-  if (align === 'center') x -= ctx.measureText(text).width / 2; else if (align === 'right' || align === 'end') x -= ctx.measureText(text).width;
+  // Glyph paths start on the alphabetic baseline. Resolve both anchors in text space before
+  // transforming, clipping or caching, so a centered label can move by fractions of a pixel too.
+  if (ctx.textBaseline !== 'alphabetic' || align === 'center' || align === 'right' || align === 'end') {
+    const metrics = ctx.measureText(text);
+    if (align === 'center') x -= metrics.width / 2;
+    else if (align === 'right' || align === 'end') x -= metrics.width;
+    if (ctx.textBaseline !== 'alphabetic') y -= metrics.alphabeticBaseline;
+  }
   // (a stroke reaches half its width outside the outline, and a mitred corner further)
   const reach = stroke ? (ctx.lineWidth / 2) * (ctx.lineJoin === 'miter' ? Math.max(1, ctx.miterLimit) : 1) : 0;
   const l = x + line.box[0] - reach, t = y + line.box[1] - reach, r = x + line.box[2] + reach, b = y + line.box[3] + reach;

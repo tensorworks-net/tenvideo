@@ -109,6 +109,38 @@ test('text on a layer that grows slowly moves evenly: plain, stroked, with a gra
   }
 });
 
+test('exact text follows the selected baseline through fractional movement and zoom', () => {
+  for (const baseline of ['middle', 'top', 'bottom', 'hanging', 'ideographic'] as const) {
+    const set: Draw = ctx => { ctx.textBaseline = baseline; ctx.textAlign = 'center'; };
+    const native = inkOf(picture(ctx => { set(ctx); ctx.fillText('Nova', 250, 55); }));
+    const points = Array.from({ length: 11 }, (_, i) => inkOf(picture(ctx => {
+      set(ctx);
+      ctx.translate(250, i / 10);
+      ctx.scale(1 + i / 1000, 1 + i / 1000);
+      fillTextExact(ctx, 'Nova', 0, 55);
+    })));
+    const start = points[0];
+    assert.ok(Math.abs(start.y - native.y) < 1, `${baseline} matches the canvas anchor`);
+    for (const [i, point] of points.entries()) {
+      const expected = start.y + i / 10 + (start.y + 0.5) * i / 1000;
+      assert.ok(Math.abs(point.y - expected) < 0.15, `${baseline} at step ${i} moved to ${point.y}, expected ${expected}`);
+    }
+  }
+});
+
+test('text edges are independent of which font a render worker uses first', async () => {
+  const render = async (first: string) => {
+    // Each worker starts with an empty cache. Import a fresh module to simulate the two draw orders.
+    const url = new URL('../src/glyphs.ts', import.meta.url);
+    url.searchParams.set('first', first);
+    const glyphs: typeof import('../src/glyphs.ts') = await import(url.href);
+    picture(ctx => { ctx.font = first; glyphs.fillTextExact(ctx, 'First', 20, 70); });
+    return picture(ctx => glyphs.fillTextExact(ctx, 'Hold the line', 20.23, 70.37));
+  };
+  const a = await render('40px monospace'), b = await render('500 40px sans-serif');
+  assert.ok(a.every((value, i) => value === b[i]), 'the same frame is identical across workers');
+});
+
 test('what fillTextExact cannot draw from outlines, the canvas draws', () => {
   const same = (set: Draw, text: string, why: string) => {
     const canvas = picture(ctx => { set(ctx); ctx.fillText(text, 20.4, 70.4); }), exact = picture(ctx => { set(ctx); fillTextExact(ctx, text, 20.4, 70.4); });
@@ -117,6 +149,6 @@ test('what fillTextExact cannot draw from outlines, the canvas draws', () => {
   };
   same(ctx => { const sweep = ctx.createLinearGradient(0, 0, W, 0); sweep.addColorStop(0, '#f00'); sweep.addColorStop(1, '#00f'); ctx.fillStyle = sweep; }, 'A gradient', 'a gradient it is not told the colors of');
   same(() => {}, 'café مرحبا', 'letters that join, and marks of their own');
-  same(ctx => { ctx.textBaseline = 'middle'; }, 'Middle', 'another baseline');
+  same(ctx => { ctx.direction = 'rtl'; }, 'Right', 'right-to-left layout');
   same(ctx => { ctx.font = '300px sans-serif'; }, 'Hg', 'text so large the canvas fills its outlines itself');
 });
