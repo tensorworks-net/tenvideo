@@ -52,6 +52,9 @@ export interface OutputFormat {
   // 16: it can take frames as 16 bits a channel and is given them when the render has them (OutputContext.depth
   // says which it is to be). Default 8
   readonly depth?: 8 | 16;
+  // The sound on its own, encoded as this format encodes it: what a video made in parts is joined with (parts.ts).
+  // Only for formats whose encoded parts can be put one after another
+  readonly partSound?: () => OutputFormat;
   // why this machine cannot write it (no encoder for it), or undefined when it can
   check?(): string | undefined;
   open(path: string, context: OutputContext): Sink;
@@ -87,12 +90,12 @@ interface FfmpegSinkOptions {
   before?: readonly string[];             // options that go before the inputs (a hardware device to open)
 }
 
-interface Staged { target: string; commit(): void; discard(): void }
+export interface Staged { target: string; commit(): void; discard(): void }
 const tag = () => `${process.pid}-${threadId}-${randomBytes(3).toString('hex')}`;
 
 // A file is written under another name beside it and renamed into place when it is whole: a render that fails or
 // is cancelled leaves the file from before as it was, and nothing ever sees half a video under the real name.
-function stageFile(path: string): Staged {
+export function stageFile(path: string): Staged {
   mkdirSync(dirname(path), { recursive: true });
   const ext = extname(path), target = join(dirname(path), `.${basename(path, ext)}.part-${tag()}${ext}`);
   return { target, commit: () => renameSync(target, path), discard: () => rmSync(target, { force: true }) };
@@ -184,9 +187,9 @@ function soundSink(path: string, context: OutputContext, label: string, codec: r
   };
 }
 
-interface Traits { alpha?: boolean; even?: boolean; video?: boolean; depth?: 8 | 16; check?: () => string | undefined }
-const format = (name: string, extension: string, description: string, { alpha = false, even = true, video = true, depth = 8, check }: Traits, open: OutputFormat['open']): OutputFormat =>
-  ({ name, extension, description, alpha, even, video, depth, check, open });
+interface Traits { alpha?: boolean; even?: boolean; video?: boolean; depth?: 8 | 16; check?: () => string | undefined; partSound?: () => OutputFormat }
+const format = (name: string, extension: string, description: string, { alpha = false, even = true, video = true, depth = 8, check, partSound }: Traits, open: OutputFormat['open']): OutputFormat =>
+  ({ name, extension, description, alpha, even, video, depth, check, partSound, open });
 const needs = (...encoders: string[]) => () => encoders.some(hasEncoder) ? undefined : `this FFmpeg has no ${encoders.join(' or ')} encoder`;
 
 // ---- video ----
@@ -247,7 +250,7 @@ export function mp4({ codec = 'h264', encoder = 'auto', quality, crf, bitrate: r
   const description = `${hevc ? 'H.265 Main10' : 'H.264'} MP4${full ? ' 4:4:4 (sharp colour; not every player)' : hevc ? ' (smaller; Apple-compatible)' : ' (plays everywhere)'}`;
   const check = () => hasEncoder(software) || hardwareEncoders().some(kind => hasEncoder(`${codec}_${kind}`)) ? undefined : `this FFmpeg has no ${software} encoder`;
   // (16-bit frames into 8-bit H.264 are dithered on the way by FFmpeg, which keeps a smooth ramp smooth)
-  return format(name, '.mp4', description, { even: !full, depth: 16, check }, (path, context) => {
+  return format(name, '.mp4', description, { even: !full, depth: 16, check, partSound: () => aac({ bitrate: audioBits }) }, (path, context) => {
     const draft = (quality ?? (context.preview ? 'draft' : 'high')) === 'draft';
     const { kind, why } = chooseHardware(codec, encoder, chroma, context.width, context.height);
     if (!kind && encoder !== 'auto' && encoder !== 'software') throw new TenvideoError(`${why} (use encoder: 'auto' or 'software')`);
@@ -308,7 +311,7 @@ export function av1({ encoder = 'auto', quality, crf, bitrate: rate, preset, aud
   if (!['auto', 'svt', 'aom'].includes(encoder)) throw new TenvideoError(`av1: encoder is auto, svt or aom, not "${encoder}"`);
   if (crf !== undefined && !(crf >= 0 && crf <= 63)) throw new TenvideoError('av1: crf is a number from 0 to 63');
   const bits = rate === undefined ? undefined : parseBitrate(rate), audioBits = parseBitrate(audioBitrate);
-  return format('av1', '.mp4', 'AV1 MP4 (small; slow to encode)', { depth: 16, check: needs('libsvtav1', 'libaom-av1') }, (path, context) => {
+  return format('av1', '.mp4', 'AV1 MP4 (small; slow to encode)', { depth: 16, check: needs('libsvtav1', 'libaom-av1'), partSound: () => aac({ bitrate: audioBits }) }, (path, context) => {
     const draft = (quality ?? (context.preview ? 'draft' : 'high')) === 'draft';
     // (SVT-AV1 refuses frames under 64 px a side)
     const svt = encoder === 'svt' || (encoder === 'auto' && hasEncoder('libsvtav1') && Math.min(context.width, context.height) >= 64);
@@ -337,7 +340,7 @@ const proresProfiles = { proxy: 0, lt: 1, standard: 2, hq: 3, '4444': 4, '4444xq
 export function prores({ alpha = false, profile = '4444' }: ProresOptions = {}): OutputFormat {
   const full = profile === '4444' || profile === '4444xq';
   if (alpha && !full) throw new TenvideoError('prores: only the 4444 profiles carry transparency');
-  return format(alpha ? 'prores-alpha' : 'prores', '.mov', `ProRes ${profile} master${alpha ? ' with transparency' : ''}`, { alpha, even: !full, depth: 16, check: needs('prores_ks') }, (path, context) => {
+  return format(alpha ? 'prores-alpha' : 'prores', '.mov', `ProRes ${profile} master${alpha ? ' with transparency' : ''}`, { alpha, even: !full, depth: 16, check: needs('prores_ks'), partSound: () => wav() }, (path, context) => {
     if (!hasEncoder('prores_ks')) throw new TenvideoError('this FFmpeg has no prores_ks encoder');
     return ffmpegSink(path, context, {
       label: `ProRes ${profile}`, alpha,

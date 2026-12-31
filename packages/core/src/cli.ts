@@ -2,6 +2,7 @@
 // tenvideo: render compositions from the command line.
 //
 //   tenvideo render <file> [options]     render a composition to video (or sound, or frames)
+//   tenvideo join <parts…> -o <file>     the parts of a render made with --part, as one video
 //   tenvideo still <file> --at <s>       one frame, as a PNG, JPEG or WebP
 //   tenvideo preview <file>              a live preview in the browser, reloaded when the file changes
 //   tenvideo list <file>                 the compositions a module exports
@@ -13,14 +14,15 @@
 // or a function returning one). A module with several compositions exports them by name: pick one with --comp.
 import { readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { basename, resolve as resolvePath } from 'node:path';
+import { basename, extname, resolve as resolvePath } from 'node:path';
 import { parseArgs } from 'node:util';
 import { native } from './canvas.ts';
-import { encoderWorks, ffmpegVersion, hasEncoder } from './ffmpeg.ts';
+import { encoderWorks, ffmpegVersion, hasEncoder, probe } from './ffmpeg.ts';
 import { describeTree, isComposition } from './group.ts';
 import { candidateExports, compositionFrom, importModule, loadComposition, mergeOptions, modulePath, optionFields, readOptions, setOption, type CompositionRef } from './load.ts';
 import { consoleLogger, silentLogger } from './log.ts';
 import { av1, aac, formats, gif, hardwareEncoders, jpegSequence, mp3, mp4, videoEncoders, webm, webpSequence, type OutputFormat, type VideoEncoder, type X264Preset } from './output.ts';
+import { joinParts, planParts, renderPart, renderSound } from './parts.ts';
 import { startPreview } from './preview/server.ts';
 import { createRenderer, render, renderProfiles, type RenderProfile, renderStill, stillFormat, type RendererOptions } from './render.ts';
 import { isSource, type Source } from './source.ts';
@@ -29,6 +31,7 @@ import { TenvideoError } from './types.ts';
 const usage = `tenvideo: video from code
 
   tenvideo render <file> [options]     render a composition to video (or sound, or frames)
+  tenvideo join <parts…> -o <file>     one video from parts rendered with --part (add --sound <file>)
   tenvideo still <file> --at <seconds> one frame, as a PNG (or .jpg, .webp by the name given to -o)
   tenvideo preview <file>              a live preview in the browser, reloaded when the file changes
   tenvideo list <file>                 the compositions it exports, with their size and length
@@ -43,6 +46,8 @@ Choosing what to render
       --props <file.json>   options from a JSON file; --set values are laid over them
       --from <s> --to <s>   render only this stretch, in seconds
       --frames <a-b>        …or these frames, both included (--frames 0-59)
+      --part <n/of>         …or one part of it, for another machine to do the rest: --part 2/4. Pictures only:
+                            --part sound writes the whole sound. mp4, hevc, av1 and prores can be joined
       --at <s>              (still) the moment to draw, up to the length; "end" for the last frame (default 0)
 
 Size and time
@@ -97,7 +102,7 @@ const parse = () => {
       allowPositionals: true,
       options: {
         out: { type: 'string', short: 'o' }, format: { type: 'string', short: 'f' }, comp: { type: 'string' }, set: { type: 'string', multiple: true }, props: { type: 'string' },
-        scale: { type: 'string' }, width: { type: 'string' }, height: { type: 'string' }, fps: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, frames: { type: 'string' },
+        scale: { type: 'string' }, width: { type: 'string' }, height: { type: 'string' }, fps: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, frames: { type: 'string' }, part: { type: 'string' }, sound: { type: 'string' },
         preview: { type: 'boolean' }, profile: { type: 'string' }, encoder: { type: 'string' }, crf: { type: 'string' }, bitrate: { type: 'string' }, preset: { type: 'string' }, chroma: { type: 'string' },
         'audio-bitrate': { type: 'string' }, loop: { type: 'string' }, quality: { type: 'string' }, muted: { type: 'boolean' }, concurrency: { type: 'string', short: 'j' },
         reuse: { type: 'boolean' }, cache: { type: 'string' }, at: { type: 'string' }, port: { type: 'string' }, host: { type: 'string' },
@@ -167,8 +172,8 @@ function frameRange(): [number, number] | undefined {
 
 // The formats asked for, with the options that apply to each. An option no chosen format takes is a mistake
 // worth saying, not something to ignore.
-function pickFormats(profile?: RenderProfile): OutputFormat[] {
-  const names = (values.format ?? (profile ? renderProfiles[profile].format : 'mp4')).split(',').map(name => name.trim().toLowerCase()).filter(Boolean);
+function pickFormats(profile?: RenderProfile, usual?: VideoEncoder, otherwise = 'mp4'): OutputFormat[] {
+  const names = (values.format ?? (profile ? renderProfiles[profile].format : otherwise)).split(',').map(name => name.trim().toLowerCase()).filter(Boolean);
   const used = new Set<string>();
   const take = <T>(flag: string, value: T): T => { if (value !== undefined) used.add(flag); return value; };
   const crf = values.crf === undefined ? undefined : Number(values.crf), quality = values.quality === undefined ? undefined : Number(values.quality);
@@ -191,7 +196,7 @@ function pickFormats(profile?: RenderProfile): OutputFormat[] {
       case 'mp4': case 'hevc':
         if (preset !== undefined && /^\d+$/.test(preset)) throw new TenvideoError(`--preset for ${name} is one of x264's: ultrafast, superfast, veryfast, faster, fast, medium, slow, slower, veryslow`);
         return mp4({
-          codec: name === 'hevc' ? 'hevc' : 'h264', encoder: take('encoder', encoder), crf: take('crf', crf), bitrate: take('bitrate', bitrate),
+          codec: name === 'hevc' ? 'hevc' : 'h264', encoder: take('encoder', encoder) ?? usual, crf: take('crf', crf), bitrate: take('bitrate', bitrate),
           preset: take('preset', preset as X264Preset | undefined), chroma: take('chroma', chroma as '4:2:0' | '4:4:4' | undefined), audioBitrate: take('audio-bitrate', audioBitrate)
         });
       case 'av1': {
@@ -233,7 +238,7 @@ const shown = (seconds: number) => `${seconds.toFixed(2)}s`;
 async function main(): Promise<void> {
   if (values.version) { console.log(packageVersion()); return; }
   if (values.help || !command) { console.log(usage); return; }
-  if (extra.length) throw new TenvideoError(`one file at a time: "${extra.join(' ')}" is more than ${command} takes (options start with --)`);
+  if (extra.length && command !== 'join') throw new TenvideoError(`one file at a time: "${extra.join(' ')}" is more than ${command} takes (options start with --)`);
   const profile = values.profile as RenderProfile | undefined;
   if (profile !== undefined && (command !== 'render' || !Object.hasOwn(renderProfiles, profile))) {
     throw new TenvideoError('--profile requires render and a value of production or master');
@@ -246,12 +251,41 @@ async function main(): Promise<void> {
       const fps = number('fps') ?? (values.preview && isComposition(source) ? Math.min(30, source.fps) : undefined);
       const from = number('from'), to = number('to'), frames = frameRange();
       if (frames && (from !== undefined || to !== undefined)) throw new TenvideoError('give --from/--to or --frames, not both');
+      if (values.part !== undefined) {
+        if (frames || from !== undefined || to !== undefined || values.muted) throw new TenvideoError('--part takes the place of --from, --to, --frames and --muted');
+        const [format, ...more] = pickFormats(profile, 'software');
+        if (more.length) throw new TenvideoError('--part renders one format at a time');
+        const drawn = { ...shared, ...sizing(), fps, supersample: shared.supersample ?? (profile && renderProfiles[profile].supersample) };
+        if (values.part === 'sound') {
+          const written = await renderSound(ref, { ...drawn, format, out: values.out ?? `out/sound${format.partSound?.().extension ?? ''}` });
+          console.log(written ?? 'The composition has no sound: join its parts without --sound.');
+          break;
+        }
+        const [, n, of] = values.part.match(/^(\d+)\/(\d+)$/) ?? [];
+        if (!n || Number(n) < 1 || Number(n) > Number(of)) throw new TenvideoError(`--part is a part and how many there are, as 2/4, or sound; not "${values.part}"`);
+        const renderer = await createRenderer(source, drawn), whole = { frames: renderer.frames, fps: renderer.fps };
+        await renderer.close();
+        const parts = planParts({ ...whole, parts: Number(of) }), part = parts[Number(n) - 1];
+        if (!part) throw new TenvideoError(`the video is short: it makes ${parts.length} part${parts.length === 1 ? '' : 's'}, not ${of}`);
+        const { problems } = await renderPart(ref, part, { ...drawn, format, out: values.out ?? `out/part-${n}${format.extension}`, concurrency: concurrency(), verify: !values['no-verify'] });
+        if (problems.length) process.exitCode = 2;
+        break;
+      }
       const result = await render(ref, {
         ...shared, ...sizing(), fps, profile, out: values.out, formats: pickFormats(profile), verify: !values['no-verify'], muted: values.muted, concurrency: concurrency(),
         range: from !== undefined || to !== undefined ? [from ?? 0, to ?? Infinity] : undefined, frameRange: frames
       });
       if (values.quiet) for (const written of result.files) console.log(written.path);
       if (result.problems.length) process.exitCode = 2;
+      break;
+    }
+    case 'join': {
+      if (!file || !values.out) throw new TenvideoError('name the parts in order and the file to write: tenvideo join part-1.mp4 part-2.mp4 --sound sound.m4a -o film.mp4');
+      const parts = [file, ...extra], found = parts.map(part => probe(part, { countFrames: true }).video);
+      if (found.some(video => !video)) throw new TenvideoError(`${parts[found.findIndex(video => !video)]} has no video in it`);
+      const [format] = pickFormats(undefined, 'software', extname(values.out).toLowerCase() === '.mov' ? 'prores' : 'mp4');
+      const { path } = await joinParts(parts, { format, out: values.out, sound: values.sound, fps: number('fps') ?? found[0]!.fps, frames: found.reduce((sum, video) => sum + video!.frames, 0) });
+      console.log(path);
       break;
     }
     case 'still': {
@@ -339,7 +373,7 @@ async function main(): Promise<void> {
       break;
     }
     default:
-      throw new TenvideoError(`no command "${command}" (render, still, preview, list, info, formats, doctor)`);
+      throw new TenvideoError(`no command "${command}" (render, join, still, preview, list, info, formats, doctor)`);
   }
 }
 

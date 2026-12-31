@@ -69,6 +69,8 @@ async function runtime(): Promise<Ort> {
 // has not got)
 const provider = (device: string) => device === 'webgpu' ? { name: 'webgpu', storageBufferCacheMode: 'simple' } as const : device;
 
+// (on the processor a graph gives back what it used after each frame: keeping it for the next, ONNX Runtime's default,
+// holds 4.4 GB where 1.8 will do, and is no faster)
 // `slots` and `lines` are how many memories and pointers the tracking loop will hand track.onnx (see tracker.ts).
 // On 'auto' each placement is proved with one frame's worth of work before it is trusted: everything on the GPU;
 // failing that (too little memory on the card, most likely) the encoder there and the rest on the processor;
@@ -83,7 +85,7 @@ export async function loadModel(model: string | undefined, device: Device, log: 
   for (const placement of placements) {
     const sessions: InferenceSession[] = [], gpu = Object.values(placement).some(on => on !== 'cpu');
     try {
-      for (const graph of GRAPHS) sessions.push(await ort.InferenceSession.create(join(folder, `${graph}.onnx`), { executionProviders: placement[graph] === 'cpu' ? ['cpu'] : [provider(placement[graph]), 'cpu'], logSeverityLevel: 4 }));
+      for (const graph of GRAPHS) sessions.push(await ort.InferenceSession.create(join(folder, `${graph}.onnx`), { executionProviders: placement[graph] === 'cpu' ? ['cpu'] : [provider(placement[graph]), 'cpu'], logSeverityLevel: 4, enableCpuMemArena: placement[graph] !== 'cpu' }));
       const [encoder, prompt, track, memory] = sessions, size = info.imageSize;
       if (gpu) {
         const { feat, high0, high1 } = await encoder.run({ image: float([1, 3, size, size], 127) });

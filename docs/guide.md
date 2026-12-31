@@ -930,6 +930,25 @@ await render({ module: import.meta.url, export: 'film', options: { title: 'Launc
 - **Shaders and 3D scenes start a Chromium on each thread** (some 100 to 300 MB and a second or two each), and a video layer has a decoder on each thread. The default number of threads allows for the memory a Chromium takes; for a composition that is mostly one shader, fewer threads may do as well.
 - **A shader with a buffer that reads itself** replays from the start of its layer whenever a thread starts a run in the middle; threads draw runs of up to a second, so such a shader pays that replay once per run.
 
+### Several machines
+
+A frame depends only on the composition and its number, so a video can be drawn and encoded in parts on as many machines as there are, and put together without encoding anything again:
+
+```sh
+tenvideo render film.ts --part 1/3 -o part-1.mp4       # one machine each, in any order
+tenvideo render film.ts --part 2/3 -o part-2.mp4
+tenvideo render film.ts --part 3/3 -o part-3.mp4
+tenvideo render film.ts --part sound -o sound.m4a      # the whole sound, once
+tenvideo join part-1.mp4 part-2.mp4 part-3.mp4 --sound sound.m4a -o film.mp4
+```
+
+From code these are `planParts()`, `renderPart()`, `renderSound()` and `joinParts()`. `planParts()` is also in `@tensorworks-net/tenvideo/project`, for a server or browser that hands out the work and draws nothing.
+
+- Parts begin where a key frame would have been anyway, every two seconds, so the video seeks as evenly as one made in one go. A short video comes to fewer parts than were asked for.
+- MP4, HEVC, AV1 and ProRes can be made in parts. The sound of a ProRes video is a `.wav`.
+- Every machine needs the same Tenvideo, composition, options, media and fonts. Parts are encoded in software unless you say otherwise, since two graphics cards do not encode alike.
+- `joinParts()` refuses parts whose streams differ, and checks that every frame is there at its own time.
+
 ### The live preview
 
 `tenvideo preview film.ts` serves a page at `http://127.0.0.1:3000/` (`--port`, `--host` to change it) with the frame at the playhead, a timeline to scrub, play and pause, the layer tree, the module's compositions to switch between and, for a function export, a field for each of its options. Playing, it shows the frame the clock has reached, so a composition that draws slower than its frame rate plays at its own speed with frames left out; the rate it really reaches is shown beside it. Sound is not played. Space plays and pauses, the arrow keys step a frame (a second with shift).

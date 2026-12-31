@@ -31,6 +31,7 @@ import { allSources, isComposition } from './group.ts';
 import { isCompositionRef, loadComposition, type CompositionRef } from './load.ts';
 import { consoleLogger } from './log.ts';
 import { audioMix } from './mix.ts';
+import { frameCount } from './project/parts.ts';
 import { shutterTimes } from './motionblur.ts';
 import { formats as outputFormats, mp4, type OutputFormat, type Sink } from './output.ts';
 import { defaultConcurrency, parallelFrames } from './parallel.ts';
@@ -192,8 +193,7 @@ export async function createRenderer(source: Source, options: RendererOptions = 
   }
   const width = sized.width ?? Math.round(size.width * scale), height = sized.height ?? Math.round(size.height * scale);
   if (width < 1 || height < 1) { await close(); throw new TenvideoError(`${size.width}×${size.height} at scale ${scale} is less than a pixel`); }
-  // (every n with n / fps before the end)
-  const frames = Math.max(1, Math.ceil(duration * fps - EPSILON));
+  const frames = frameCount(duration, fps);
   if (width * factor > MAX_SURFACE || height * factor > MAX_SURFACE) { await close(); throw new TenvideoError(`${width}×${height} supersampled ${factor}× is ${width * factor}×${height * factor}: larger than ${MAX_SURFACE} px a side`); }
   // the surface the source draws on (larger than the frame when it is supersampled), and the frame's own
   let surface: Surface | undefined, shown: Surface | undefined, sum: FrameSum | undefined;

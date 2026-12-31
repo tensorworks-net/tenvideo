@@ -4,3 +4,4 @@ export { objectDefinition, projectDefinitions } from './catalog.ts';
 export { fitValues, parseProject, setParameter } from './validate.ts';
 export { isShown, parseDefinition } from './definition.ts';
 export { projectEase } from './values.ts';
+export { frameCount, planParts, type FramePart, type PlanPartsOptions } from './parts.ts';

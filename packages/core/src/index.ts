@@ -25,6 +25,7 @@ export { frames, type FramesOptions, type FramesSource } from './sources/frames.
 
 // ---- rendering ----
 export { renderProfiles, type RenderProfile, createRenderer, frameBlur, frameSpan, outputPaths, pixelLayouts, render, renderStill, stillFormat, type FrameBlur, type FramePixels, type PixelLayout, type RenderedFile, type Renderer, type RendererOptions, type RenderOptions, type RenderResult, type StillOptions } from './render.ts';
+export { joinParts, renderPart, renderSound, type JoinPartsOptions, type RenderPartOptions, type RenderSoundOptions } from './parts.ts';
 export { acquireFloats, blendFloats, FrameSum, fromFloats, fromLinear, LINEAR, mixBytes, releaseFloats, toFloats, toLinear } from './deep.ts';
 export { aac, av1, ffmpegSink, flac, formats, gif, hardwareEncoders, jpegSequence, mp3, mp4, parseBitrate, pngSequence, prores, videoEncoders, wav, webm, webpSequence, type Av1Options, type GifOptions, type HardwareEncoder, type JpegSequenceOptions, type Mp4Options, type OutputContext, type OutputFormat, type PngSequenceOptions, type ProresOptions, type Sink, type SoundFileOptions, type VideoEncoder, type WebmOptions, type WebpSequenceOptions, type X264Preset } from './output.ts';
 export { encoderWorks, ffmpegVersion, hardwareArgs, hasEncoder, hasFilter, probe, runFfmpeg, vaapiDevice, type MediaInfo } from './ffmpeg.ts';

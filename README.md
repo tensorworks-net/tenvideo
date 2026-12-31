@@ -164,6 +164,7 @@ More in [`examples/`](examples): layers and effects, every transition, Lottie, a
 ```
 tenvideo render <file> [options]     render a composition to video (or sound, or frames)
 tenvideo still <file> --at <seconds> one frame, as a PNG (or .jpg, .webp)
+tenvideo join <parts…> -o <file>     one video from parts rendered on several machines
 tenvideo preview <file>              a live preview in the browser, reloaded when the file changes
 tenvideo list <file>                 the compositions it exports, with their size and length
 tenvideo info <file>                 its size, length and layer tree

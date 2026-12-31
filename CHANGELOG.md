@@ -6,6 +6,7 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 
 ### @tensorworks-net/tenvideo
 
+- A video can be [rendered in parts on several machines](docs/guide.md#several-machines) and joined without encoding again: `planParts()`, `renderPart()`, `renderSound()` and `joinParts()`, or `--part` and `tenvideo join`.
 - [Editable projects](docs/projects.md) store tracks, script instances and parameter automation as JSON. `compileProject()` builds a composition using host-provided scripts and assets.
 - Projects can carry the TypeScript of their own segments in `scripts`. `compileProject()` runs them only through `loadScript`, and `scriptLoader()` imports them in Node, without a sandbox. The built-in segments are scripts of the same form.
 - `src/browser` builds the engine for a worker, so an editor's preview can run the same scripts.
@@ -23,6 +24,7 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 
 New package: follow a moving target through a clip, and draw with its outline.
 
+- On the processor the tracking model takes 1.8 GB of memory, not 4.4.
 - `objectScript` renders editable projects' videos with an effect on one thing in them.
 - `subjectScript()` adds a tracking segment to editable projects. Its `subjectDefinition` is available separately from `/project` for browsers.
 - `track()`: the target is pointed out in one frame (`box`, `points`, `not`, `at`; or several frames with `prompts`) and followed through the clip, forward and backward, by SAM 2.1 run with ONNX Runtime from TypeScript: on the GPU through ONNX Runtime's WebGPU backend, on the processor otherwise (`device`). `from` and `to` track part of a clip. No Python at render time; `scripts/export-sam2-onnx.py` converts one of Meta's checkpoints to the four ONNX files once
