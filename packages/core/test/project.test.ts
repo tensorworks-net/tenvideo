@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { compileProject, createRenderer, defineSegment, silentLogger, solid } from '../src/index.ts';
+import { compileProject, composition, createRenderer, defineSegment, silentLogger, solid, text, type Source, type TextStyle } from '../src/index.ts';
 import { parseProject, projectDefinitions, setParameter, type ProjectSegment, type VideoProject } from '@tensorworks-net/tenvideo/project';
 import { near, noFfmpeg, pixel } from './helpers.ts';
 
@@ -52,6 +52,26 @@ test('custom async scripts, forward references and a shared matte are built once
   assert.equal(calls, 1);
   near(await pixel(comp, 1, 16, 8), [255, 0, 0, 255]);
   near(await pixel(comp, 2.5, 1, 8), [0, 0, 0, 0]);
+});
+
+test('text is drawn in the font the host resolves, with its weight and style, and by its name without a host', async () => {
+  const title = { ...red, script: 'text', values: { text: 'mmmm', size: 12, font: 'Source Sans 3', weight: 700, italic: true } };
+  const asked: unknown[] = [];
+  const comp = await compileProject(film(title), { resolveFont: async (family, { text, weight, italic }) => { asked.push([family, text, weight, italic]); return 'monospace'; } });
+  assert.deepEqual(asked, [['Source Sans 3', 'mmmm', 700, true]]);
+  // (each frame as text() itself draws it)
+  const drawn = async (source: Source, time: number) => {
+    const renderer = await createRenderer(source, { log: silentLogger });
+    try { return Buffer.from((await renderer.frame(Math.round(time * renderer.fps))).ctx.getImageData(0, 0, 32, 16).data); } finally { await renderer.close(); }
+  };
+  const like = (style: TextStyle) => composition({ size: [32, 16], fps: 20, duration: 1, layers: [text('mmmm', { size: 12, ...style })] });
+  const expected = await drawn(like({ font: 'monospace', weight: 700, italic: true }), 0);
+  assert.ok(expected.some(byte => byte), 'nothing was drawn');
+  assert.deepEqual(await drawn(comp, 1.5), expected);
+  assert.notDeepEqual(await drawn(like({ font: 'monospace' }), 0), expected);
+  const plain = await compileProject(film({ ...title, values: { text: 'mmmm', size: 12, font: 'monospace' } }));
+  assert.deepEqual(await drawn(plain, 1.5), await drawn(like({ font: 'monospace' }), 0));
+  for (const font of ['', ' Lato', 'Lato, Arial', '"Lato"', 'La\nto', 4]) assert.throws(() => parseProject(film({ ...title, values: { text: '', font } })), /a.font: expected the name of one font family/);
 });
 
 test('audio resolves once, crosses at the join and carries track and segment gain', { skip: noFfmpeg }, async () => {

@@ -51,7 +51,7 @@ export type Parameter = {
   | { type: 'number' | 'animated'; min?: number; max?: number }
   | { type: 'choice'; options: readonly string[] }
   | { type: 'asset'; kind: ProjectAsset['kind'] }
-  | { type: 'string' | 'color' | 'boolean' | 'box' | 'ease' | 'segment' | 'json' }
+  | { type: 'string' | 'font' | 'color' | 'boolean' | 'box' | 'ease' | 'segment' | 'json' }
 );
 
 export interface SegmentDefinition {

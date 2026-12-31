@@ -3,7 +3,7 @@ import { composition, group, type Composition } from '../group.ts';
 import { layer, type Layer } from '../layer.ts';
 import { sequence, type SequenceItem } from '../sequence.ts';
 import { isTransition } from '../transitions/transition.ts';
-import type { ProjectAsset, ProjectSegment, VideoProject } from './model.ts';
+import type { Json, ProjectAsset, ProjectSegment, VideoProject } from './model.ts';
 import { projectScripts, type SegmentResult, type SegmentScript } from './scripts.ts';
 import { planProject } from './validate.ts';
 import { automation, check, finite, identifier, projectEase } from './values.ts';
@@ -11,7 +11,13 @@ import { automation, check, finite, identifier, projectEase } from './values.ts'
 export interface ProjectOptions {
   scripts?: readonly SegmentScript[];   // in addition to the built-ins
   resolveAsset?: (asset: ProjectAsset) => string | Promise<string>;
+  // What to draw a named family with, as `font` of text() has it. The segment's other values are given too, since the files
+  // needed can depend on its text, weight and italic. By default a family that is installed or registered under that name.
+  resolveFont?: (family: string, values: Readonly<Record<string, Json>>) => string | Promise<string>;
 }
+
+const GENERIC = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui)$/;
+const installed = (family: string) => GENERIC.test(family) ? family : `"${family}", sans-serif`;
 
 // Assemble consecutive joins into one sequence. All other layers retain their absolute times,
 // including gaps and intentional overlaps on the same track.
@@ -72,6 +78,7 @@ export async function compileProject(input: VideoProject, options: ProjectOption
           break;
         }
         case 'ease': resolved[name] = projectEase(value); break;
+        case 'font': resolved[name] = await (options.resolveFont ?? installed)(value as string, values); break;
         case 'animated':
           resolved[name] = automation(value, field, segment.duration, (key, output) => {
             const producer = nodes.get(key)!.segment, signal = results.get(key)!.outputs![output];

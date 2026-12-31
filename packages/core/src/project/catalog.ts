@@ -18,7 +18,8 @@ const transform = {
 export const builtins = {
   solid: { id: 'solid', kind: 'layer', parameters: { color: { type: 'color' }, opacity } },
   text: { id: 'text', kind: 'layer', parameters: {
-    text: { type: 'string' }, size: { type: 'number', min: 1, default: 64 },
+    text: { type: 'string' }, font: { type: 'font', default: 'sans-serif' }, size: { type: 'number', min: 1, default: 64 },
+    weight: { type: 'number', min: 1, max: 1000, default: 400 }, italic: { type: 'boolean', default: false },
     color: { type: 'color', default: '#ffffff' }, background: { type: 'color', default: 'transparent' }, ...transform
   } },
   video: { id: 'video', kind: 'layer', parameters: { asset: { type: 'asset', kind: 'video' }, fit, ...playback, ...transform } },

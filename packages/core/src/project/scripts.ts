@@ -54,7 +54,7 @@ export const projectScripts: readonly SegmentScript[] = [
   defineSegment(builtins.solid, ({ color, opacity }) => ({ layer: layer(solid(color), { opacity }) })),
   defineSegment(builtins.text, (values, { project }) => {
     const background = values.background === 'transparent' ? undefined : { fill: values.background };
-    return { layer: layer(text(values.text, { size: values.size, fill: values.color, background }), placement(values, project)) };
+    return { layer: layer(text(values.text, { font: values.font, size: values.size, weight: values.weight, italic: values.italic, fill: values.color, background }), placement(values, project)) };
   }),
   defineSegment(builtins.image, (values, { project }) => ({
     layer: layer(image(values.asset), { fit: values.fit, ...placement(values, project) })

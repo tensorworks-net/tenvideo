@@ -71,6 +71,8 @@ export function validColor(value: unknown): boolean {
 export function validateLiteral(field: Parameter, value: unknown): void {
   switch (field.type) {
     case 'string': check(typeof value === 'string', 'expected text'); break;
+    // One family by its name, as in 'Source Sans 3', which can stand between quotation marks. No list and no CSS.
+    case 'font': check(typeof value === 'string' && /^[^"\\,\p{C}]+$/u.test(value) && value.trim() === value, 'expected the name of one font family'); break;
     case 'boolean': check(typeof value === 'boolean', 'expected a boolean'); break;
     case 'color': check(validColor(value), 'invalid color'); break;
     case 'choice': check(typeof value === 'string' && field.options.includes(value), 'invalid choice'); break;

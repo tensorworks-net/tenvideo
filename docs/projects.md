@@ -35,6 +35,7 @@ The `/project` entry point runs in browsers and Node. `parseProject` accepts dec
 - Tracks and their segments draw in array order, bottom first. Gaps and overlaps are allowed. A transition sits between two adjacent layer segments on the same track and spans their exact overlap. It uses the existing sequence compositor and audio crossfade. Consecutive transitions cannot overlap.
 - A track can hold picture and sound together. `volume` scales its sound. `muted` excludes the track from the mix, and setting `solo` on any track selects just the solo tracks. Other segments can still reference their outputs.
 - Declare assets as `assets: [{ id: 'take', kind: 'video' }]` and reference them with `values: { asset: 'take' }`. Supply `resolveAsset(asset)` to `compileProject`. Resolve ids through the host's authorized asset map. Never use a project-provided id or name directly as a path or URL. The resolver runs once per needed id per compilation.
+- A text segment names one font family in `font`, with a `weight` from 1 to 1000 and `italic`. By default that is a family installed on the render machine or registered with `loadFont()` or `googleFont()`. Supply `resolveFont(family, values)` to `compileProject` to draw with the same files as the editor's preview. Register the files there and return a `font` for `text()`, such as `'"Title Latin", "Title Greek"'` for a font divided by alphabet. `values` holds the segment's other values, including its text, weight and italic.
 
 ## Scripts and values
 
@@ -59,6 +60,7 @@ The builder receives resolved values and `{ project, segment }`. It may be async
 | Parameter type | Saved value | Builder receives |
 | --- | --- | --- |
 | `number`, `boolean`, `string`, `color`, `choice` | Literal, checked against bounds or options where applicable | Literal |
+| `font` | Name of one font family | CSS font list from the host's `resolveFont`, or the name with a `sans-serif` fallback |
 | `ease` | Named easing or four cubic Bézier coordinates | Easing function |
 | `box` | Left, top, right and bottom in source pixels | Four coordinates |
 | `asset` | Declared asset id of the required kind | Host-resolved path |

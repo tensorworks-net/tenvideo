@@ -7,6 +7,7 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 ### @tensorworks-net/tenvideo
 
 - [Editable projects](docs/projects.md) store tracks, script instances and parameter automation as JSON. `compileProject()` builds a composition using host-provided scripts and assets.
+- Text in editable projects has a `font`, `weight` and `italic`. `compileProject()` takes `resolveFont` for hosts that draw with font files of their own, and scripts can declare `font` parameters.
 - The browser entry points `/project` and `/editor` expose the project model, validation and a sandboxed iframe connection for application-provided parameter editors.
 
 ### @tensorworks-net/tenvideo-desktop
