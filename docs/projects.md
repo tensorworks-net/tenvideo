@@ -31,7 +31,7 @@ await render(await compileProject(next), { out: 'push.mp4' });
 
 The `/project` entry point runs in browsers and Node. `parseProject` accepts decoded JSON and validates the entire project. `setParameter` returns a new validated snapshot, preserving the previous one for undo. For structural changes, edit a copy of the tracks and pass the result through `parseProject`. The renderer uses the same validation before resolving media or running scripts.
 
-- All times are seconds. A segment occupies the interval from `start` up to but excluding `start + duration`. The project duration cuts off the mix. Segment ids are unique across tracks.
+- All times are seconds. A segment occupies the interval from `start` up to but excluding `start + duration`. The project duration cuts off the mix. Segment ids are unique across tracks. Tracks and segments can each have a `name`, which is only for people.
 - `width` and `height` are the units everything in the project is placed in. `scale` is how many pixels each becomes when it is rendered: `1.5` renders a 1280×720 project at 1920×1080 with nothing in it moved. A render's own `scale`, `width` or `height` comes first.
 - Tracks and their segments draw in array order, bottom first. Gaps and overlaps are allowed. A transition sits between two adjacent layer segments on the same track and spans their exact overlap. It uses the existing sequence compositor and audio crossfade. Consecutive transitions cannot overlap.
 - A track can hold picture and sound together. `volume` scales its sound. `muted` excludes the track from the mix, and setting `solo` on any track selects just the solo tracks. Other segments can still reference their outputs.

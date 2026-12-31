@@ -142,6 +142,7 @@ export function planProject(input: unknown, definitions: readonly SegmentDefinit
     for (const segment of track.segments as readonly ProjectSegment[]) {
       check(object(segment) && identifier(segment.id), 'invalid segment id');
       check(!nodes.has(segment.id), 'duplicate segment id: ' + segment.id);
+      check(segment.name === undefined || typeof segment.name === 'string', segment.id + ': invalid name');
       check(identifier(segment.script), segment.id + ': invalid script id');
       const definition = scripts.get(segment.script);
       check(definition, segment.id + ': unknown script ' + segment.script);

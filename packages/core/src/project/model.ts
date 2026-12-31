@@ -29,6 +29,7 @@ export interface ProjectScript {
 
 export interface ProjectSegment {
   id: string;
+  name?: string;    // for people only
   script: string;
   start: number;
   duration: number;

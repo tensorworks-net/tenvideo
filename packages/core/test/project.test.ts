@@ -25,13 +25,15 @@ test('JSON round trip, absolute gaps, easing edits and actual transition pixels'
   assert.deepEqual(original, scene);
 });
 
-test('a project is rendered at its own scale unless the render asks for a size', async () => {
+test('a project names its segments, and is rendered at its own scale unless the render asks for a size', async () => {
   const comp = await compileProject({ ...scene, scale: 1.5 });
   for (const [options, size] of [[{}, [48, 24]], [{ scale: 1 }, [32, 16]], [{ height: 32 }, [64, 32]]] as const) {
     const renderer = await createRenderer(comp, { ...options, log: silentLogger });
     assert.deepEqual([renderer.width, renderer.height], size);
     await renderer.close();
   }
+  assert.equal(parseProject(film({ ...red, name: 'Opening' })).tracks[0].segments[0].name, 'Opening');
+  assert.throws(() => parseProject(film({ ...red, name: 3 as never })), /invalid name/);
   for (const scale of [0, -1, '2']) assert.throws(() => parseProject({ ...scene, scale }), /scale/);
 });
 
