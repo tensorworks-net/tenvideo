@@ -20,6 +20,7 @@ layer(spektra({ brand: 'AURORA', colors: ['#f0abfc', '#c4b5fd'] }), { effects: [
 
 | | |
 |---|---|
+| [`project.ts`](project.ts) | an [editable JSON timeline](project.json) with a wipe, a tracked outline, titles, automation and synthesized chords. See [editable projects](../docs/projects.md) |
 | [`hello.ts`](hello.ts) | the smallest useful composition: a background and a title that arrives and leaves |
 | [`layers.ts`](layers.ts) | blend modes, a matte, frosted glass, a path drawn on, an adjustment layer |
 | [`transitions.ts`](transitions.ts) | a sequence through every transition, with looping generated music |

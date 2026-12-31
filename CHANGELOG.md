@@ -4,6 +4,11 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 
 ## Unreleased
 
+### @tensorworks-net/tenvideo
+
+- [Editable projects](docs/projects.md) store tracks, script instances and parameter automation as JSON. `compileProject()` builds a composition using host-provided scripts and assets.
+- The browser entry points `/project` and `/editor` expose the project model, validation and a sandboxed iframe connection for application-provided parameter editors.
+
 ### @tensorworks-net/tenvideo-desktop
 
 - `desktop()` records scripted Linux app interactions on a private Xvfb display and saves the frames, input events and markers for playback.
@@ -13,6 +18,7 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 
 New package: follow a moving target through a clip, and draw with its outline.
 
+- `subjectScript()` adds a tracking segment to editable projects. Its `subjectDefinition` is available separately from `/project` for browsers.
 - `track()`: the target is pointed out in one frame (`box`, `points`, `not`, `at`; or several frames with `prompts`) and followed through the clip, forward and backward, by SAM 2.1 run with ONNX Runtime from TypeScript: on the GPU through ONNX Runtime's WebGPU backend, on the processor otherwise (`device`). `from` and `to` track part of a clip. No Python at render time; `scripts/export-sam2-onnx.py` converts one of Meta's checkpoints to the four ONNX files once
 - Tracks are cached per clip, target and model; `keep` puts one in a file to commit with a project, read without the model; `loadTrack()`, `saveTrack()`
 - `Tracked`: `shape()` (outlines, bounds, center, area, `present`), `path()` with `grow`, `point()` (a place on the target as an animation, optionally smoothed), `clip()` (its shape as a layer's mask), `present()`, `range`. Outlines are found between the mask's samples and can be drawn finer or smoother (`smooth`, `detail`, `specks`, `holes`, `steady`)

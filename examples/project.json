@@ -1,0 +1,32 @@
+{
+  "version": 1, "width": 960, "height": 540, "fps": 30, "duration": 8,
+  "assets": [{ "id": "rink", "kind": "video" }],
+  "tracks": [
+    { "id": "picture", "segments": [
+      { "id": "slate", "script": "solid", "start": 0, "duration": 2, "values": { "color": "#121e34" } },
+      { "id": "cut", "script": "transition", "start": 1, "duration": 1,
+        "values": { "effect": "wipe", "ease": [0.65, 0, 0.35, 1] } },
+      { "id": "jump", "script": "video", "start": 1, "duration": 7, "values": { "asset": "rink", "volume": 0 } }
+    ] },
+    { "id": "tracking", "segments": [
+      { "id": "edge", "script": "subject", "start": 1, "duration": 7,
+        "values": { "asset": "rink", "subject": [467, 123, 617, 490], "effect": "outline",
+          "color": "#94ffed", "glow": 12, "opacity": { "segment": "reveal", "output": "value" } } }
+    ] },
+    { "id": "titles", "segments": [
+      { "id": "title", "script": "text", "start": 0, "duration": 1.5,
+        "values": { "text": "Triple Axel", "opacity": { "keyframes": [
+          { "at": 0, "value": 0 }, { "at": 0.3, "value": 1 }, { "at": 1, "value": 1 }, { "at": 1.5, "value": 0 }
+        ] } } },
+      { "id": "credit", "script": "text", "start": 2, "duration": 6,
+        "values": { "text": "Video by FloweringDagwood · Wikimedia Commons · CC BY 4.0", "size": 16, "y": 0.94, "background": "#121e34d9" } }
+    ] },
+    { "id": "music", "volume": 0.6, "segments": [
+      { "id": "score", "script": "chords", "start": 0, "duration": 8, "values": { "bpm": 120 } }
+    ] },
+    { "id": "automation", "segments": [
+      { "id": "reveal", "script": "control", "start": 2, "duration": 6,
+        "values": { "value": { "keyframes": [{ "at": 0, "value": 0 }, { "at": 0.4, "value": 1, "ease": "easeOutQuad" }] } } }
+    ] }
+  ]
+}

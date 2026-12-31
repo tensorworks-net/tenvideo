@@ -34,6 +34,8 @@ npx tenvideo render hello.ts                                      # → out/hell
 npx tenvideo render hello.ts --set title="Launch day" --set seconds=6
 ```
 
+For an editable timeline, [save a project as JSON](docs/projects.md) and use `compileProject()` to turn it into a composition. The browser can inspect script parameters and validate edits without loading the renderer.
+
 Use `--profile production` for 2× supersampling and 10-bit HEVC delivery. Use `--profile master` for 4× supersampling and ProRes 4444 editing masters. See [render profiles](docs/guide.md#render-profiles) for overrides and memory requirements.
 
 [Scripts you can reuse](docs/guide.md#scripts-you-can-reuse) in the guide shows the pattern in full, and [`examples/remix.ts`](examples/remix.ts) is a film made only of parts imported from the other examples.

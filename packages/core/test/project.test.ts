@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { compileProject, createRenderer, defineSegment, silentLogger, solid } from '../src/index.ts';
+import { parseProject, projectDefinitions, setParameter, type ProjectSegment, type VideoProject } from '@tensorworks-net/tenvideo/project';
+import { near, noFfmpeg, pixel } from './helpers.ts';
+
+const film = (...segments: ProjectSegment[]): VideoProject => ({
+  version: 1, width: 32, height: 16, fps: 20, duration: 5, tracks: [{ id: 'main', segments }]
+});
+const red = { id: 'a', start: 1, duration: 2, script: 'solid', values: { color: 'red' } };
+const blue = { ...red, id: 'b', start: 2, values: { color: 'blue' } };
+const joinClips = { id: 'cut', script: 'transition', start: 2, duration: 1 };
+const scene = film(red, joinClips, blue);
+
+test('JSON round trip, absolute gaps, easing edits and actual transition pixels', async () => {
+  const original = parseProject(JSON.parse(JSON.stringify(scene)), JSON.parse(JSON.stringify(projectDefinitions)));
+  const edited = setParameter(original, projectDefinitions, 'cut', 'ease', [0, 0, 1, 0]);
+  const before = await compileProject(original), after = await compileProject(edited);
+  near(await pixel(before, 2.5, 8, 8), [128, 0, 128, 255]);
+  near(await pixel(after, 2.5, 8, 8), [223, 0, 32, 255]);
+  near(await pixel(after, 0.5, 8, 8), [0, 0, 0, 0]);
+  near(await pixel(after, 3.5, 8, 8), [0, 0, 255, 255]);
+  near(await pixel(after, 4, 8, 8), [0, 0, 0, 0]);
+  assert.deepEqual(original, scene);
+});
+
+test('overlap, solo, muted dependencies, numeric outputs and keyframes in producer time', async () => {
+  const project = film(red);
+  const input = { segment: 'drive', output: 'value' };
+  const layer = { ...blue, start: 0, duration: 4, values: { color: 'blue', opacity: { op: 'multiply', left: input, right: 0.5 } } };
+  const drive: ProjectSegment = { id: 'drive', script: 'control', start: 1, duration: 2,
+    values: { value: { keyframes: [{ at: 0, value: 0 }, { at: 2, value: 1, ease: 'easeInQuad' }] } } };
+  const comp = await compileProject({ ...project, tracks: [
+    { ...project.tracks[0], solo: true }, { id: 'overlay', solo: true, segments: [layer] },
+    { id: 'signals', muted: true, segments: [drive] },
+    { id: 'excluded', segments: [{ ...blue, id: 'hidden' }] }
+  ] });
+  near(await pixel(comp, 2, 8, 8), [223, 0, 32, 255]);
+  near(await pixel(comp, 3, 8, 8), [0, 0, 0, 0]);
+});
+
+test('custom async scripts, forward references and a shared matte are built once', async () => {
+  let calls = 0;
+  const script = defineSegment({ id: 'stencil', kind: 'layer', parameters: { width: { type: 'number', default: 8 } } },
+    async ({ width }) => { calls++; return { layer: solid('white', { size: [width, 16] }) }; });
+  const mask = { id: 'masked', script: 'mask', start: 0, duration: 2, values: { source: 'a', mask: 'shape' } };
+  const project = film(mask, { ...mask, id: 'second', start: 2 });
+  const comp = await compileProject({ ...project, tracks: [...project.tracks,
+    { id: 'refs', muted: true, segments: [red, { id: 'shape', script: 'stencil', start: 0, duration: 2 }] }
+  ] }, { scripts: [script] });
+  assert.equal(calls, 1);
+  near(await pixel(comp, 1, 16, 8), [255, 0, 0, 255]);
+  near(await pixel(comp, 2.5, 1, 8), [0, 0, 0, 0]);
+});
+
+test('audio resolves once, crosses at the join and carries track and segment gain', { skip: noFfmpeg }, async () => {
+  let calls = 0;
+  const clip = { ...red, script: 'audio', values: { asset: 'music', trim: 0.25, volume: 'progress' } };
+  const project = film(clip, joinClips, { ...clip, id: 'other', start: 2 });
+  const comp = await compileProject({ ...project, assets: [{ id: 'music', kind: 'audio' }],
+    tracks: [{ ...project.tracks[0], volume: 0.4 }] }, {
+    resolveAsset: () => { calls++; return join(import.meta.dirname, '../../../examples/assets/speech.m4a'); }
+  });
+  const renderer = await createRenderer(comp, { log: silentLogger });
+  try {
+    const [a, b] = renderer.audio();
+    assert.equal(calls, 1);
+    assert.deepEqual([a.start, a.trim, a.volume, a.envelope!(1), a.fadeOut, b.start, b.fadeIn], [1, 0.25, 0.4, 0.5, 1, 2, 1]);
+  } finally { await renderer.close(); }
+});
+
+test('bad inputs fail before scripts or asset resolvers run', async () => {
+  const parse = (input: unknown) => parseProject(input, projectDefinitions);
+  assert.throws(() => parse({ ...scene, version: 2 }), /version/);
+  assert.throws(() => parse(film(red, red)), /duplicate/);
+  assert.throws(() => parse(film({ ...red, duration: Infinity })), /JSON/);
+  assert.throws(() => parse(film({ ...red, script: 'constructor' })), /unknown script/);
+  assert.throws(() => parse(film(red, { ...joinClips, start: 1.5 }, blue)), /overlap/);
+  assert.throws(() => parse(film({ ...red, values: { color: 'red', opacity: 'process.exit()' } })), /expression/);
+  assert.throws(() => setParameter(scene, projectDefinitions, 'cut', 'ease', 'constructor'), /cut.ease/);
+  assert.throws(() => setParameter(scene, projectDefinitions, 'cut', 'ease', [2, 0, 1, 1]), /cut.ease/);
+  assert.throws(() => setParameter(scene, projectDefinitions, 'a', '__proto__', {}), /unknown parameter/);
+  assert.throws(() => setParameter(scene, projectDefinitions, 'a', 'opacity', 1.5), /range/);
+  assert.throws(() => setParameter(scene, projectDefinitions, 'a', 'opacity', { segment: 'b', output: 'value' }), /unknown output/);
+  assert.throws(() => setParameter(scene, projectDefinitions, 'a', 'opacity', { keyframes: [{ at: 2, value: 1 }, { at: 1, value: 0 }] }), /backwards/);
+  const audio = { id: 'sound', script: 'audio', start: 0, duration: 1, values: { asset: 'speech' } };
+  await assert.rejects(compileProject(film(audio)), /declared audio/);
+  const assets = [{ id: 'speech', kind: 'audio' }] as const;
+  await assert.rejects(compileProject({ ...film(audio), assets }), /no file resolved/);
+  const signal = (id: string, segment: string) => ({ id, script: 'control', start: 0, duration: 1, values: { value: { segment, output: 'value' } } });
+  await assert.rejects(compileProject({ ...film(audio, signal('x', 'y'), signal('y', 'x')), assets },
+    { resolveAsset: () => assert.fail('resolver ran') }), /cyclic/);
+});

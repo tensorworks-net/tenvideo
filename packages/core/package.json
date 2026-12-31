@@ -13,6 +13,8 @@
   "bin": { "tenvideo": "dist/cli.js" },
   "exports": {
     ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./project": { "source": "./src/project/index.ts", "types": "./dist/project/index.d.ts", "default": "./dist/project/index.js" },
+    "./editor": { "source": "./src/project/editor.ts", "types": "./dist/project/editor.d.ts", "default": "./dist/project/editor.js" },
     "./package.json": "./package.json"
   },
   "files": ["dist", "README.md", "LICENSE"],

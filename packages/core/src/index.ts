@@ -86,3 +86,8 @@ export { consoleLogger, silentLogger } from './log.ts';
 export { candidateExports, compositionFrom, importModule, isCompositionRef, loadComposition, mergeOptions, modulePath, optionFields, readOptions, setOption, type CompositionRef, type OptionField } from './load.ts';
 export { defaultConcurrency, parallelFrames, planChunks, type ParallelFrame, type ParallelOptions } from './parallel.ts';
 export { startPreview, type Preview, type PreviewOptions, type PreviewState } from './preview/server.ts';
+
+// ---- editable projects ----
+export * from './project/index.ts';
+export { compileProject, type ProjectOptions } from './project/compile.ts';
+export { defineSegment, projectScripts, type SegmentContext, type SegmentResult, type SegmentScript, type SegmentValues } from './project/scripts.ts';

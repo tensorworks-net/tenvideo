@@ -1,0 +1,114 @@
+# Editable projects
+
+A project is a versioned JSON document. A segment names a script installed by the render host and supplies values for it. The host can send the script definitions to a browser without sending the code, asset paths or a rendering backend. A saved project can render with no browser running.
+
+Try [the example project](../examples/project.json) with its [host module](../examples/project.ts).
+
+```sh
+npm run tenvideo -- render examples/project.ts
+npm run tenvideo -- still examples/project.ts --at 3
+```
+
+The example uses a saved subject track, an animated outline, a wipe and a custom music script. Change the wipe's `ease` or switch the subject's `effect` to `"spotlight"` and render again. Selecting a different subject requires a [tracking model](../packages/track/README.md#the-model).
+
+## From a timeline to a composition
+
+```ts
+import { compileProject, render } from '@tensorworks-net/tenvideo';
+import { parseProject, projectDefinitions, setParameter } from '@tensorworks-net/tenvideo/project';
+
+const project = parseProject({
+  version: 1, width: 1280, height: 720, fps: 30, duration: 5,
+  tracks: [{ id: 'picture', segments: [
+    { id: 'a', script: 'solid', start: 0, duration: 3, values: { color: '#202a40' } },
+    { id: 'cut', script: 'transition', start: 2, duration: 1, values: { effect: 'push' } },
+    { id: 'b', script: 'solid', start: 2, duration: 3, values: { color: '#41b892' } }
+  ] }]
+});
+const next = setParameter(project, projectDefinitions, 'cut', 'ease', [0.65, 0, 0.35, 1]);
+await render(await compileProject(next), { out: 'push.mp4' });
+```
+
+The `/project` entry point runs in browsers and Node. `parseProject` accepts decoded JSON and validates the entire project. `setParameter` returns a new validated snapshot, preserving the previous one for undo. For structural changes, edit a copy of the tracks and pass the result through `parseProject`. The renderer uses the same validation before resolving media or running scripts.
+
+- All times are seconds. A segment occupies the interval from `start` up to but excluding `start + duration`. The project duration cuts off the mix. Segment ids are unique across tracks.
+- Tracks and their segments draw in array order, bottom first. Gaps and overlaps are allowed. A transition sits between two adjacent layer segments on the same track and spans their exact overlap. It uses the existing sequence compositor and audio crossfade. Consecutive transitions cannot overlap.
+- A track can hold picture and sound together. `volume` scales its sound. `muted` excludes the track from the mix, and setting `solo` on any track selects just the solo tracks. Other segments can still reference their outputs.
+- Declare assets as `assets: [{ id: 'take', kind: 'video' }]` and reference them with `values: { asset: 'take' }`. Supply `resolveAsset(asset)` to `compileProject`. Resolve ids through the host's authorized asset map. Never use a project-provided id or name directly as a path or URL. The resolver runs once per needed id per compilation.
+
+## Scripts and values
+
+The [built-in definitions](../packages/core/src/project/catalog.ts) describe video, image, audio, text, solid, adjustment, mask, transition and control segments. Position `x` and `y` are fractions of the composition dimensions. Trim is in source seconds. A script can use any of the existing Tenvideo sources and effects.
+
+```ts
+import { defineSegment, layer, solid } from '@tensorworks-net/tenvideo';
+
+const wash = defineSegment({
+  id: 'wash.v1', kind: 'layer',
+  parameters: {
+    tint: { type: 'color', default: '#27415b' },
+    strength: { type: 'animated', min: 0, max: 1, default: 0.4 }
+  }
+}, ({ tint, strength }) => ({ layer: layer(solid(tint), { opacity: strength }) }));
+```
+
+Register `scripts: [wash]` in `compileProject`. Give the editor `[...projectDefinitions, wash.definition]`. Pin a new id for incompatible changes to a script. The host installs trusted TypeScript implementations. Projects cannot import modules. Treat uploaded code separately from project data and apply resource limits when rendering untrusted projects.
+
+The builder receives resolved values and `{ project, segment }`. It may be async. Return a layer or source as `{ layer }`, a transition of the specified duration as `{ transition }`, or named numeric signals as `{ outputs }` for a control. Layers can also publish signals. Declare the names in the definition's `outputs`. The compiler builds each needed segment once, following references in dependency order. Missing or cyclic references fail validation.
+
+| Parameter type | Saved value | Builder receives |
+| --- | --- | --- |
+| `number`, `boolean`, `string`, `color`, `choice` | Literal, checked against bounds or options where applicable | Literal |
+| `ease` | Named easing or four cubic Bézier coordinates | Easing function |
+| `box` | Left, top, right and bottom in source pixels | Four coordinates |
+| `asset` | Declared asset id of the required kind | Host-resolved path |
+| `segment` | Id of a layer segment | A copy placed at local time zero, useful for mattes |
+| `animated` | Number, keyframes, expression or output reference | Number or function of local time |
+| `json` | Arbitrary JSON | Data whose domain rules the script must check |
+
+Animated parameters accept the following forms. A keyframe's easing applies on arrival. An output uses project time to align segments and reads as zero outside the producer. Expressions support `time`, `progress`, numeric constants, output references and the binary operations `add`, `subtract`, `multiply`, `min` and `max`. Parameter bounds also clamp computed values.
+
+```json
+{
+  "opacity": { "keyframes": [{ "at": 0, "value": 0 }, { "at": 1, "value": 1, "ease": "easeOutQuad" }] },
+  "rotation": { "op": "multiply", "left": "progress", "right": 360 },
+  "scale": { "segment": "pulse", "output": "value" }
+}
+```
+
+## Private editor integration
+
+The optional `/editor` adapter owns the iframe connection. The app supplies the timeline, controls, self-contained editor documents, selection, preview images, persistence and undo. A parameter's `editor` is a lookup key in a trusted host registry. Projects supply no HTML.
+
+```ts
+import { mountParameterEditor } from '@tensorworks-net/tenvideo/editor';
+
+let current = project;
+const editor = mountParameterEditor(container, {
+  definitions: projectDefinitions,
+  documents: new Map([['easing', curveEditorHtml]]),
+  segment: 'cut', parameter: 'ease',
+  read: () => current,
+  commit: next => { current = next; }
+});
+```
+
+The adapter sets `sandbox="allow-scripts"`, restricts resource loading with CSP and transfers a private message port to the frame. Use only host-approved documents. Supply a stable project snapshot from `read` and replace it synchronously on commit. Call `editor.refresh()` on external changes or undo and `editor.close()` when leaving the selection.
+
+Inside a document, listen for the connection from the parent. The host sends only the field description, value, revision and optional context. For a first selection, the field can be missing in the draft. Its initial value is then undefined unless it has a default. The proposed change must produce a valid project. Send one change per revision and wait for the next state before sending another. An invalid value gets an `invalid` response with the same revision. Stale changes are ignored. The host fixes the destination segment and field when mounting.
+
+```js
+window.addEventListener('message', event => {
+  if (event.source !== parent || event.data?.type !== 'tenvideo:connect' || event.data.version !== 1) return;
+  const [port] = event.ports;
+  port.onmessage = ({ data }) => {
+    if (data.type === 'state') {
+      showValue(data.value, data.context, value => {
+        port.postMessage({ type: 'change', revision: data.revision, value });
+      });
+    }
+  };
+});
+```
+
+For tracking, add `subjectDefinition` from `@tensorworks-net/tenvideo-track/project` to the browser catalogue and `subjectScript()` from `@tensorworks-net/tenvideo-track` to the renderer. Register a `subject-box` document and pass the selected frame through `context()`, for example as a data URL with the source dimensions. Return a box in source pixels. The `at` value is in seconds from the segment start. Match the video's start, trim and fit for an overlay. The tracker caches the requested range and selection independently of outline, aura, spotlight or mask styling.

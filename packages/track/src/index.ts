@@ -14,3 +14,5 @@ export { aura, focusLines, ink, outline, silhouette, spotlight, trail, type Aura
 export { contours, inside, normals, resample, smooth, tidy, type Outline, type TidyOptions } from './contour.ts';
 export { readTrack, writeTrack, type MatteData, type TrackData } from './store.ts';
 export { loadMatte, loadModel, matteDir, modelDir, type Device, type MatteModel, type Model } from './model.ts';
+export { subjectDefinition } from './definition.ts';
+export { subjectScript, type SubjectTracker } from './segment.ts';

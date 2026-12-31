@@ -12,6 +12,7 @@
   "engines": { "node": ">=22.18" },
   "exports": {
     ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./project": { "source": "./src/definition.ts", "types": "./dist/definition.d.ts", "default": "./dist/definition.js" },
     "./package.json": "./package.json"
   },
   "files": ["dist", "scripts/export-*.py", "README.md", "LICENSE"],
