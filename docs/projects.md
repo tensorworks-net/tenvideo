@@ -80,7 +80,7 @@ Animated parameters accept the following forms. A keyframe's easing applies on a
 
 ## Private editor integration
 
-The optional `/editor` adapter owns the iframe connection. The app supplies the timeline, controls, self-contained editor documents, selection, preview images, persistence and undo. A parameter's `editor` is a lookup key in a trusted host registry. Projects supply no HTML.
+The optional `/editor` adapter owns the iframe connection. The app supplies the timeline, controls, self-contained editor documents, selection, preview images, persistence and undo. A parameter's `editor` is a lookup key in a trusted host registry. Projects supply no HTML. Most parameters need none: the app can draw its own field from the type, for numbers, text, colors, choices and the like. Name an `editor` where a plain field isn't enough, such as for an easing curve or a subject picked in a frame.
 
 ```ts
 import { mountParameterEditor } from '@tensorworks-net/tenvideo/editor';
