@@ -11,7 +11,7 @@ import { text } from '../sources/text.ts';
 import { video } from '../sources/video.ts';
 import { crossfade, dip, push, wipe, type Transition } from '../transitions/index.ts';
 import { builtins } from './catalog.ts';
-import type { Json, Parameter, ProjectSegment, SegmentDefinition, SubjectBox, VideoProject } from './model.ts';
+import type { Json, Parameter, ProjectSegment, SegmentDefinition, SubjectBox, Target, VideoProject } from './model.ts';
 
 type Resolved<P extends Parameter> =
   P extends { type: 'choice'; options: readonly (infer T)[] } ? T :
@@ -20,6 +20,7 @@ type Resolved<P extends Parameter> =
   P extends { type: 'boolean' } ? boolean :
   P extends { type: 'ease' } ? Ease :
   P extends { type: 'box' } ? SubjectBox :
+  P extends { type: 'target' } ? Target | null :
   P extends { type: 'segment' } ? Layer :
   P extends { type: 'json' } ? Json : string;
 

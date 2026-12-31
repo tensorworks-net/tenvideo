@@ -15,4 +15,4 @@ export { contours, inside, normals, resample, smooth, tidy, type Outline, type T
 export { readTrack, writeTrack, type MatteData, type TrackData } from './store.ts';
 export { loadMatte, loadModel, matteDir, modelDir, type Device, type MatteModel, type Model } from './model.ts';
 export { subjectDefinition } from './definition.ts';
-export { subjectScript, type SubjectTracker } from './segment.ts';
+export { objectScript, subjectScript, type SubjectTracker } from './segment.ts';

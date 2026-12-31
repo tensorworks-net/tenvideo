@@ -42,4 +42,15 @@ export const builtins = {
   control: { id: 'control', kind: 'control', parameters: { value: { type: 'animated' } }, outputs: ['value'] }
 } as const satisfies Record<string, SegmentDefinition>;
 
+// A video with an effect on one thing in it, followed as it moves. Not one of the built-ins, since following takes a
+// model: a host gives the renderer objectScript() of @tensorworks-net/tenvideo-track for it.
+export const objectDefinition = {
+  id: 'object', kind: 'layer', parameters: {
+    ...builtins.video.parameters,
+    target: { type: 'target', default: null, editor: 'object', label: 'Object' },
+    effect: { type: 'choice', options: ['outline', 'spotlight', 'cutout'], default: 'outline' },
+    color: { type: 'color', default: '#ffffff' }
+  }
+} as const satisfies SegmentDefinition;
+
 export const projectDefinitions: readonly SegmentDefinition[] = Object.values(builtins);

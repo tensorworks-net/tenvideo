@@ -5,6 +5,9 @@ import type { EaseName } from '../ease.ts';
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
 export type ProjectEase = EaseName | readonly [number, number, number, number];
 export type SubjectBox = readonly [left: number, top: number, right: number, bottom: number];
+// Something pointed out in one frame of a video: when, in seconds into its file, and a box round it, in source pixels.
+// `outline` is its edge in that frame as closed lines of x, y, x, y…, for an editor to draw. A tracker needs only the box.
+export type Target = { at: number; box: SubjectBox; outline?: readonly (readonly number[])[] };
 export type Expression = number | 'time' | 'progress' | { segment: string; output: string }
   | { op: 'add' | 'subtract' | 'multiply' | 'min' | 'max'; left: Expression; right: Expression };
 export type Automation = Expression | { keyframes: readonly { at: number; value: number; ease?: ProjectEase }[] };
@@ -51,7 +54,7 @@ export type Parameter = {
   | { type: 'number' | 'animated'; min?: number; max?: number }
   | { type: 'choice'; options: readonly string[] }
   | { type: 'asset'; kind: ProjectAsset['kind'] }
-  | { type: 'string' | 'font' | 'color' | 'boolean' | 'box' | 'ease' | 'segment' | 'json' }
+  | { type: 'string' | 'font' | 'color' | 'boolean' | 'box' | 'target' | 'ease' | 'segment' | 'json' }
 );
 
 export interface SegmentDefinition {

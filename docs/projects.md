@@ -63,6 +63,7 @@ The builder receives resolved values and `{ project, segment }`. It may be async
 | `font` | Name of one font family | CSS font list from the host's `resolveFont`, or the name with a `sans-serif` fallback |
 | `ease` | Named easing or four cubic Bézier coordinates | Easing function |
 | `box` | Left, top, right and bottom in source pixels | Four coordinates |
+| `target` | `{ at, box, outline }`: something pointed out in a video, `at` seconds into its file, or `null` | The same. Only `at` and `box` are needed to follow it. `outline` holds its edge in that frame, for the editor to draw |
 | `asset` | Declared asset id of the required kind | Host-resolved path |
 | `segment` | Id of a layer segment | A copy placed at local time zero, useful for mattes |
 | `animated` | Number, keyframes, expression or output reference | Number or function of local time |
@@ -113,4 +114,6 @@ window.addEventListener('message', event => {
 });
 ```
 
-For tracking, add `subjectDefinition` from `@tensorworks-net/tenvideo-track/project` to the browser catalogue and `subjectScript()` from `@tensorworks-net/tenvideo-track` to the renderer. Register a `subject-box` document and pass the selected frame through `context()`, for example as a data URL with the source dimensions. Return a box in source pixels. The `at` value is in seconds from the segment start. Match the video's start, trim and fit for an overlay. The tracker caches the requested range and selection independently of outline, aura, spotlight or mask styling.
+For an effect on one thing in a video, use the `object` script: a `video` with a `target`, and an `effect` of `outline`, `spotlight` or `cutout`. Add `objectDefinition` from `@tensorworks-net/tenvideo/project` to the browser catalogue and `objectScript()` from `@tensorworks-net/tenvideo-track` to the renderer. Register an `object` document that shows a frame and returns the target. The effect is trimmed, sped up and placed with the video, so nothing has to be kept in step. The renderer follows the target through the clip with the [tracking model](../packages/track/README.md#the-model).
+
+For tracking as a layer of its own over a video, add `subjectDefinition` from `@tensorworks-net/tenvideo-track/project` to the browser catalogue and `subjectScript()` from `@tensorworks-net/tenvideo-track` to the renderer. Register a `subject-box` document and pass the selected frame through `context()`, for example as a data URL with the source dimensions. Return a box in source pixels. The `at` value is in seconds from the segment start. Match the video's start, trim and fit for an overlay. The tracker caches the requested range and selection independently of outline, aura, spotlight or mask styling.

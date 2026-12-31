@@ -7,6 +7,7 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 ### @tensorworks-net/tenvideo
 
 - [Editable projects](docs/projects.md) store tracks, script instances and parameter automation as JSON. `compileProject()` builds a composition using host-provided scripts and assets.
+- `objectDefinition` describes a video with an outline, spotlight or cut-out on one thing in it. What was pointed out is a parameter of the new type `target`.
 - Text in editable projects has a `font`, `weight` and `italic`. `compileProject()` takes `resolveFont` for hosts that draw with font files of their own, and scripts can declare `font` parameters.
 - The browser entry points `/project` and `/editor` expose the project model, validation and a sandboxed iframe connection for application-provided parameter editors.
 
@@ -19,6 +20,7 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 
 New package: follow a moving target through a clip, and draw with its outline.
 
+- `objectScript()` renders editable projects' videos with an effect on one thing in them.
 - `subjectScript()` adds a tracking segment to editable projects. Its `subjectDefinition` is available separately from `/project` for browsers.
 - `track()`: the target is pointed out in one frame (`box`, `points`, `not`, `at`; or several frames with `prompts`) and followed through the clip, forward and backward, by SAM 2.1 run with ONNX Runtime from TypeScript: on the GPU through ONNX Runtime's WebGPU backend, on the processor otherwise (`device`). `from` and `to` track part of a clip. No Python at render time; `scripts/export-sam2-onnx.py` converts one of Meta's checkpoints to the four ONNX files once
 - Tracks are cached per clip, target and model; `keep` puts one in a file to commit with a project, read without the model; `loadTrack()`, `saveTrack()`

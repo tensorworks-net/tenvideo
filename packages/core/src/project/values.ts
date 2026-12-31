@@ -81,6 +81,14 @@ export function validateLiteral(field: Parameter, value: unknown): void {
       check(Array.isArray(value) && value.length === 4 && value.every(finite) &&
         value[0] >= 0 && value[1] >= 0 && value[2] > value[0] && value[3] > value[1], 'expected [left, top, right, bottom] in source pixels');
       break;
+    // null: nothing is pointed out yet
+    case 'target':
+      if (value === null) break;
+      check(object(value) && finite(value.at) && value.at >= 0, 'expected { at, box }');
+      validateLiteral({ type: 'box' }, value.box);
+      check(value.outline === undefined || (Array.isArray(value.outline) && value.outline.every(line =>
+        Array.isArray(line) && line.length >= 6 && line.length % 2 === 0 && line.every(finite))), 'expected outlines of x, y points');
+      break;
     case 'json': break;
     default: throw new TenvideoError('unknown parameter type');
   }
