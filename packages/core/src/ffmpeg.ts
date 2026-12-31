@@ -36,6 +36,19 @@ export function hasEncoder(name: string): boolean {
   return encoders.has(name);
 }
 
+let filters: Set<string> | undefined;
+// whether this FFmpeg was built with an audio or video filter (rubberband, …)
+export function hasFilter(name: string): boolean {
+  if (!filters) {
+    filters = new Set();
+    try {
+      const out = execFileSync(ffmpegPath(), ['-hide_banner', '-filters'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      for (const line of out.split('\n')) { const match = line.match(/^\s*[T.][S.][C.]\s+(\S+)\s+\S+->\S+/); if (match) filters.add(match[1]); }
+    } catch { /* (no ffmpeg: no filters) */ }
+  }
+  return filters.has(name);
+}
+
 // The render node VAAPI encoders use: $TENVIDEO_VAAPI_DEVICE, or the first GPU's
 export const vaapiDevice = () => process.env.TENVIDEO_VAAPI_DEVICE || '/dev/dri/renderD128';
 

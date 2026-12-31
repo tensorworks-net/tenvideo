@@ -1,12 +1,20 @@
-import { axes, defineSegment, group, layer, map, matte, TenvideoError, video, type SegmentScript } from '@tensorworks-net/tenvideo';
-import { objectDefinition } from '@tensorworks-net/tenvideo/project';
+import { defineSegment, layer, TenvideoError, type SegmentScript } from '@tensorworks-net/tenvideo';
 import { subjectDefinition } from './definition.ts';
 import { aura, outline, silhouette, spotlight } from './draw.ts';
+import object from './starters/object.ts';
 import { track, type Box, type Tracked } from './track.ts';
 
 // All runtime settings, especially cache/model paths, come from the host. Keep styling out
 // of the tracking request so restyling uses the same cached masks.
-export type SubjectTracker = (file: string, request: { box: Box; at: number; from: number; to: number }) => Promise<Tracked>;
+export interface TrackRequest { box: Box; at: number; from: number; to: number }
+export type SubjectTracker = (file: string, request: TrackRequest) => Promise<Tracked>;
+
+let tracker: SubjectTracker = track;
+// Follows what is pointed out in one frame of a video, for scripts of projects: with track() and its defaults, unless the
+// host has said otherwise with useTracker() (another model, a cache of its own, a track made before).
+export const follow: SubjectTracker = (file, { box, at, from, to }) => tracker(file, { box, at, from, to });
+export const useTracker = (own: SubjectTracker = track): void => { tracker = own; };
+
 export function subjectScript(follow: SubjectTracker = track): SegmentScript {
   return defineSegment(subjectDefinition, async (values, { segment, project }) => {
     const { asset, subject, at, trim, fit, effect, color, width, glow, opacity } = values;
@@ -21,21 +29,5 @@ export function subjectScript(follow: SubjectTracker = track): SegmentScript {
   });
 }
 
-// A video and an effect on the thing pointed out in it, as one layer: they are trimmed, sped up and placed together.
-export function objectScript(follow: SubjectTracker = track): SegmentScript {
-  return defineSegment(objectDefinition, async (values, { segment, project }) => {
-    const { asset, target, effect, color, fit, trim, speed, loop, volume, x, y, rotation, opacity, scale } = values;
-    const position = axes(map(x, v => v * project.width), map(y, v => v * project.height));
-    const props = { fit, trim, speed, loop, volume, position, rotation, opacity, scale };
-    const footage = video(asset);
-    if (!target) return { layer: layer(footage, props) };
-    // All that is shown, and the frame it was pointed out in, which can since have been trimmed away
-    const from = loop ? 0 : Math.min(trim, target.at);
-    const to = loop ? Infinity : Math.max(trim + segment.duration * speed, target.at + 0.001);
-    const tracked = await follow(asset, { box: target.box, at: target.at, from, to });
-    const { size, duration } = tracked;
-    const layers = effect === 'cutout' ? [layer(footage, { mask: matte(silhouette(tracked)) })] :
-      [footage, effect === 'spotlight' ? spotlight(tracked) : outline(tracked, { color, width: Math.max(size.width, size.height) / 240 })];
-    return { layer: layer(group({ size, duration, layers }), props) };
-  });
-}
+// A video with an effect on one thing in it, for the renderer of a project that has one
+export const objectScript: SegmentScript = { ...object, definition: { ...object.definition, id: 'object' } };

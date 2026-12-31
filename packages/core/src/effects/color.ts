@@ -6,10 +6,10 @@
 //   layer(clip, { effects: [exposure(0.5), whiteBalance({ temperature: 0.3 }), curves({ master: [[0, 0.05], [0.5, 0.55], [1, 1]] })] })
 //   layer(clip, { effects: [lut('grades/film.cube', { amount: 0.8 })] })
 //   layer(clip, { effects: [duotone('#1e1b4b', '#fde68a')] })
-import { readFileSync } from 'node:fs';
 import { param, pixelEffect, type Effect } from './effect.ts';
 import type { Animatable } from '../animate.ts';
 import { parseColor } from '../color.ts';
+import { readText } from '../files.ts';
 import type { ColorStop } from '../fill.ts';
 import { clamp, TenvideoError, type Vec2 } from '../types.ts';
 
@@ -257,7 +257,7 @@ export function parseCube(text: string): CubeLut {
 export function readCube(path: string): CubeLut {
   let text: string;
   try {
-    text = readFileSync(path, 'utf8');
+    text = readText(path);
   } catch (error) {
     throw new TenvideoError(`could not read the LUT ${path}: ${(error as Error).message}`);
   }

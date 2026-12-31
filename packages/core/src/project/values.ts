@@ -13,6 +13,14 @@ export function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw new TenvideoError(message);
 }
 
+// Also used on structured-clone messages. Reject cycles, binary objects and non-JSON numbers.
+export function json(value: unknown, depth = 0): void {
+  check(depth < 64, 'project value is too deeply nested or cyclic');
+  if (value === null || finite(value) || typeof value === 'string' || typeof value === 'boolean') return;
+  check(Array.isArray(value) || object(value), 'expected JSON data');
+  for (const item of Array.isArray(value) ? value : Object.values(value)) json(item, depth + 1);
+}
+
 export function projectEase(value: unknown): Ease {
   if (typeof value === 'string' && Object.hasOwn(easings, value)) return easings[value as keyof typeof easings];
   check(Array.isArray(value) && value.length === 4 && value.every(finite), 'expected a named easing or four Bézier coordinates');

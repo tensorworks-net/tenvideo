@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { compileProject, createRenderer, silentLogger } from '@tensorworks-net/tenvideo';
 import { objectDefinition, projectDefinitions, setParameter, type VideoProject } from '@tensorworks-net/tenvideo/project';
 import { subjectDefinition } from '@tensorworks-net/tenvideo-track/project';
-import { loadTrack, objectScript, subjectScript } from '../src/index.ts';
+import { loadTrack, objectScript, subjectScript, useTracker } from '../src/index.ts';
 
 test('the subject editor drives a tracking request, a mask and a restyled outline', async () => {
   const definitions = [...projectDefinitions, subjectDefinition];
@@ -49,9 +49,10 @@ test('a video has its effect on the object pointed out in it, wherever the clip 
   for (const bad of [{ ...target, at: -1 }, { ...target, box: [4, 1, 2, 3] }, { ...target, outline: [[1, 2, 3]] }, 'skater'])
     assert.throws(() => setParameter(base, definitions, 'jump', 'target', bad), /target/);
   const asked: unknown[] = [];
-  const script = objectScript(async (file, request) => { asked.push(request); return kept; });
+  assert.deepEqual(objectScript.definition, objectDefinition);
+  useTracker(async (_file, request) => { asked.push(request); return kept; });
   async function draw(input: VideoProject) {
-    const comp = await compileProject(input, { scripts: [script], resolveAsset: () => join(examples, 'skater.webm') });
+    const comp = await compileProject(input, { scripts: [objectScript], resolveAsset: () => join(examples, 'skater.webm') });
     const renderer = await createRenderer(comp, { log: silentLogger });
     try { return (await renderer.frame(5)).ctx.getImageData(0, 0, 320, 180).data; } finally { await renderer.close(); }
   }
@@ -65,4 +66,5 @@ test('a video has its effect on the object pointed out in it, wherever the clip 
   assert.ok(changed(outlined) > 0.001 && changed(outlined) < 0.05, `outline ${changed(outlined)}`);
   assert.ok(changed(spotlit) > 0.6, `spotlight ${changed(spotlit)}`);
   assert.ok(changed(cut) > 0.6, `cutout ${changed(cut)}`);
+  useTracker();
 });

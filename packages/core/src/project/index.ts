@@ -1,5 +1,6 @@
 // Browser-safe entry point. Importing this never loads Skia, FFmpeg or a script implementation.
 export type * from './model.ts';
 export { objectDefinition, projectDefinitions } from './catalog.ts';
-export { parseProject, setParameter } from './validate.ts';
+export { fitValues, parseProject, setParameter } from './validate.ts';
+export { isShown, parseDefinition } from './definition.ts';
 export { projectEase } from './values.ts';

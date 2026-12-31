@@ -1,6 +1,6 @@
 # Editable projects
 
-A project is a versioned JSON document. A segment names a script installed by the render host and supplies values for it. The host can send the script definitions to a browser without sending the code, asset paths or a rendering backend. A saved project can render with no browser running.
+A project is a versioned JSON document. A segment names a script and supplies values for it. The script is one of the built-ins, one installed by the render host, or one written in the project itself. The host can send the script definitions to a browser without sending the code, asset paths or a rendering backend. A saved project can render with no browser running.
 
 Try [the example project](../examples/project.json) with its [host module](../examples/project.ts).
 
@@ -39,7 +39,7 @@ The `/project` entry point runs in browsers and Node. `parseProject` accepts dec
 
 ## Scripts and values
 
-The [built-in definitions](../packages/core/src/project/catalog.ts) describe video, image, audio, text, solid, adjustment, mask, transition and control segments. Position `x` and `y` are fractions of the composition dimensions. Trim is in source seconds. A script can use any of the existing Tenvideo sources and effects.
+Everything on a timeline is a script: a color is a segment whose script draws a color and exposes it as a value, and sound works the same way. The built-in scripts for video, image, audio, text, solid, adjustment, mask, transition and control segments are [ordinary files](../packages/core/src/project/starters), and an editor can offer their source as a starting point. Position `x` and `y` are fractions of the composition dimensions. Trim is in source seconds. A script can use any of the existing Tenvideo sources and effects.
 
 ```ts
 import { defineSegment, layer, solid } from '@tensorworks-net/tenvideo';
@@ -53,7 +53,39 @@ const wash = defineSegment({
 }, ({ tint, strength }) => ({ layer: layer(solid(tint), { opacity: strength }) }));
 ```
 
-Register `scripts: [wash]` in `compileProject`. Give the editor `[...projectDefinitions, wash.definition]`. Pin a new id for incompatible changes to a script. The host installs trusted TypeScript implementations. Projects cannot import modules. Treat uploaded code separately from project data and apply resource limits when rendering untrusted projects.
+Register `scripts: [wash]` in `compileProject`. Give the editor `[...projectDefinitions, wash.definition]`. Pin a new id for incompatible changes to a script. Installed scripts are trusted code of the host.
+
+### Scripts kept in a project
+
+A project can carry the TypeScript of its own segments in `scripts`. Each entry has an `id` that no installed script has, the `source`, and the `definition` the source declares. The definition is kept beside the source so a project can be validated and edited without running any code.
+
+```json
+{
+  "scripts": [{
+    "id": "script-wash",
+    "source": "import { defineSegment, layer, solid } from '@tensorworks-net/tenvideo';\nexport default defineSegment({ kind: 'layer', label: 'Wash', parameters: { tint: { type: 'color' } } }, ({ tint }) => ({ layer: layer(solid(tint)) }));",
+    "definition": { "id": "script-wash", "kind": "layer", "label": "Wash", "parameters": { "tint": { "type": "color" } } }
+  }]
+}
+```
+
+A source has a default export made by `defineSegment`, without an `id`. When it is edited, read its new definition with `parseDefinition` and use `fitValues` to keep the values that still apply.
+
+`compileProject` refuses a project with scripts of its own unless it is given `loadScript`. In Node, `scriptLoader()` imports them:
+
+```ts
+import { compileProject, scriptLoader } from '@tensorworks-net/tenvideo';
+
+const film = await compileProject(project, { resolveAsset, loadScript: scriptLoader() });
+```
+
+**A loaded script is a program with all the rights of the process.** `scriptLoader` has no sandbox. Use it for projects whose makers you trust, or in an isolated process without a network, secrets or unlimited time. `modules` maps more package names to files that scripts can import.
+
+### In a browser
+
+The files in [`src/browser`](../packages/core/src/browser) make a build of the engine that runs in a worker, so an editor's preview runs the scripts the renderer runs. A file there stands in for the file of the same path in `src`. Bundle `src/browser/index.ts` with that replacement, and give `useHost` the functions that supply media: `probe`, `image` and `frame`. `openFilm(composition)` then draws frames as `ImageBitmap`s and lists the sounds to play. Run scripts of unknown makers only in a worker of a sandboxed page, and stop the worker when it does not answer. The renderer's FFmpeg filters and some path operations are not available there.
+
+### What a builder gets and returns
 
 The builder receives resolved values and `{ project, segment }`. It may be async. Return a layer or source as `{ layer }`, a transition of the specified duration as `{ transition }`, or named numeric signals as `{ outputs }` for a control. Layers can also publish signals. Declare the names in the definition's `outputs`. The compiler builds each needed segment once, following references in dependency order. Missing or cyclic references fail validation.
 
@@ -68,6 +100,8 @@ The builder receives resolved values and `{ project, segment }`. It may be async
 | `segment` | Id of a layer segment | A copy placed at local time zero, useful for mattes |
 | `animated` | Number, keyframes, expression or output reference | Number or function of local time |
 | `json` | Arbitrary JSON | Data whose domain rules the script must check |
+
+A parameter with `when` is shown only when other values fit: `when: { effect: ['outline'] }` lists the accepted values, and `when: { target: true }` accepts anything that is not empty. `isShown` tells an editor which to show. An `asset` parameter may have `default: null`, so that a new segment is valid before its media is chosen.
 
 Animated parameters accept the following forms. A keyframe's easing applies on arrival. An output uses project time to align segments and reads as zero outside the producer. Expressions support `time`, `progress`, numeric constants, output references and the binary operations `add`, `subtract`, `multiply`, `min` and `max`. Parameter bounds also clamp computed values.
 
@@ -114,6 +148,6 @@ window.addEventListener('message', event => {
 });
 ```
 
-For an effect on one thing in a video, use the `object` script: a `video` with a `target`, and an `effect` of `outline`, `spotlight` or `cutout`. Add `objectDefinition` from `@tensorworks-net/tenvideo/project` to the browser catalogue and `objectScript()` from `@tensorworks-net/tenvideo-track` to the renderer. Register an `object` document that shows a frame and returns the target. The effect is trimmed, sped up and placed with the video, so nothing has to be kept in step. The renderer follows the target through the clip with the [tracking model](../packages/track/README.md#the-model).
+For an effect on one thing in a video, use the `object` script: a `video` with a `target`, and an `effect` of `outline`, `spotlight` or `cutout`. Add `objectDefinition` from `@tensorworks-net/tenvideo/project` to the browser catalogue and `objectScript` from `@tensorworks-net/tenvideo-track` to the renderer. Register an `object` document that shows a frame and returns the target. The effect is trimmed, sped up and placed with the video, so nothing has to be kept in step. The renderer follows the target through the clip with the [tracking model](../packages/track/README.md#the-model).
 
 For tracking as a layer of its own over a video, add `subjectDefinition` from `@tensorworks-net/tenvideo-track/project` to the browser catalogue and `subjectScript()` from `@tensorworks-net/tenvideo-track` to the renderer. Register a `subject-box` document and pass the selected frame through `context()`, for example as a data URL with the source dimensions. Return a box in source pixels. The `at` value is in seconds from the segment start. Match the video's start, trim and fit for an overlay. The tracker caches the requested range and selection independently of outline, aura, spotlight or mask styling.

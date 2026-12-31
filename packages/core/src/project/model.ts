@@ -1,5 +1,6 @@
 // The file format and the catalogue can travel between a browser and a render worker as JSON.
-// No module paths, executable code, local file names or editor documents are read from a project.
+// No module paths, local file names or editor documents are read from a project. Scripts can come with one, as text: a
+// host decides whether, and where, they run (`loadScript` of compileProject).
 import type { EaseName } from '../ease.ts';
 
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json };
@@ -16,6 +17,14 @@ export interface ProjectAsset {
   id: string;
   kind: 'video' | 'audio' | 'image';
   name?: string;
+}
+
+// A script of the project's own: the source of a module whose default export is defineSegment(…). `definition` is what it
+// says of itself, kept beside it so that a project can be read, checked and searched without running anything.
+export interface ProjectScript {
+  id: string;
+  source: string;
+  definition: SegmentDefinition;
 }
 
 export interface ProjectSegment {
@@ -43,13 +52,16 @@ export interface VideoProject {
   duration: number;
   background?: string;
   assets?: readonly ProjectAsset[];
+  scripts?: readonly ProjectScript[];
   tracks: readonly ProjectTrack[];
 }
 
 export type Parameter = {
   label?: string;
-  editor?: string;  // A key in the host's trusted editor catalogue
+  editor?: string;  // a key in the host's trusted editor catalogue
   default?: Json;
+  // Shown only while other parameters have one of these values, or (true) any but null, false and ''. It counts either way.
+  when?: Readonly<Record<string, true | readonly Json[]>>;
 } & (
   | { type: 'number' | 'animated'; min?: number; max?: number }
   | { type: 'choice'; options: readonly string[] }

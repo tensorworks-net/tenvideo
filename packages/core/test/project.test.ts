@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { compileProject, composition, createRenderer, defineSegment, silentLogger, solid, text, type Source, type TextStyle } from '../src/index.ts';
-import { parseProject, projectDefinitions, setParameter, type ProjectSegment, type VideoProject } from '@tensorworks-net/tenvideo/project';
+import { compileProject, composition, createRenderer, defineSegment, projectScripts, scriptLoader, silentLogger, solid, text, type Source, type TextStyle } from '../src/index.ts';
+import { fitValues, isShown, parseDefinition, parseProject, projectDefinitions, setParameter, type ProjectSegment, type VideoProject } from '@tensorworks-net/tenvideo/project';
 import { near, noFfmpeg, pixel } from './helpers.ts';
 
 const film = (...segments: ProjectSegment[]): VideoProject => ({
@@ -111,4 +111,45 @@ test('bad inputs fail before scripts or asset resolvers run', async () => {
   const signal = (id: string, segment: string) => ({ id, script: 'control', start: 0, duration: 1, values: { value: { segment, output: 'value' } } });
   await assert.rejects(compileProject({ ...film(audio, signal('x', 'y'), signal('y', 'x')), assets },
     { resolveAsset: () => assert.fail('resolver ran') }), /cyclic/);
+});
+
+test('the scripts a clip begins with say of themselves what the catalogue does', () => {
+  assert.deepEqual(projectScripts.map(script => script.definition), projectDefinitions);
+});
+
+const source = `import { defineSegment, layer, solid, type Ease } from '@tensorworks-net/tenvideo';
+export default defineSegment({
+  label: 'Half', kind: 'layer',
+  parameters: { color: { type: 'color', default: 'lime' }, part: { type: 'number', min: 0, max: 1, default: 0.5 } }
+}, ({ color, part }, { project }) => {
+  const width: number = project.width * part;
+  return { layer: layer(solid(color, { size: [width, project.height] }), { position: [width / 2, project.height / 2] }) };
+});`;
+
+test('a project brings a script of its own, which runs only where the host says so and may be ahead of what is kept beside it', async () => {
+  const own = (text: string, values = {}) => ({ ...film({ ...red, script: 'half', values }),
+    scripts: [{ id: 'half', source: text, definition: { id: 'half', kind: 'layer', parameters: { color: { type: 'color', default: 'lime' }, old: { type: 'number', default: 1 } } } }] }) as VideoProject;
+  const project = parseProject(JSON.parse(JSON.stringify(own(source, { color: 'blue', old: 3 }))));
+  await assert.rejects(compileProject(project), /loadScript/);
+  const comp = await compileProject(project, { loadScript: scriptLoader() });
+  near(await pixel(comp, 1.5, 4, 8), [0, 0, 255, 255]);
+  near(await pixel(comp, 1.5, 28, 8), [0, 0, 0, 0]);
+  const load = (text: string) => compileProject(own(text), { loadScript: scriptLoader() });
+  await assert.rejects(load('export const nothing = 1;'), /script half: .*export default/);
+  await assert.rejects(load(source.replace("'layer',", "'film',")), /kind of a script/);
+  assert.throws(() => parseProject({ ...project, scripts: [{ ...project.scripts![0], id: 'solid' }] }), /duplicate script/);
+});
+
+test('values are fitted to a script that has changed, and fields appear when others ask for them', () => {
+  const definition = parseDefinition({ kind: 'layer', parameters: {
+    color: { type: 'color' }, size: { type: 'number', min: 3 }, mode: { type: 'choice', options: ['a', 'b'] }, photo: { type: 'asset', kind: 'image' },
+    note: { type: 'string', default: 'hi', when: { mode: ['b'], photo: true } }
+  } });
+  const segment: ProjectSegment = { id: 'x', script: 'x', start: 0, duration: 1, values: { color: 'red', size: 1, gone: 4, note: 7 } };
+  assert.deepEqual(fitValues(definition, segment, [{ id: 'cat', kind: 'image' }]), { color: 'red', size: 3, mode: 'a', photo: 'cat' });
+  assert.deepEqual(fitValues(definition, segment), { color: 'red', size: 3, mode: 'a' });
+  const shown = (values: Record<string, string | null>) => isShown(definition.parameters.note, name => values[name]);
+  assert.deepEqual([shown({ mode: 'b', photo: 'cat' }), shown({ mode: 'a', photo: 'cat' }), shown({ mode: 'b', photo: null })], [true, false, false]);
+  for (const parameters of [{ '__proto__x y': { type: 'color' } }, { a: { type: 'code' } }, { a: { type: 'choice', options: [] } }, { a: { type: 'color', label: 3 } }, { a: { type: 'color', when: 'b' } }])
+    assert.throws(() => parseDefinition({ kind: 'layer', parameters }));
 });

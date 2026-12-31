@@ -21,7 +21,7 @@ import {
   createCanvas, defaultCacheDir, native, Path2D, probe, readPixels, TenvideoError, videoStream,
   type Animation, type ClipMask, type Logger, type Path, type Size, type Vec2, type VideoStream
 } from '@tensorworks-net/tenvideo';
-import { contours, tidy, type Outline } from './contour.ts';
+import { contours, tidy, trace, type Outline } from './contour.ts';
 import { padded, runMatte } from './matte.ts';
 import { loadMatte, loadModel, matteDir, matteInfo, modelDir, modelInfo, type Device } from './model.ts';
 import { readTrack, writeTrack, type MatteData, type TrackData } from './store.ts';
@@ -98,18 +98,6 @@ const stderrLogger: Logger = {
   warn: message => { process.stderr.write(`! ${message}\n`); },
   progress() {}
 };
-
-// A closed curve through an outline's points
-export function trace(path: { moveTo(x: number, y: number): void; quadraticCurveTo(cx: number, cy: number, x: number, y: number): void; closePath(): void }, points: ArrayLike<number>): void {
-  const count = points.length / 2;
-  if (count < 3) return;
-  path.moveTo((points[count * 2 - 2] + points[0]) / 2, (points[count * 2 - 1] + points[1]) / 2);
-  for (let i = 0; i < count; i++) {
-    const j = (i + 1) % count;
-    path.quadraticCurveTo(points[i * 2], points[i * 2 + 1], (points[i * 2] + points[j * 2]) / 2, (points[i * 2 + 1] + points[j * 2 + 1]) / 2);
-  }
-  path.closePath();
-}
 
 export class Tracked {
   readonly size: Size;

@@ -4,10 +4,10 @@
 //
 //   layer(audio('music.mp3', { loop: true, fadeOut: 2 }), { volume: keyframes([[0, 1], [4, 1], [4.5, 0.3]]) })
 //   audio('voice.wav', { pitch: -3 })        three semitones lower, at the same speed
-import { basename } from 'node:path';
 import type { Animatable } from '../animate.ts';
 import { audioClip, clipLevel, type AudioClip } from '../audio.ts';
 import { probe } from '../ffmpeg.ts';
+import { fileName } from '../files.ts';
 import type { Source } from '../source.ts';
 import { TenvideoError } from '../types.ts';
 
@@ -23,9 +23,10 @@ export interface AudioOptions {
 export function audio(file: string, { name, volume = 1, fadeIn = 0, fadeOut = 0, loop = false, pitch = 0 }: AudioOptions = {}): Source {
   let length = 0;
   const self: Source = {
-    kind: 'audio', name: name ?? basename(file), flat: true,
-    prepare() {
-      const info = probe(file);
+    kind: 'audio', name: name ?? fileName(file), flat: true,
+    async prepare() {
+      // (at once here; a browser has to wait for the file's length)
+      const info = await probe(file);
       if (!info.audio) throw new TenvideoError(`${file} has no sound in it`);
       length = info.duration;
       self.duration = loop ? undefined : length;

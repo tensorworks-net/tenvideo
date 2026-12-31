@@ -9,8 +9,8 @@
 //   spotlight    everything but the target, dimmed
 //   focusLines   speed lines from the edges of the picture toward it
 import { createCanvas, drawPicture, ImageData, noise2D, Path2D, resolve, type Animatable, type Canvas, type Context2D, type DrawContext, type Path, type Source } from '@tensorworks-net/tenvideo';
-import { normals, type Outline } from './contour.ts';
-import { trace, type ShapeOptions, type Tracked } from './track.ts';
+import { normals, trace, type Outline } from './contour.ts';
+import type { ShapeOptions, Tracked } from './track.ts';
 
 const EPSILON = 1e-6;
 const base = (tracked: Tracked, kind: string): Pick<Source, 'kind' | 'name' | 'size' | 'duration'> => ({ kind, name: kind, size: tracked.size, duration: tracked.duration });

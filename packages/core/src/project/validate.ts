@@ -1,21 +1,14 @@
 import { EPSILON, TenvideoError } from '../types.ts';
 import { projectDefinitions } from './catalog.ts';
-import type { Json, ProjectAsset, ProjectSegment, SegmentDefinition, VideoProject } from './model.ts';
-import { automation, check, finite, identifier, object, validColor, validateLiteral } from './values.ts';
+import { parseDefinition } from './definition.ts';
+import type { Json, Parameter, ProjectAsset, ProjectSegment, SegmentDefinition, VideoProject } from './model.ts';
+import { automation, check, finite, identifier, json, object, validColor, validateLiteral } from './values.ts';
 
 interface Node {
   segment: ProjectSegment;
   definition: SegmentDefinition;
   values: Record<string, Json>;
   dependencies: Set<string>;
-}
-
-// Also used on structured-clone messages. Reject cycles, binary objects and non-JSON numbers.
-function json(value: unknown, depth = 0): void {
-  check(depth < 64, 'project value is too deeply nested or cyclic');
-  if (value === null || finite(value) || typeof value === 'string' || typeof value === 'boolean') return;
-  check(Array.isArray(value) || object(value), 'expected JSON data');
-  for (const item of Array.isArray(value) ? value : Object.values(value)) json(item, depth + 1);
 }
 
 function index<T extends { id: string }>(items: readonly T[], kind: string): Map<string, T> {
@@ -28,6 +21,28 @@ function index<T extends { id: string }>(items: readonly T[], kind: string): Map
   return map;
 }
 
+// Whether a value is one its parameter takes. `output` and `segment` hear of the segments it refers to, and refuse those there are not.
+function checkValue(field: Parameter, value: unknown, { duration, assets, output, segment }: {
+  duration: number; assets: ReadonlyMap<string, ProjectAsset>;
+  output: (id: string, name: string) => void; segment: (id: string) => void;
+}) {
+  check(value !== undefined, 'missing value');
+  switch (field.type) {
+    case 'number': case 'animated':
+      automation(value, field, duration, (id, name) => { output(id, name); return () => 0; });
+      break;
+    case 'asset':
+      if (value === null && field.default === null) break;   // (none is chosen yet, and the script knows what to do)
+      check(identifier(value) && assets.get(value)?.kind === field.kind, 'expected a declared ' + field.kind + ' asset');
+      break;
+    case 'segment':
+      check(identifier(value), 'expected a layer segment');
+      segment(value);
+      break;
+    default: validateLiteral(field, value);
+  }
+}
+
 function validateValues(node: Node, nodes: Map<string, Node>, assets: Map<string, ProjectAsset>) {
   const { segment, definition, values, dependencies } = node;
   for (const name of Object.keys(segment.values ?? {}))
@@ -35,29 +50,54 @@ function validateValues(node: Node, nodes: Map<string, Node>, assets: Map<string
   for (const [name, field] of Object.entries(definition.parameters)) {
     const value = segment.values && Object.hasOwn(segment.values, name) ? segment.values[name] : field.default;
     try {
-      check(value !== undefined, 'missing value');
-      switch (field.type) {
-        case 'number': case 'animated':
-          automation(value, field, segment.duration, (id, output) => {
-            check(nodes.get(id)?.definition.outputs?.includes(output), 'unknown output ' + id + '.' + output);
-            dependencies.add(id);
-            return () => 0;
-          });
-          break;
-        case 'asset':
-          check(identifier(value) && assets.get(value)?.kind === field.kind, 'expected a declared ' + field.kind + ' asset');
-          break;
-        case 'segment':
-          check(identifier(value) && nodes.get(value)?.definition.kind === 'layer', 'expected a layer segment');
-          dependencies.add(value);
-          break;
-        default: validateLiteral(field, value);
-      }
-      values[name] = value;
+      checkValue(field, value, {
+        duration: segment.duration, assets,
+        output(id, output) {
+          check(nodes.get(id)?.definition.outputs?.includes(output), 'unknown output ' + id + '.' + output);
+          dependencies.add(id);
+        },
+        segment(id) {
+          check(nodes.get(id)?.definition.kind === 'layer', 'expected a layer segment');
+          dependencies.add(id);
+        }
+      });
+      values[name] = value!;
     } catch (error) {
       throw new TenvideoError(segment.id + '.' + name + ': ' + (error as Error).message);
     }
   }
+}
+
+const blank = (field: Parameter, assets: readonly ProjectAsset[]): Json | undefined => {
+  switch (field.type) {
+    case 'number': case 'animated': return Math.min(field.max ?? Infinity, Math.max(field.min ?? -Infinity, 0));
+    case 'choice': return field.options[0];
+    case 'asset': return assets.find(asset => asset.kind === field.kind)?.id;
+    case 'string': return '';
+    case 'font': return 'sans-serif';
+    case 'color': return '#ffffff';
+    case 'boolean': return false;
+    case 'ease': return 'linear';
+    case 'target': case 'json': return null;
+    default: return undefined;   // (nothing stands for a box or another segment)
+  }
+};
+
+// A segment's values for a script that has changed: those it still takes, and something for each new parameter that has
+// neither a value nor a default. (One for which there is nothing is left out, and parseProject says so.)
+export function fitValues(definition: SegmentDefinition, segment: ProjectSegment, assets: readonly ProjectAsset[] = []): Record<string, Json> {
+  const known = new Map(assets.map(asset => [asset.id, asset])), values: Record<string, Json> = {};
+  for (const [name, field] of Object.entries(definition.parameters)) {
+    const value = segment.values && Object.hasOwn(segment.values, name) ? segment.values[name] : undefined;
+    try {
+      checkValue(field, value, { duration: segment.duration, assets: known, output() {}, segment() {} });
+      values[name] = value!;
+    } catch {
+      const made = field.default === undefined ? blank(field, assets) : undefined;
+      if (made !== undefined) values[name] = made;
+    }
+  }
+  return values;
 }
 
 // A transition occupies exactly the overlap of its two neighbours. That lets sequence() handle
@@ -85,7 +125,12 @@ export function planProject(input: unknown, definitions: readonly SegmentDefinit
     finite(duration) && duration > 0, 'invalid project dimensions, frame rate or duration');
   check(background === undefined || validColor(background), 'invalid project background');
   check(Array.isArray(tracks) && (project.assets === undefined || Array.isArray(project.assets)), 'expected tracks and assets arrays');
-  const assets = index(project.assets ?? [], 'asset'), scripts = index(definitions, 'script');
+  check(project.scripts === undefined || Array.isArray(project.scripts), 'expected a scripts array');
+  const own = [...index(project.scripts ?? [], 'script').values()].map(({ id, source, definition }) => {
+    check(typeof source === 'string', 'invalid source of script ' + id);
+    return { ...parseDefinition(definition), id };
+  });
+  const assets = index(project.assets ?? [], 'asset'), scripts = index([...definitions, ...own], 'script');
   for (const asset of assets.values()) check(['video', 'audio', 'image'].includes(asset.kind) &&
     (asset.name === undefined || typeof asset.name === 'string'), 'invalid asset ' + asset.id);
   const nodes = new Map<string, Node>();
