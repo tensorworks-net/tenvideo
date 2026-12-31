@@ -135,9 +135,9 @@ export async function compileProject(input: VideoProject, options: ProjectOption
     }
     results.set(id, result);
   }
-  const { width, height, duration, fps, background } = project;
+  const { width, height, duration, fps, scale, background } = project;
   const layers = tracks.map(track => layer(group({
     name: track.name ?? track.id, duration, layers: arrange(track.segments, results)
   }), { volume: track.volume }));
-  return composition({ width, height, duration, fps, background, layers });
+  return composition({ width, height, duration, fps, scale, background, layers });
 }

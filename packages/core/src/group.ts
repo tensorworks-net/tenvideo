@@ -149,12 +149,14 @@ export interface CompositionOptions extends Omit<GroupOptions, 'size' | 'clip'> 
   width?: number;
   height?: number;
   fps?: number;                      // Default 60. A render may ask for another: animation is in seconds, not frames
+  scale?: number;                    // pixels per unit when a render asks for no size or scale of its own. Default 1
 }
 
 export interface Composition extends Group {
   readonly kind: 'composition';
   readonly size: Size;
   readonly fps: number;
+  readonly scale?: number;
   readonly background?: Fill;
   readonly linear?: boolean;         // as it was given: whether its layers blend in linear light
 }
@@ -164,8 +166,9 @@ export function composition(options: CompositionOptions): Composition {
   if (!size || !(size.width > 0) || !(size.height > 0)) throw new TenvideoError('composition(): give a size ({ size: [1920, 1080] } or width and height)');
   const fps = options.fps ?? 60;
   if (!(fps > 0)) throw new TenvideoError('composition(): fps must be greater than 0');
+  if (options.scale !== undefined && !(options.scale > 0)) throw new TenvideoError('composition(): scale must be greater than 0');
   // (with no background a composition is transparent where nothing is drawn: black in a video that has no alpha)
-  return Object.assign(group({ ...options, size, clip: true }), { kind: 'composition' as const, size, fps, background: options.background, linear: options.linear }) as Composition;
+  return Object.assign(group({ ...options, size, clip: true }), { kind: 'composition' as const, size, fps, scale: options.scale, background: options.background, linear: options.linear }) as Composition;
 }
 
 export const isComposition = (value: unknown): value is Composition =>

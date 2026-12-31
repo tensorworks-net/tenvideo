@@ -120,9 +120,10 @@ export function planProject(input: unknown, definitions: readonly SegmentDefinit
   json(input);
   check(object(input) && input.version === 1, 'unsupported project version');
   const project = input as unknown as VideoProject;
-  const { width, height, fps, duration, background, tracks } = project;
+  const { width, height, fps, scale, duration, background, tracks } = project;
   check([width, height].every(n => Number.isSafeInteger(n) && n > 0) && finite(fps) && fps > 0 &&
     finite(duration) && duration > 0, 'invalid project dimensions, frame rate or duration');
+  check(scale === undefined || (finite(scale) && scale > 0), 'invalid project scale');
   check(background === undefined || validColor(background), 'invalid project background');
   check(Array.isArray(tracks) && (project.assets === undefined || Array.isArray(project.assets)), 'expected tracks and assets arrays');
   check(project.scripts === undefined || Array.isArray(project.scripts), 'expected a scripts array');

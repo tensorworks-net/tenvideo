@@ -40,7 +40,7 @@ import { MAX_SURFACE, SurfacePool, type Surface } from './surface.ts';
 import { EPSILON, TenvideoError, type Size } from './types.ts';
 
 export interface RendererOptions {
-  scale?: number;            // device pixels per unit: 2 renders a 1920×1080 composition at 3840×2160. Default 1
+  scale?: number;            // device pixels per unit: 2 renders a 1920×1080 composition at 3840×2160. Default: the composition's own, or 1
   // …or the frame's width or height in pixels, and the scale follows (give one: the other keeps the composition's
   // shape). Needs a source with a size of its own before it is prepared, as a composition has.
   width?: number;
@@ -112,7 +112,7 @@ const toEven = (value: number) => Math.max(2, 2 * Math.round(value / 2));
 // The scale and pixel size asked for: a scale, or a width or height that the scale follows
 function sizing(source: Source, options: RendererOptions): { scale: number; width?: number; height?: number } {
   const { width, height } = options;
-  if (width === undefined && height === undefined) return { scale: options.scale ?? 1 };
+  if (width === undefined && height === undefined) return { scale: options.scale ?? (isComposition(source) ? source.scale : undefined) ?? 1 };
   if (options.scale !== undefined) throw new TenvideoError('give a scale, or a width or height in pixels, not both');
   for (const [name, value] of [['width', width], ['height', height]] as const) {
     if (value !== undefined && !(Number.isInteger(value) && value > 0)) throw new TenvideoError(`${name} is a whole number of pixels greater than 0, not ${value}`);

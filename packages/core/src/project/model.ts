@@ -49,6 +49,7 @@ export interface VideoProject {
   width: number;
   height: number;
   fps: number;
+  scale?: number;   // pixels drawn for each of width and height when it is rendered: 1.5 makes 1280×720 a 1920×1080 file. Default 1
   duration: number;
   background?: string;
   assets?: readonly ProjectAsset[];
