@@ -61,5 +61,6 @@ export { cube, flip, type TurnTransitionOptions } from './transitions/perspectiv
 export { morph, pairsBetween, settledBy, type MorphOptions, type MorphPair } from './transitions/morph.ts';
 
 // ---- the scripts of editable projects ----
+export { defineInput, withInputs } from './project/input.ts';
 export { defineSegment, type SegmentContext, type SegmentResult, type SegmentScript, type SegmentValues } from './project/segment.ts';
 export { placement } from './project/placement.ts';

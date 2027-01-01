@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { compileProject, composition, createRenderer, defineSegment, projectScripts, scriptLoader, silentLogger, solid, text, type Source, type TextStyle } from '../src/index.ts';
-import { fitValues, isShown, parseDefinition, parseProject, projectDefinitions, setParameter, type ProjectSegment, type VideoProject } from '@tensorworks-net/tenvideo/project';
+import { compileProject, composition, createRenderer, defineInput, defineSegment, projectScripts, scriptLoader, silentLogger, solid, text, withInputs, type Source, type TextStyle } from '../src/index.ts';
+import { findInput, fitValues, isShown, parseDefinition, parseProject, projectDefinitions, setParameter, type ProjectSegment, type SegmentDefinition, type VideoProject } from '@tensorworks-net/tenvideo/project';
 import { near, noFfmpeg, pixel } from './helpers.ts';
 
 const film = (...segments: ProjectSegment[]): VideoProject => ({
@@ -164,4 +164,23 @@ test('values are fitted to a script that has changed, and fields appear when oth
   assert.deepEqual([shown({ mode: 'b', photo: 'cat' }), shown({ mode: 'a', photo: 'cat' }), shown({ mode: 'b', photo: null })], [true, false, false]);
   for (const parameters of [{ '__proto__x y': { type: 'color' } }, { a: { type: 'code' } }, { a: { type: 'choice', options: [] } }, { a: { type: 'color', label: 3 } }, { a: { type: 'color', when: 'b' } }])
     assert.throws(() => parseDefinition({ kind: 'layer', parameters }));
+});
+
+test('an input belongs to the script that exports it, and any script of the project can name it', () => {
+  const dial = defineInput({ types: ['number', 'animated'], height: 90 }, () => {});
+  const half = defineSegment({ kind: 'layer', parameters: { turn: { type: 'number', default: 0, editor: 'dial' } } }, () => ({}));
+  const definition = parseDefinition(JSON.parse(JSON.stringify(withInputs(half.definition, { default: half, dial, other: 3 }))));
+  assert.deepEqual(definition.inputs, { dial: { types: ['number', 'animated'], height: 90 } });
+  const script = (id: string, definition: SegmentDefinition) => ({ id, source: id, definition: { ...definition, id } });
+  const { inputs: _, ...without } = definition;
+  const project = { version: 1, width: 4, height: 4, fps: 10, duration: 1, tracks: [], scripts: [script('first', definition), script('second', without), script('third', definition)] } satisfies VideoProject;
+  const { turn } = definition.parameters;
+  assert.equal(findInput(project, 'second', turn)?.script.id, 'first');
+  assert.equal(findInput(project, 'third', turn)?.script.id, 'third');
+  assert.equal(findInput(project, 'text', turn)?.name, 'dial');
+  assert.equal(findInput(project, 'second', { type: 'color', editor: 'dial' }), undefined);
+  assert.equal(findInput(project, 'second', { type: 'number', editor: 'toString' }), undefined);
+  assert.throws(() => parseDefinition({ ...definition, parameters: { tint: { type: 'color', editor: 'dial' } } }), /tint: the input dial is for number, animated, not color/);
+  assert.throws(() => parseDefinition({ ...definition, inputs: { dial: { types: [] } } }), /types of value/);
+  assert.throws(() => parseDefinition({ ...definition, inputs: { dial: { types: ['number'], height: 5000 } } }), /height/);
 });

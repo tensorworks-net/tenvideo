@@ -114,9 +114,39 @@ Animated parameters accept the following forms. A keyframe's easing applies on a
 }
 ```
 
+## Inputs of a script
+
+A script can bring the control that one of its values is edited with. Export it beside the segment with `defineInput`, and name it in the parameter's `editor`:
+
+```ts
+import { defineInput, defineSegment, layer, solid } from '@tensorworks-net/tenvideo';
+
+export default defineSegment({
+  kind: 'layer', parameters: { turn: { type: 'number', default: 0, editor: 'dial' }, color: { type: 'color' } }
+}, ({ turn, color }) => ({ layer: layer(solid(color, { size: [400, 400] }), { rotation: turn }) }));
+
+export const dial = defineInput({ types: ['number', 'animated'], height: 60 }, ({ body, change }) => {
+  const range = document.createElement('input');
+  range.type = 'range';
+  range.max = '360';
+  range.oninput = () => change(range.valueAsNumber);
+  body.append(range);
+  return ({ value }) => { range.value = String(value); };
+});
+```
+
+- **The first argument** has the `types` of values it edits and its `height`. Use the type `json` for a value of a shape of your own. With `picture: true` it is given the frame of the segment's video at the playhead, and `height` is what there is below that.
+- **The second** fills `body`, and returns a function that is called with the value now and after each change. Call `change(value)` as often as you like: what comes faster than the editor takes it is left out, but never the last. The editor checks each value against the parameter.
+- **Any other script of the project can use it** by the same name. A script's own input comes before that of another, and that before one the editor has. `findInput` finds it. An editor should keep a script while another uses an input of it.
+- **It runs in an iframe with `sandbox="allow-scripts"`** and no network, apart from the page and from the script's other copies. The whole module runs there, so an input can use what is declared around it. Nothing of the engine but `defineInput` is there: other imports are empty stand-ins.
+
+[`inputs/easing.ts`](../packages/core/src/project/inputs/easing.ts) is one to start from, and to offer in an editor as `easing`.
+
+For a host: `withInputs(definition, exports)` adds to a definition what a script's module exports. `inputDocument(code, name)` from `/editor` makes a document for `mountParameterEditor` from the module's source as CommonJS without types, and `inputScript` gives its script alone. Besides `change` its port says `failed`, with a message and a line, and `save` and `close` when those keys are pressed.
+
 ## Private editor integration
 
-The optional `/editor` adapter owns the iframe connection. The app supplies the timeline, controls, self-contained editor documents, selection, preview images, persistence and undo. A parameter's `editor` is a lookup key in a trusted host registry. Projects supply no HTML. Most parameters need none: the app can draw its own field from the type, for numbers, text, colors, choices and the like. Name an `editor` where a plain field isn't enough, such as for an easing curve or a subject picked in a frame.
+The optional `/editor` adapter owns the iframe connection. The app supplies the timeline, controls, self-contained editor documents, selection, preview images, persistence and undo. A parameter's `editor` names an input: one that a [script of the project exports](#inputs-of-a-script), or else one in the host's own registry. Most parameters need none: the app can draw its own field from the type, for numbers, text, colors, choices and the like. Name an `editor` where a plain field isn't enough, such as for an easing curve or a subject picked in a frame.
 
 ```ts
 import { mountParameterEditor } from '@tensorworks-net/tenvideo/editor';
@@ -131,7 +161,7 @@ const editor = mountParameterEditor(container, {
 });
 ```
 
-The adapter sets `sandbox="allow-scripts"`, restricts resource loading with CSP and transfers a private message port to the frame. Use only host-approved documents. Supply a stable project snapshot from `read` and replace it synchronously on commit. Call `editor.refresh()` on external changes or undo and `editor.close()` when leaving the selection.
+The adapter sets `sandbox="allow-scripts"`, restricts resource loading with CSP and transfers a private message port to the frame. A document is the host's own or made from a project's script by `inputDocument`. Supply a stable project snapshot from `read` and replace it synchronously on commit. Call `editor.refresh()` on external changes or undo and `editor.close()` when leaving the selection.
 
 Inside a document, listen for the connection from the parent. The host sends only the field description, value, revision and optional context. For a first selection, the field can be missing in the draft. Its initial value is then undefined unless it has a default. The proposed change must produce a valid project. Send one change per revision and wait for the next state before sending another. An invalid value gets an `invalid` response with the same revision. Stale changes are ignored. The host fixes the destination segment and field when mounting.
 

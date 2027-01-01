@@ -4,7 +4,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
-import type { EditorOptions } from '../src/project/editor.ts';
+import { inputDocument, type EditorOptions } from '../src/project/editor.ts';
 import type { VideoProject } from '../src/project/index.ts';
 
 const skip = existsSync(chromium.executablePath()) ? false : 'Chromium is not installed';
@@ -88,5 +88,46 @@ test('an opaque iframe can only edit its own parameter, through its private port
       return { sandbox, changes, errors, color, box, closed: !editor.frame.isConnected && !picker.frame.isConnected };
     });
     assert.deepEqual(result, { sandbox: 'allow-scripts', changes: [[0, 0, 1, 0], 'easeOutQuad'], errors: 1, color: 'blue', box: [0, 0, 4, 4], closed: true });
+  } finally { await browser.close(); }
+});
+
+test('an input that a script exports runs from the whole of its module, hears each value and says what fails in it', { skip }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    await page.goto('about:blank');
+    // (as a host has it once its types are gone and its imports are calls)
+    const code = `const _tenvideo = require('@tensorworks-net/tenvideo');
+const shade = _tenvideo.solid('red'), [first] = _tenvideo.palette(3), twice = value => value * 2;
+exports.dial = _tenvideo.defineInput({ types: ['number'] }, ({ body, change }) => {
+  const button = document.createElement('button');
+  button.onclick = () => { for (let i = 1; i < 4; i++) change(twice(i)); };
+  body.append(button); setTimeout(() => button.click(), 50);
+  return ({ value, parameter }) => {
+    button.textContent = parameter.label + ' ' + value + '</script>';
+    if (value === 6) throw new Error('too much');
+  };
+});
+exports.default = _tenvideo.defineSegment({ kind: 'layer', parameters: {} }, () => ({}));`;
+    const said = await page.evaluate(async html => {
+      const frame = document.createElement('iframe'), { port1, port2 } = new MessageChannel(), said: unknown[] = [];
+      frame.sandbox.add('allow-scripts');
+      frame.srcdoc = html;
+      document.body.append(frame);
+      await new Promise(resolve => { frame.onload = resolve; });
+      return new Promise<unknown[]>((resolve, reject) => {
+        const state = (revision: number, value: number) => port1.postMessage({ type: 'state', revision, value, parameter: { type: 'number', label: 'Turn' } });
+        port1.onmessage = ({ data }) => {
+          said.push(data);
+          if (data.type === 'change') state(data.revision + 1, data.value);
+          if (data.type === 'failed') resolve(said);
+        };
+        setTimeout(() => reject(new Error(JSON.stringify(said))), 5000);
+        frame.contentWindow!.postMessage({ type: 'tenvideo:connect', version: 1 }, '*', [port2]);
+        state(1, 0);
+      });
+    }, inputDocument(code, 'dial'));
+    // the first and the last of what came at once, and the line it failed in
+    assert.deepEqual(said, [{ type: 'change', revision: 1, value: 2 }, { type: 'change', revision: 2, value: 6 }, { type: 'failed', message: 'too much', line: 9 }]);
   } finally { await browser.close(); }
 });

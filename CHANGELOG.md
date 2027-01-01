@@ -15,6 +15,7 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 - Parameters can depend on others (`when`), and an `asset` can be empty (`default: null`). `parseDefinition()`, `fitValues()` and `isShown()` serve editors.
 - `objectDefinition` describes a video with an outline, spotlight or cut-out on one thing in it. What was pointed out is a parameter of the new type `target`.
 - Text in editable projects has a `font`, `weight` and `italic`. `compileProject()` takes `resolveFont` for hosts that draw with font files of their own, and scripts can declare `font` parameters.
+- A script can bring [an input for a value of it](docs/projects.md#inputs-of-a-script) with `defineInput()`: any control, run in a sandboxed iframe, which the other scripts of the project can use by name.
 - The browser entry points `/project` and `/editor` expose the project model, validation and a sandboxed iframe connection for application-provided parameter editors.
 
 ### @tensorworks-net/tenvideo-desktop

@@ -60,7 +60,7 @@ export interface VideoProject {
 
 export type Parameter = {
   label?: string;
-  editor?: string;  // a key in the host's trusted editor catalogue
+  editor?: string;  // the input to edit it with: one a script of the project exports (input.ts), or else one the host knows
   default?: Json;
   // Shown only while other parameters have one of these values, or (true) any but null, false and ''. It counts either way.
   when?: Readonly<Record<string, true | readonly Json[]>>;
@@ -71,10 +71,18 @@ export type Parameter = {
   | { type: 'string' | 'font' | 'color' | 'boolean' | 'box' | 'target' | 'ease' | 'segment' | 'json' }
 );
 
+// What an input says of itself: the types of the values it edits, and how it is laid out
+export interface ParameterInput {
+  types: readonly Parameter['type'][];
+  height?: number;    // in pixels, 40 to 600. With a picture it is what there is below that
+  picture?: boolean;  // it is given the frame of the segment's video at the playhead, and is as tall as that
+}
+
 export interface SegmentDefinition {
   id: string;
   label?: string;
   kind: 'layer' | 'transition' | 'control';
   parameters: Readonly<Record<string, Parameter>>;
+  inputs?: Readonly<Record<string, ParameterInput>>;   // those its module exports beside it, by name
   outputs?: readonly string[];   // named numeric signals, in the producer's local time
 }

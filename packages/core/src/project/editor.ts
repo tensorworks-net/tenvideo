@@ -4,6 +4,8 @@ import type { Json, Parameter, SegmentDefinition, VideoProject } from './model.t
 import { setParameter } from './validate.ts';
 import { check, object } from './values.ts';
 
+export { inputDocument, inputScript } from './frame.ts';
+
 export interface EditorState {
   type: 'state';
   revision: number;
@@ -20,7 +22,7 @@ export interface EditorChange {
 
 export interface EditorOptions {
   definitions: readonly SegmentDefinition[];
-  documents: ReadonlyMap<string, string>;   // trusted self-contained HTML, by editor id
+  documents: ReadonlyMap<string, string>;   // self-contained HTML, by editor id: the host's own, or inputDocument() of a script's
   segment: string;
   parameter: string;
   read(): VideoProject;                     // stable identity until the next edit
