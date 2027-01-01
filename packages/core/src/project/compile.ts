@@ -3,7 +3,8 @@ import { composition, group, type Composition } from '../group.ts';
 import { layer, type Layer } from '../layer.ts';
 import { sequence, type SequenceItem } from '../sequence.ts';
 import { isTransition } from '../transitions/transition.ts';
-import type { Json, ProjectAsset, ProjectScript, ProjectSegment, VideoProject } from './model.ts';
+import type { Json, ProjectAsset, ProjectScript, ProjectSegment, ProjectTrack, VideoProject } from './model.ts';
+import { allSegments, mapSegments, mixed } from './nest.ts';
 import { projectScripts } from './scripts.ts';
 import type { SegmentResult, SegmentScript } from './segment.ts';
 import { parseDefinition } from './definition.ts';
@@ -51,7 +52,7 @@ function arrange(segments: readonly ProjectSegment[], results: Map<string, Segme
 // The project's own scripts that a segment uses, run, and the project as they say it is: a definition is kept beside a source
 // for those who do not run it, and may be behind it.
 async function withScripts(project: VideoProject, load: ProjectOptions['loadScript']): Promise<{ project: VideoProject; own: SegmentScript[] }> {
-  const segments = project.tracks.flatMap(track => track.segments);
+  const segments = allSegments(project.tracks);
   const used = (project.scripts ?? []).filter(script => segments.some(segment => segment.script === script.id));
   if (!used.length) return { project, own: [] };
   check(load, 'this project brings scripts of its own: give compileProject a loadScript to run them');
@@ -63,10 +64,10 @@ async function withScripts(project: VideoProject, load: ProjectOptions['loadScri
   return { own, project: {
     ...project,
     scripts: used.map(script => ({ ...script, definition: changed.get(script.id)! })),
-    tracks: project.tracks.map(track => ({ ...track, segments: track.segments.map(segment => {
+    tracks: mapSegments(project.tracks, segment => {
       const definition = changed.get(segment.script);
       return definition ? { ...segment, values: fitValues(definition, segment, project.assets) } : segment;
-    }) }))
+    })
   } };
 }
 
@@ -77,13 +78,16 @@ export async function compileProject(input: VideoProject, options: ProjectOption
   const scripts = [...installed, ...given.own];
   const { project, assets, nodes, sorted } = planProject(given.project, definitions);
   const registry = new Map(scripts.map(s => [s.definition.id, s]));
-  const solo = project.tracks.some(track => track.solo);
-  const tracks = project.tracks.filter(track => !track.muted && (!solo || track.solo));
+  const held = (tracks: readonly ProjectTrack[] = []) => mixed(tracks).flatMap(track => track.segments.map(s => s.id));
   // Muting removes a track from the mix. Its outputs may still feed tracks in the mix.
-  const needed = new Set(tracks.flatMap(track => track.segments.map(s => s.id)));
+  const needed = new Set(held(project.tracks));
   for (const id of [...sorted].reverse()) if (needed.has(id))
-    for (const dependency of nodes.get(id)!.dependencies) needed.add(dependency);
+    for (const inner of [...nodes.get(id)!.dependencies, ...held(nodes.get(id)!.segment.tracks)]) needed.add(inner);
 
+  const { width, height, duration, fps, scale, background } = project;
+  const stack = (tracks: readonly ProjectTrack[] = [], duration?: number) => mixed(tracks).map(track => layer(group({
+    name: track.name ?? track.id, duration, layers: arrange(track.segments, results)
+  }), { volume: track.volume }));
   const results = new Map<string, SegmentResult>(), files = new Map<string, string>();
   for (const id of sorted) {
     if (!needed.has(id)) continue;
@@ -123,7 +127,7 @@ export async function compileProject(input: VideoProject, options: ProjectOption
         default: resolved[name] = value;
       }
     }
-    const result = await registry.get(definition.id)!.build(resolved, { project, segment });
+    const result = await registry.get(definition.id)!.build(resolved, { project, segment, content: group({ name: segment.name ?? id, size: [width, height], layers: stack(segment.tracks) }) });
     check(!!result.layer === (definition.kind === 'layer') && !!result.transition === (definition.kind === 'transition'),
       id + ': script returned the wrong kind of result');
     if (result.transition) check(isTransition(result.transition) && result.transition.duration === segment.duration,
@@ -135,9 +139,5 @@ export async function compileProject(input: VideoProject, options: ProjectOption
     }
     results.set(id, result);
   }
-  const { width, height, duration, fps, scale, background } = project;
-  const layers = tracks.map(track => layer(group({
-    name: track.name ?? track.id, duration, layers: arrange(track.segments, results)
-  }), { volume: track.volume }));
-  return composition({ width, height, duration, fps, scale, background, layers });
+  return composition({ width, height, duration, fps, scale, background, layers: stack(project.tracks, duration) });
 }

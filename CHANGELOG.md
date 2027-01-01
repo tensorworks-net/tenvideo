@@ -10,6 +10,7 @@ Notable changes to the Tenvideo packages. The format follows [Keep a Changelog](
 - [Editable projects](docs/projects.md) store tracks, script instances and parameter automation as JSON. `compileProject()` builds a composition using host-provided scripts and assets.
 - A composition and a project can say how large they are rendered (`scale`). A render's own size or scale still comes first.
 - A project's segments can have a `name`, as its tracks can.
+- A segment can [hold others](docs/projects.md#groups) on `tracks` of its own, at any depth. Its script gets them as `content`, and the built-in `group` plays them as one.
 - Projects can carry the TypeScript of their own segments in `scripts`. `compileProject()` runs them only through `loadScript`, and `scriptLoader()` imports them in Node, without a sandbox. The built-in segments are scripts of the same form.
 - `src/browser` builds the engine for a worker, so an editor's preview can run the same scripts.
 - Parameters can depend on others (`when`), and an `asset` can be empty (`default: null`). `parseDefinition()`, `fitValues()` and `isShown()` serve editors.

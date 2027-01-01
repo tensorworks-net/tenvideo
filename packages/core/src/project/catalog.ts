@@ -28,6 +28,7 @@ export const builtins = {
     asset: { type: 'asset', kind: 'audio' }, ...playback,
     fadeIn: { type: 'number', min: 0, default: 0 }, fadeOut: { type: 'number', min: 0, default: 0 }
   } },
+  group: { id: 'group', label: 'Group', kind: 'layer', parameters: { trim: playback.trim, speed: playback.speed, volume, ...transform } },
   adjustment: { id: 'adjustment', label: 'Adjustment', kind: 'layer', parameters: {
     blur: { type: 'animated', min: 0, default: 0 }, saturation: { type: 'animated', min: 0, default: 1 }, opacity
   } },

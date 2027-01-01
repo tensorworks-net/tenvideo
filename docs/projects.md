@@ -38,6 +38,19 @@ The `/project` entry point runs in browsers and Node. `parseProject` accepts dec
 - Declare assets as `assets: [{ id: 'take', kind: 'video' }]` and reference them with `values: { asset: 'take' }`. Supply `resolveAsset(asset)` to `compileProject`. Resolve ids through the host's authorized asset map. Never use a project-provided id or name directly as a path or URL. The resolver runs once per needed id per compilation.
 - A text segment names one font family in `font`, with a `weight` from 1 to 1000 and `italic`. By default that is a family installed on the render machine or registered with `loadFont()` or `googleFont()`. Supply `resolveFont(family, values)` to `compileProject` to draw with the same files as the editor's preview. Register the files there and return a `font` for `text()`, such as `'"Title Latin", "Title Greek"'` for a font divided by alphabet. `values` holds the segment's other values, including its text, weight and italic.
 
+## Groups
+
+A segment can hold others. It has `tracks` of its own, and the times on those are counted from its start:
+
+```json
+{ "id": "intro", "name": "Intro", "script": "group", "start": 2, "duration": 4, "values": { "speed": 1.5, "opacity": 0.9 },
+  "tracks": [{ "id": "intro-words", "segments": [
+    { "id": "hello", "script": "text", "start": 0, "duration": 6, "values": { "text": "Hello" } }
+  ] }] }
+```
+
+The built-in `group` script plays all of that as one thing: trimmed, sped up, placed and faded, with its sound. Groups can be held by groups. Any script of the kind `layer` can hold segments. It gets them as `content`, a source the size of the project, so a group with an effect of its own is a script like any other. Ids of segments and tracks are unique in the whole project. An output can be read only by segments of the same group. `allSegments(tracks)` lists the segments at every depth.
+
 ## Scripts and values
 
 Everything on a timeline is a script: a color is a segment whose script draws a color and exposes it as a value, and sound works the same way. The built-in scripts for video, image, audio, text, solid, adjustment, mask, transition and control segments are [ordinary files](../packages/core/src/project/starters), and an editor can offer their source as a starting point. Position `x` and `y` are fractions of the composition dimensions. Trim is in source seconds. A script can use any of the existing Tenvideo sources and effects.
@@ -88,7 +101,7 @@ The files in [`src/browser`](../packages/core/src/browser) make a build of the e
 
 ### What a builder gets and returns
 
-The builder receives resolved values and `{ project, segment }`. It may be async. Return a layer or source as `{ layer }`, a transition of the specified duration as `{ transition }`, or named numeric signals as `{ outputs }` for a control. Layers can also publish signals. Declare the names in the definition's `outputs`. The compiler builds each needed segment once, following references in dependency order. Missing or cyclic references fail validation.
+The builder receives resolved values and `{ project, segment, content }`, where `content` is [what the segment holds](#groups). It may be async. Return a layer or source as `{ layer }`, a transition of the specified duration as `{ transition }`, or named numeric signals as `{ outputs }` for a control. Layers can also publish signals. Declare the names in the definition's `outputs`. The compiler builds each needed segment once, following references in dependency order. Missing or cyclic references fail validation.
 
 | Parameter type | Saved value | Builder receives |
 | --- | --- | --- |

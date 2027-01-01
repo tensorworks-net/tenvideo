@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { compileProject, composition, createRenderer, defineInput, defineSegment, projectScripts, scriptLoader, silentLogger, solid, text, withInputs, type Source, type TextStyle } from '../src/index.ts';
-import { findInput, fitValues, isShown, parseDefinition, parseProject, projectDefinitions, setParameter, type ProjectSegment, type SegmentDefinition, type VideoProject } from '@tensorworks-net/tenvideo/project';
+import { allSegments, findInput, fitValues, isShown, parseDefinition, parseProject, projectDefinitions, setParameter, type ProjectSegment, type SegmentDefinition, type VideoProject } from '@tensorworks-net/tenvideo/project';
 import { near, noFfmpeg, pixel } from './helpers.ts';
 
 const film = (...segments: ProjectSegment[]): VideoProject => ({
@@ -84,6 +84,42 @@ test('text is drawn in the font the host resolves, with its weight and style, an
   const plain = await compileProject(film({ ...title, values: { text: 'mmmm', size: 12, font: 'monospace' } }));
   assert.deepEqual(await drawn(plain, 1.5), await drawn(like({ font: 'monospace' }), 0));
   for (const font of ['', ' Lato', 'Lato, Arial', '"Lato"', 'La\nto', 4]) assert.throws(() => parseProject(film({ ...title, values: { text: '', font } })), /a.font: expected the name of one font family/);
+});
+
+test('a segment holds others, which are timed from its start and drawn, sped up, cut and placed as one', async () => {
+  const held = { id: 'inner', segments: [red, joinClips, blue] };
+  const group: ProjectSegment = { id: 'group', script: 'group', start: 1, duration: 2, values: { trim: 1, speed: 1 }, tracks: [held] };
+  const at = async (segment: ProjectSegment, time: number, x = 8) => pixel(await compileProject(film(segment)), time, x, 8);
+  // (a second into what it holds, which is where the red begins)
+  near(await at(group, 0.5), [0, 0, 0, 0]);
+  near(await at(group, 1.5), [255, 0, 0, 255]);
+  near(await at(group, 2.5), [128, 0, 128, 255]);
+  near(await at(group, 3.5), [0, 0, 0, 0]);
+  near(await at({ ...group, values: { trim: 1, speed: 2 } }, 2.25), [0, 0, 255, 255]);
+  near(await at({ ...group, values: { trim: 1, opacity: 0.5, scale: 0.5 } }, 1.5, 16), [255, 0, 0, 128]);
+  near(await at({ ...group, values: { trim: 1, scale: 0.5 } }, 1.5, 2), [0, 0, 0, 0]);
+  // and so on inside one another, and what is muted in one is not there
+  const outer: ProjectSegment = { id: 'outer', script: 'group', start: 1, duration: 3, tracks: [{ id: 'more', segments: [group] }] };
+  near(await at(outer, 2.5), [255, 0, 0, 255]);
+  near(await at({ ...outer, tracks: [{ id: 'more', muted: true, segments: [group] }] }, 2.5), [0, 0, 0, 0]);
+  const changed = setParameter(film(outer), projectDefinitions, 'b', 'color', 'lime');
+  assert.equal(allSegments(changed.tracks).find(({ id }) => id === 'b')!.values!.color, 'lime');
+  near(await pixel(await compileProject(changed), 3.75, 8, 8), [64, 191, 0, 255], 4);
+  for (const [bad, message] of [
+    [{ ...group, tracks: [{ id: 'main', segments: [] }] }, /duplicate track/],
+    [{ ...group, tracks: [{ id: 'inner', segments: [{ ...red, id: 'group' }] }] }, /duplicate segment/],
+    [{ ...group, tracks: [{ id: 'inner', segments: [{ id: 'm', script: 'mask', start: 0, duration: 1, values: { source: 'group', mask: 'group' } }] }] }, /cyclic/]
+  ] as const) assert.throws(() => parseProject(film(bad)), message);
+});
+
+test('the sound in a group is at the speed and the volume of all that holds it', { skip: noFfmpeg }, async () => {
+  const song: ProjectSegment = { id: 'song', script: 'audio', start: 1, duration: 2, values: { asset: 'song', volume: 0.5, speed: 2 } };
+  const comp = await compileProject({ ...film({ id: 'group', script: 'group', start: 1, duration: 2, values: { volume: 0.5, speed: 2 }, tracks: [{ id: 'sound', segments: [song] }] }),
+    assets: [{ id: 'song', kind: 'audio' }] }, { resolveAsset: () => join(import.meta.dirname, '../../../examples/assets/speech.m4a') });
+  const renderer = await createRenderer(comp, { log: silentLogger });
+  const [clip] = renderer.audio();
+  await renderer.close();
+  assert.deepEqual([clip.start, clip.duration, clip.speed, clip.volume], [1.5, 1, 4, 0.25]);
 });
 
 test('audio resolves once, crosses at the join and carries track and segment gain', { skip: noFfmpeg }, async () => {

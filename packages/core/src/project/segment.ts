@@ -1,6 +1,7 @@
 import type { Animatable } from '../animate.ts';
 import type { Ease } from '../ease.ts';
 import type { Layer, LayerLike } from '../layer.ts';
+import type { Source } from '../source.ts';
 import type { Transition } from '../transitions/transition.ts';
 import type { Json, Parameter, ProjectSegment, SegmentDefinition, SubjectBox, Target, VideoProject } from './model.ts';
 
@@ -20,6 +21,7 @@ export type SegmentValues<D extends Pick<SegmentDefinition, 'parameters'>> = { [
 export interface SegmentContext {
   project: VideoProject;
   segment: ProjectSegment;
+  content: Source;     // what the segment holds, the size of the project: nothing, when it holds nothing
 }
 export interface SegmentResult {
   layer?: LayerLike;

@@ -1,13 +1,15 @@
 import { EPSILON, TenvideoError } from '../types.ts';
 import { projectDefinitions } from './catalog.ts';
 import { parseDefinition } from './definition.ts';
-import type { Json, Parameter, ProjectAsset, ProjectSegment, SegmentDefinition, VideoProject } from './model.ts';
+import type { Json, Parameter, ProjectAsset, ProjectSegment, ProjectTrack, SegmentDefinition, VideoProject } from './model.ts';
+import { allSegments, mapSegments } from './nest.ts';
 import { automation, check, finite, identifier, json, object, validColor, validateLiteral } from './values.ts';
 
 interface Node {
   segment: ProjectSegment;
   definition: SegmentDefinition;
   values: Record<string, Json>;
+  within: string;              // the segment that holds it, or ''
   dependencies: Set<string>;
 }
 
@@ -44,7 +46,7 @@ function checkValue(field: Parameter, value: unknown, { duration, assets, output
 }
 
 function validateValues(node: Node, nodes: Map<string, Node>, assets: Map<string, ProjectAsset>) {
-  const { segment, definition, values, dependencies } = node;
+  const { segment, definition, values, within, dependencies } = node;
   for (const name of Object.keys(segment.values ?? {}))
     check(Object.hasOwn(definition.parameters, name), segment.id + ': unknown parameter ' + name);
   for (const [name, field] of Object.entries(definition.parameters)) {
@@ -54,6 +56,8 @@ function validateValues(node: Node, nodes: Map<string, Node>, assets: Map<string
         duration: segment.duration, assets,
         output(id, output) {
           check(nodes.get(id)?.definition.outputs?.includes(output), 'unknown output ' + id + '.' + output);
+          // (it is read by the clock of the tracks they share)
+          check(nodes.get(id)!.within === within, 'the output ' + id + '.' + output + ' is of a segment in another group');
           dependencies.add(id);
         },
         segment(id) {
@@ -134,8 +138,13 @@ export function planProject(input: unknown, definitions: readonly SegmentDefinit
   const assets = index(project.assets ?? [], 'asset'), scripts = index([...definitions, ...own], 'script');
   for (const asset of assets.values()) check(['video', 'audio', 'image'].includes(asset.kind) &&
     (asset.name === undefined || typeof asset.name === 'string'), 'invalid asset ' + asset.id);
-  const nodes = new Map<string, Node>();
-  for (const track of index(tracks, 'track').values()) {
+  const nodes = new Map<string, Node>(), lanes = new Set<string>();
+  function add(tracks: readonly ProjectTrack[], within: string) {
+    for (const track of index(tracks, 'track').values()) addTrack(track, within);
+  }
+  function addTrack(track: ProjectTrack, within: string) {
+    check(!lanes.has(track.id), 'duplicate track id: ' + track.id);
+    lanes.add(track.id);
     check(Array.isArray(track.segments) && (track.name === undefined || typeof track.name === 'string') &&
       [track.solo, track.muted].every(v => v === undefined || typeof v === 'boolean') &&
       (track.volume === undefined || (finite(track.volume) && track.volume >= 0)), 'invalid track ' + track.id);
@@ -149,17 +158,23 @@ export function planProject(input: unknown, definitions: readonly SegmentDefinit
       check(finite(segment.start) && segment.start >= 0 && finite(segment.duration) && segment.duration > 0 &&
         finite(segment.start + segment.duration), segment.id + ': invalid timing');
       check(segment.values === undefined || object(segment.values), segment.id + ': expected a parameter object');
-      nodes.set(segment.id, { segment, definition, values: Object.create(null), dependencies: new Set() });
+      nodes.set(segment.id, { segment, definition, values: Object.create(null), within, dependencies: new Set() });
+      if (segment.tracks === undefined) continue;
+      check(Array.isArray(segment.tracks), segment.id + ': expected an array of tracks');
+      check(definition.kind === 'layer', segment.id + ': only a layer holds other segments');
+      add(segment.tracks, segment.id);
     }
+    validateJoins(track.segments, nodes);
   }
-  for (const track of tracks) validateJoins(track.segments, nodes);
+  add(tracks, '');
   for (const node of nodes.values()) validateValues(node, nodes, assets);
   const visiting = new Set<string>(), sorted = new Set<string>();
   function visit(id: string) {
     if (sorted.has(id)) return;
     check(!visiting.has(id), 'cyclic segment reference at ' + id);
     visiting.add(id);
-    for (const dependency of nodes.get(id)!.dependencies) visit(dependency);
+    const { segment, dependencies } = nodes.get(id)!;
+    for (const inner of [...dependencies, ...(segment.tracks ?? []).flatMap(track => track.segments.map(({ id }) => id))]) visit(inner);
     visiting.delete(id);
     sorted.add(id);
   }
@@ -173,13 +188,7 @@ export function parseProject(input: unknown, definitions: readonly SegmentDefini
 
 // Replace exactly one binding and validate the complete graph before returning a new snapshot.
 export function setParameter(project: VideoProject, definitions: readonly SegmentDefinition[], id: string, name: string, value: Json): VideoProject {
-  let found = false;
-  const tracks = project.tracks.map(track => {
-    if (!track.segments.some(segment => segment.id === id)) return track;
-    found = true;
-    return { ...track, segments: track.segments.map(segment => segment.id !== id ? segment :
-      { ...segment, values: { ...segment.values, [name]: value } }) };
-  });
-  check(found, 'unknown segment ' + id);
+  check(allSegments(project.tracks).some(segment => segment.id === id), 'unknown segment ' + id);
+  const tracks = mapSegments(project.tracks, segment => segment.id !== id ? segment : { ...segment, values: { ...segment.values, [name]: value } });
   return parseProject({ ...project, tracks }, definitions);
 }

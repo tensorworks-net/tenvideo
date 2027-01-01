@@ -34,6 +34,8 @@ export interface ProjectSegment {
   start: number;
   duration: number;
   values?: Readonly<Record<string, Json>>;
+  // What it holds: segments of its own, on tracks of their own, timed from its start. Its script gets them as `content`.
+  tracks?: readonly ProjectTrack[];
 }
 
 export interface ProjectTrack {

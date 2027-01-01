@@ -1,6 +1,7 @@
 // Optional browser adapter. The host owns the editor documents, layout and current project.
 // A port is a capability to propose a value for ONE binding. No global message listener on the host.
 import type { Json, Parameter, SegmentDefinition, VideoProject } from './model.ts';
+import { allSegments } from './nest.ts';
 import { setParameter } from './validate.ts';
 import { check, object } from './values.ts';
 
@@ -42,10 +43,7 @@ export function mountParameterEditor(parent: HTMLElement, options: EditorOptions
   // A new segment can still be waiting for its first selection. Validate the entire candidate
   // on commit, so the editor can supply a missing required value without a dummy placeholder.
   function selected(project: VideoProject) {
-    for (const track of project.tracks) {
-      const item = track.segments.find(s => s.id === segment);
-      if (item) return item;
-    }
+    return allSegments(project.tracks).find(item => item.id === segment);
   }
   const script = selected(options.read())?.script;
   const definition = definitions.find(d => d.id === script);
