@@ -52,18 +52,18 @@ test('overlap, solo, muted dependencies, numeric outputs and keyframes in produc
   near(await pixel(comp, 3, 8, 8), [0, 0, 0, 0]);
 });
 
-test('custom async scripts, forward references and a shared matte are built once', async () => {
+test('custom async scripts are built once each, and a mask takes two videos', async () => {
   let calls = 0;
   const script = defineSegment({ id: 'stencil', kind: 'layer', parameters: { width: { type: 'number', default: 8 } } },
     async ({ width }) => { calls++; return { layer: solid('white', { size: [width, 16] }) }; });
-  const mask = { id: 'masked', script: 'mask', start: 0, duration: 2, values: { source: 'a', mask: 'shape' } };
-  const project = film(mask, { ...mask, id: 'second', start: 2 });
-  const comp = await compileProject({ ...project, tracks: [...project.tracks,
-    { id: 'refs', muted: true, segments: [red, { id: 'shape', script: 'stencil', start: 0, duration: 2 }] }
-  ] }, { scripts: [script] });
+  const shape = { id: 'shape', script: 'stencil', start: 0, duration: 2 }, video = { ...red, start: 0 };
+  const at = async (values: Record<string, unknown>, x: number) => pixel(await compileProject(film({ id: 'masked', script: 'mask', start: 0, duration: 2, values: values as never }), { scripts: [script] }), 1, x, 8);
+  near(await at({ video, mask: shape }, 16), [255, 0, 0, 255]);
   assert.equal(calls, 1);
-  near(await pixel(comp, 1, 16, 8), [255, 0, 0, 255]);
-  near(await pixel(comp, 2.5, 1, 8), [0, 0, 0, 0]);
+  near(await at({ video, mask: shape }, 1), [0, 0, 0, 0]);
+  near(await at({ video, mask: shape, invert: true }, 1), [255, 0, 0, 255]);
+  // (and nothing is hidden until there is one)
+  for (const values of [{ video }, { video, mask: null }]) near(await at(values, 1), [255, 0, 0, 255]);
 });
 
 test('text is drawn in the font the host resolves, with its weight and style, and by its name without a host', async () => {
@@ -86,36 +86,45 @@ test('text is drawn in the font the host resolves, with its weight and style, an
   for (const font of ['', ' Lato', 'Lato, Arial', '"Lato"', 'La\nto', 4]) assert.throws(() => parseProject(film({ ...title, values: { text: '', font } })), /a.font: expected the name of one font family/);
 });
 
-test('a segment holds others, which are timed from its start and drawn, sped up, cut and placed as one', async () => {
-  const held = { id: 'inner', segments: [red, joinClips, blue] };
-  const group: ProjectSegment = { id: 'group', script: 'group', start: 1, duration: 2, values: { trim: 1, speed: 1 }, tracks: [held] };
+test('a video can be a value of another, one or a list, and so on: timed from its start, and drawn by its script', async () => {
+  const list = { id: 'inner', segments: [red, joinClips, blue] };
+  const held = (id: string, values: object, start = 1, duration = 2, script = 'group') => ({ id, script, start, duration, values }) as unknown as ProjectSegment;
+  const group = held('group', { trim: 1, videos: [list] });
   const at = async (segment: ProjectSegment, time: number, x = 8) => pixel(await compileProject(film(segment)), time, x, 8);
   // (a second into what it holds, which is where the red begins)
   near(await at(group, 0.5), [0, 0, 0, 0]);
   near(await at(group, 1.5), [255, 0, 0, 255]);
   near(await at(group, 2.5), [128, 0, 128, 255]);
   near(await at(group, 3.5), [0, 0, 0, 0]);
-  near(await at({ ...group, values: { trim: 1, speed: 2 } }, 2.25), [0, 0, 255, 255]);
-  near(await at({ ...group, values: { trim: 1, opacity: 0.5, scale: 0.5 } }, 1.5, 16), [255, 0, 0, 128]);
-  near(await at({ ...group, values: { trim: 1, scale: 0.5 } }, 1.5, 2), [0, 0, 0, 0]);
-  // and so on inside one another, and what is muted in one is not there
-  const outer: ProjectSegment = { id: 'outer', script: 'group', start: 1, duration: 3, tracks: [{ id: 'more', segments: [group] }] };
-  near(await at(outer, 2.5), [255, 0, 0, 255]);
-  near(await at({ ...outer, tracks: [{ id: 'more', muted: true, segments: [group] }] }, 2.5), [0, 0, 0, 0]);
-  const changed = setParameter(film(outer), projectDefinitions, 'b', 'color', 'lime');
-  assert.equal(allSegments(changed.tracks).find(({ id }) => id === 'b')!.values!.color, 'lime');
-  near(await pixel(await compileProject(changed), 3.75, 8, 8), [64, 191, 0, 255], 4);
+  near(await at(held('group', { trim: 1, speed: 2, videos: [list] }), 2.25), [0, 0, 255, 255]);
+  near(await at(held('group', { trim: 1, opacity: 0.5, scale: 0.5, videos: [list] }), 1.5, 16), [255, 0, 0, 128]);
+  near(await at(held('group', { trim: 1, scale: 0.5, videos: [list] }), 1.5, 2), [0, 0, 0, 0]);
+  // what is muted in a list is not there
+  near(await at(held('outer', { videos: [{ id: 'more', segments: [group] }] }, 1, 3), 2.5), [255, 0, 0, 255]);
+  near(await at(held('outer', { videos: [{ id: 'more', muted: true, segments: [group] }] }, 1, 3), 2.5), [0, 0, 0, 0]);
+  // a script that does something to one, which may hold others itself: the whole of a film is such a script
+  const grey = held('grey', { color: '#808080' }, 0, 3, 'solid'), grain = held('grain', { amount: 1, video: grey }, 0, 3, 'grain');
+  const whole = film(held('film', { video: held('video', { videos: [{ id: 'all', segments: [grain] }] }, 0, 3), audio: null }, 0, 3, 'film'));
+  const comp = await compileProject(whole), seen = await Promise.all([2, 6, 10, 14, 18, 22].map(x => pixel(comp, 1, x, 8)));
+  assert.ok(new Set(seen.map(String)).size > 2, seen.join(' '));
+  assert.deepEqual(allSegments(whole, projectDefinitions).map(({ id }) => id), ['film', 'video', 'grain', 'grey']);
+  const changed = setParameter(whole, projectDefinitions, 'grey', 'color', 'lime');
+  assert.equal(allSegments(changed, projectDefinitions).at(-1)!.values!.color, 'lime');
+  // nothing in one is nothing to see
+  near(await at(held('empty', {}, 0, 3, 'grain'), 1), [0, 0, 0, 0]);
   for (const [bad, message] of [
-    [{ ...group, tracks: [{ id: 'main', segments: [] }] }, /duplicate track/],
-    [{ ...group, tracks: [{ id: 'inner', segments: [{ ...red, id: 'group' }] }] }, /duplicate segment/],
-    [{ ...group, tracks: [{ id: 'inner', segments: [{ id: 'm', script: 'mask', start: 0, duration: 1, values: { source: 'group', mask: 'group' } }] }] }, /cyclic/]
+    [held('group', { videos: [{ id: 'main', segments: [] }] }), /duplicate track/],
+    [held('group', { videos: [{ id: 'inner', segments: [{ ...red, id: 'group' }] }] }), /duplicate segment/],
+    [held('group', { videos: red }), /group.videos: expected an array/],
+    [held('grain', { video: [list] }, 0, 3, 'grain'), /grain.video: expected a segment/],
+    [held('grain', { video: joinClips }, 0, 3, 'grain'), /transition/]
   ] as const) assert.throws(() => parseProject(film(bad)), message);
 });
 
-test('the sound in a group is at the speed and the volume of all that holds it', { skip: noFfmpeg }, async () => {
-  const song: ProjectSegment = { id: 'song', script: 'audio', start: 1, duration: 2, values: { asset: 'song', volume: 0.5, speed: 2 } };
-  const comp = await compileProject({ ...film({ id: 'group', script: 'group', start: 1, duration: 2, values: { volume: 0.5, speed: 2 }, tracks: [{ id: 'sound', segments: [song] }] }),
-    assets: [{ id: 'song', kind: 'audio' }] }, { resolveAsset: () => join(import.meta.dirname, '../../../examples/assets/speech.m4a') });
+test('the sound of what a script holds is at the speed and the volume of all that holds it', { skip: noFfmpeg }, async () => {
+  const song = { id: 'song', script: 'audio', start: 1, duration: 2, values: { asset: 'song', volume: 0.5, speed: 2 } };
+  const mix = { id: 'mix', script: 'mix', start: 1, duration: 2, values: { volume: 0.5, speed: 2, sounds: [{ id: 'sound', segments: [song] }] } } as unknown as ProjectSegment;
+  const comp = await compileProject({ ...film(mix), assets: [{ id: 'song', kind: 'audio' }] }, { resolveAsset: () => join(import.meta.dirname, '../../../examples/assets/speech.m4a') });
   const renderer = await createRenderer(comp, { log: silentLogger });
   const [clip] = renderer.audio();
   await renderer.close();

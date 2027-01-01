@@ -1,8 +1,9 @@
-import { defineSegment, layer, placement } from '@tensorworks-net/tenvideo';
+import { defineSegment, group, layer, placement } from '@tensorworks-net/tenvideo';
 
 export default defineSegment({
   label: 'Group', kind: 'layer',
   parameters: {
+    videos: { type: 'video', list: true },
     trim: { type: 'number', min: 0, default: 0 },
     speed: { type: 'number', min: 0.001, default: 1 },
     volume: { type: 'animated', min: 0, default: 1 },
@@ -12,8 +13,9 @@ export default defineSegment({
     x: { type: 'animated', default: 0.5 },
     y: { type: 'animated', default: 0.5 }
   }
-}, (values, { project, content }) => {
-  const { trim, speed, volume } = values;
-  // `content` is all that the group holds, as one picture with its sound
-  return { layer: layer(content, { trim, speed, volume, ...placement(values, project) }) };
+}, (values, { project }) => {
+  // `videos` are layers, each at its time, and the last is over the others
+  const { videos, trim, speed, volume } = values;
+  const all = group({ size: [project.width, project.height], layers: videos });
+  return { layer: layer(all, { trim, speed, volume, ...placement(values, project) }) };
 });

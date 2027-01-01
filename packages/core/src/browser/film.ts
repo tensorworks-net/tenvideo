@@ -52,9 +52,10 @@ export async function openFilm(source: Composition): Promise<Film> {
       };
     }),
     async draw(time, width) {
-      const wide = Math.max(1, Math.round(width)), high = Math.max(1, Math.round((wide * size.height) / size.width)), density = wide / size.width;
+      // (the same scale across and down, so a layer drawn on a surface of its own lands on whole pixels and stays sharp)
+      const wide = Math.max(1, Math.round(width)), density = wide / size.width, high = Math.max(1, Math.floor(size.height * density + 1e-6));
       const canvas = new OffscreenCanvas(wide, high), ctx = canvas.getContext('2d')!;
-      ctx.setTransform(density, 0, 0, high / size.height, 0, 0);
+      ctx.setTransform(density, 0, 0, density, 0, 0);
       const at = Math.min(Math.max(0, time), Math.max(0, duration - 1 / fps));
       await source.draw(ctx as unknown as Parameters<Source['draw']>[0], { time: at, frame: Math.floor(at * fps + EPSILON), fps, size, duration, density, pool, preview: true });
       return canvas.transferToImageBitmap();

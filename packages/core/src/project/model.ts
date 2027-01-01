@@ -34,8 +34,6 @@ export interface ProjectSegment {
   start: number;
   duration: number;
   values?: Readonly<Record<string, Json>>;
-  // What it holds: segments of its own, on tracks of their own, timed from its start. Its script gets them as `content`.
-  tracks?: readonly ProjectTrack[];
 }
 
 export interface ProjectTrack {
@@ -70,7 +68,9 @@ export type Parameter = {
   | { type: 'number' | 'animated'; min?: number; max?: number }
   | { type: 'choice'; options: readonly string[] }
   | { type: 'asset'; kind: ProjectAsset['kind'] }
-  | { type: 'string' | 'font' | 'color' | 'boolean' | 'box' | 'target' | 'ease' | 'segment' | 'json' }
+  // Another segment, as a value of this one and timed from its start, or null. With `list` any number of them: a list of tracks.
+  | { type: 'video' | 'audio'; list?: boolean }
+  | { type: 'string' | 'font' | 'color' | 'boolean' | 'box' | 'target' | 'ease' | 'json' }
 );
 
 // What an input says of itself: the types of the values it edits, and how it is laid out

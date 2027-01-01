@@ -1,7 +1,7 @@
 import type { Json, Parameter, SegmentDefinition } from './model.ts';
 import { check, finite, identifier, json, object } from './values.ts';
 
-const types = ['number', 'animated', 'choice', 'asset', 'string', 'font', 'color', 'boolean', 'box', 'target', 'ease', 'segment', 'json'];
+const types = ['number', 'animated', 'choice', 'asset', 'string', 'font', 'color', 'boolean', 'box', 'target', 'ease', 'video', 'audio', 'json'];
 const name = /^(?!__proto__$)[\p{L}_$][\p{L}\p{N}_$]*$/u;
 const words = (value: unknown) => value === undefined || typeof value === 'string';
 
@@ -32,6 +32,10 @@ export function parseDefinition(input: unknown): SegmentDefinition {
     check(!own || own.types.includes(field.type as string), `${key}: the input ${field.editor} is for ${own?.types.join(', ')}, not ${field.type}`);
     if (field.type === 'choice') check(Array.isArray(field.options) && field.options.length > 0 && field.options.every(option => typeof option === 'string'), key + ': expected a list of options');
     if (field.type === 'asset') check(['video', 'audio', 'image'].includes(field.kind as string), key + ': the kind of an asset is video, audio or image');
+    if (field.type === 'video' || field.type === 'audio') {
+      check(field.list === undefined || typeof field.list === 'boolean', key + ': `list` is true or false');
+      check(field.default === undefined || (field.default === null && !field.list), key + ': a ' + field.type + ' has no default but null');
+    }
     check(field.when === undefined || (object(field.when) && Object.values(field.when).every(value => value === true || Array.isArray(value))), key + ': invalid `when`');
   }
   return input as unknown as SegmentDefinition;

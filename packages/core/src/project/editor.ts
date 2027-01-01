@@ -43,7 +43,7 @@ export function mountParameterEditor(parent: HTMLElement, options: EditorOptions
   // A new segment can still be waiting for its first selection. Validate the entire candidate
   // on commit, so the editor can supply a missing required value without a dummy placeholder.
   function selected(project: VideoProject) {
-    return allSegments(project.tracks).find(item => item.id === segment);
+    return allSegments(project, definitions).find(item => item.id === segment);
   }
   const script = selected(options.read())?.script;
   const definition = definitions.find(d => d.id === script);

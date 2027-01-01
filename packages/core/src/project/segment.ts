@@ -1,7 +1,6 @@
 import type { Animatable } from '../animate.ts';
 import type { Ease } from '../ease.ts';
 import type { Layer, LayerLike } from '../layer.ts';
-import type { Source } from '../source.ts';
 import type { Transition } from '../transitions/transition.ts';
 import type { Json, Parameter, ProjectSegment, SegmentDefinition, SubjectBox, Target, VideoProject } from './model.ts';
 
@@ -13,7 +12,9 @@ type Resolved<P extends Parameter> =
   P extends { type: 'ease' } ? Ease :
   P extends { type: 'box' } ? SubjectBox :
   P extends { type: 'target' } ? Target | null :
-  P extends { type: 'segment' } ? Layer :
+  P extends { type: 'video' | 'audio'; list: true } ? readonly Layer[] :
+  P extends { type: 'video' | 'audio'; default: null } ? Layer | null :
+  P extends { type: 'video' | 'audio' } ? Layer :
   P extends { type: 'json' } ? Json :
   P extends { type: 'asset'; default: null } ? string | null : string;
 
@@ -21,7 +22,6 @@ export type SegmentValues<D extends Pick<SegmentDefinition, 'parameters'>> = { [
 export interface SegmentContext {
   project: VideoProject;
   segment: ProjectSegment;
-  content: Source;     // what the segment holds, the size of the project: nothing, when it holds nothing
 }
 export interface SegmentResult {
   layer?: LayerLike;

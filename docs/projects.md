@@ -38,18 +38,30 @@ The `/project` entry point runs in browsers and Node. `parseProject` accepts dec
 - Declare assets as `assets: [{ id: 'take', kind: 'video' }]` and reference them with `values: { asset: 'take' }`. Supply `resolveAsset(asset)` to `compileProject`. Resolve ids through the host's authorized asset map. Never use a project-provided id or name directly as a path or URL. The resolver runs once per needed id per compilation.
 - A text segment names one font family in `font`, with a `weight` from 1 to 1000 and `italic`. By default that is a family installed on the render machine or registered with `loadFont()` or `googleFont()`. Supply `resolveFont(family, values)` to `compileProject` to draw with the same files as the editor's preview. Register the files there and return a `font` for `text()`, such as `'"Title Latin", "Title Greek"'` for a font divided by alphabet. `values` holds the segment's other values, including its text, weight and italic.
 
-## Groups
+## Videos that are values of others
 
-A segment can hold others. It has `tracks` of its own, and the times on those are counted from its start:
+A parameter of the type `video` or `audio` takes a segment. That is all there is to grouping and to effects: a script that takes a video does something to it, and one that takes a list puts them together.
 
-```json
-{ "id": "intro", "name": "Intro", "script": "group", "start": 2, "duration": 4, "values": { "speed": 1.5, "opacity": 0.9 },
-  "tracks": [{ "id": "intro-words", "segments": [
-    { "id": "hello", "script": "text", "start": 0, "duration": 6, "values": { "text": "Hello" } }
-  ] }] }
+```ts
+import { defineSegment, grain, layer } from '@tensorworks-net/tenvideo';
+
+export default defineSegment({
+  label: 'Film grain', kind: 'layer',
+  parameters: { video: { type: 'video' }, amount: { type: 'number', default: 0.1 } }
+}, ({ video, amount }) => ({ layer: layer(video, { effects: [grain({ amount })] }) }));
 ```
 
-The built-in `group` script plays all of that as one thing: trimmed, sped up, placed and faded, with its sound. Groups can be held by groups. Any script of the kind `layer` can hold segments. It gets them as `content`, a source the size of the project, so a group with an effect of its own is a script like any other. Ids of segments and tracks are unique in the whole project. An output can be read only by segments of the same group. `allSegments(tracks)` lists the segments at every depth.
+```json
+{ "id": "old", "script": "grain", "start": 2, "duration": 4, "values": { "amount": 0.3,
+  "video": { "id": "hello", "script": "text", "start": 0, "duration": 4, "values": { "text": "Hello" } } } }
+```
+
+The times of a segment that is a value are counted from the start of the one that holds it. It can hold others itself, to any depth.
+
+- **One** (`{ type: 'video' }`) is saved as a segment or `null`. The builder gets a layer the size of the project, which shows nothing when there is none. With `default: null` it gets `null` then.
+- **A list** (`{ type: 'video', list: true }`) is saved as tracks, as the project's own are. The builder gets an array of layers, each at its own time, the last over the others. Segments joined by a transition are one layer.
+
+Built in are `group` (a list of videos, trimmed, sped up, placed and faded as one), `mix` (the same for sounds), `grain`, `mask` (one video, and another as its mask) and `film` (one video and one audio). A whole film can be a single `film` segment, with everything else in it. Ids of segments and tracks are unique in the whole project. An output can be read only by segments that the same one holds. `allSegments(project, definitions)` lists the segments at every depth, and `heldBy` and `withHeld` read and change what one holds.
 
 ## Scripts and values
 
@@ -101,7 +113,7 @@ The files in [`src/browser`](../packages/core/src/browser) make a build of the e
 
 ### What a builder gets and returns
 
-The builder receives resolved values and `{ project, segment, content }`, where `content` is [what the segment holds](#groups). It may be async. Return a layer or source as `{ layer }`, a transition of the specified duration as `{ transition }`, or named numeric signals as `{ outputs }` for a control. Layers can also publish signals. Declare the names in the definition's `outputs`. The compiler builds each needed segment once, following references in dependency order. Missing or cyclic references fail validation.
+The builder receives resolved values and `{ project, segment }`. It may be async. Return a layer or source as `{ layer }`, a transition of the specified duration as `{ transition }`, or named numeric signals as `{ outputs }` for a control. Layers can also publish signals. Declare the names in the definition's `outputs`. The compiler builds each needed segment once, following references in dependency order. Missing or cyclic references fail validation.
 
 | Parameter type | Saved value | Builder receives |
 | --- | --- | --- |
@@ -111,7 +123,7 @@ The builder receives resolved values and `{ project, segment, content }`, where 
 | `box` | Left, top, right and bottom in source pixels | Four coordinates |
 | `target` | `{ at, box, outline }`: something pointed out in a video, `at` seconds into its file, or `null` | The same. Only `at` and `box` are needed to follow it. `outline` holds its edge in that frame, for the editor to draw |
 | `asset` | Declared asset id of the required kind | Host-resolved path |
-| `segment` | Id of a layer segment | A copy placed at local time zero, useful for mattes |
+| `video`, `audio` | [A segment](#videos-that-are-values-of-others) or `null`, or with `list` an array of tracks | A layer, or an array of them |
 | `animated` | Number, keyframes, expression or output reference | Number or function of local time |
 | `json` | Arbitrary JSON | Data whose domain rules the script must check |
 

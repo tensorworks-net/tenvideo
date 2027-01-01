@@ -28,12 +28,18 @@ export const builtins = {
     asset: { type: 'asset', kind: 'audio' }, ...playback,
     fadeIn: { type: 'number', min: 0, default: 0 }, fadeOut: { type: 'number', min: 0, default: 0 }
   } },
-  group: { id: 'group', label: 'Group', kind: 'layer', parameters: { trim: playback.trim, speed: playback.speed, volume, ...transform } },
-  adjustment: { id: 'adjustment', label: 'Adjustment', kind: 'layer', parameters: {
-    blur: { type: 'animated', min: 0, default: 0 }, saturation: { type: 'animated', min: 0, default: 1 }, opacity
+  film: { id: 'film', label: 'Film', kind: 'layer', parameters: { video: { type: 'video' }, audio: { type: 'audio' } } },
+  group: { id: 'group', label: 'Group', kind: 'layer', parameters: { videos: { type: 'video', list: true }, trim: playback.trim, speed: playback.speed, volume, ...transform } },
+  mix: { id: 'mix', label: 'Group', kind: 'layer', parameters: { sounds: { type: 'audio', list: true }, trim: playback.trim, speed: playback.speed, volume } },
+  grain: { id: 'grain', label: 'Film grain', kind: 'layer', parameters: {
+    video: { type: 'video' }, amount: { type: 'animated', min: 0, max: 1, default: 0.1 }, size: { type: 'animated', min: 0.5, default: 2 },
+    color: { type: 'boolean', default: false }, trim: playback.trim, speed: playback.speed
   } },
   mask: { id: 'mask', label: 'Mask', kind: 'layer', parameters: {
-    source: { type: 'segment' }, mask: { type: 'segment' }, invert: { type: 'boolean', default: false }
+    video: { type: 'video' }, mask: { type: 'video', default: null }, invert: { type: 'boolean', default: false }, trim: playback.trim, speed: playback.speed
+  } },
+  adjustment: { id: 'adjustment', label: 'Adjustment', kind: 'layer', parameters: {
+    blur: { type: 'animated', min: 0, default: 0 }, saturation: { type: 'animated', min: 0, default: 1 }, opacity
   } },
   transition: { id: 'transition', label: 'Transition', kind: 'transition', parameters: {
     effect: { type: 'choice', options: ['crossfade', 'wipe', 'push', 'dip'], default: 'crossfade' },

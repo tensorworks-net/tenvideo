@@ -3,10 +3,13 @@ import { defineSegment, layer, matte } from '@tensorworks-net/tenvideo';
 export default defineSegment({
   label: 'Mask', kind: 'layer',
   parameters: {
-    source: { type: 'segment' },
-    mask: { type: 'segment' },
-    invert: { type: 'boolean', default: false }
+    video: { type: 'video' },
+    mask: { type: 'video', default: null },
+    invert: { type: 'boolean', default: false },
+    trim: { type: 'number', min: 0, default: 0 },
+    speed: { type: 'number', min: 0.001, default: 1 }
   }
-}, ({ source, mask, invert }) => ({
-  layer: layer(source, { mask: matte(mask, { invert }) })
+}, ({ video, mask, invert, trim, speed }) => ({
+  // (all of it is seen until there is a mask)
+  layer: layer(video, { trim, speed, mask: mask ? matte(mask, { invert }) : undefined })
 }));
