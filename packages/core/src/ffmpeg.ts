@@ -2,7 +2,7 @@
 // uses FFmpeg for what it is best at (decoding and encoding video, mixing sound) and nothing else: no picture is
 // ever composited there. Set FFMPEG_PATH / FFPROBE_PATH to use binaries that are not on the PATH.
 import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { TenvideoError } from './types.ts';
 
 export const ffmpegPath = () => process.env.FFMPEG_PATH || 'ffmpeg';
@@ -81,11 +81,12 @@ export function encoderWorks(name: string): boolean {
 
 export interface MediaInfo {
   duration: number;             // seconds
+  start: number;                // the first timestamp in it, of picture or sound: what its times are counted from
   bytes: number;
   bitRate: number;              // bits a second
   video?: {
     codec: string; profile: string; pixelFormat: string;
-    width: number; height: number;       // as displayed (a phone's sideways video is turned upright)
+    width: number; height: number;       // as displayed (a phone's sideways video is turned upright, and pixels that are not square made so)
     fps: number; fpsRatio: string;       // 29.97 and '30000/1001'
     frames: number;                      // counted when `countFrames`, estimated from the duration otherwise
     color: string;                       // matrix/primaries/transfer/range, as tagged
@@ -99,13 +100,34 @@ const ratio = (text: string | undefined): number => {
   return b ? a / b : a || 0;
 };
 
+// What a file was found to hold, for as long as it is the same file: a film can show one in hundreds of clips
+export function once<T>(known: Map<string, T>, file: string, find: () => T): T {
+  if (!existsSync(file)) return find();
+  const { size, mtimeMs } = statSync(file), key = `${size} ${mtimeMs} ${file}`;
+  if (!known.has(key)) known.set(key, find());
+  return known.get(key)!;
+}
+// When the last packet of a file ends. (`each`: how long one lasts that does not say)
+function lastEnd(file: string, each: number): number {
+  let end = 0;
+  for (const line of execFileSync(ffprobePath(), ['-v', 'error', '-show_entries', 'packet=pts_time,duration_time', '-of', 'csv=p=0', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 << 20 }).split('\n')) {
+    const [at, length] = line.split(',').map(Number);
+    if (Number.isFinite(at)) end = Math.max(end, at + (Number.isFinite(length) ? length : each));
+  }
+  return end;
+}
+const probed = new Map<string, MediaInfo>();
+
 // What a media file holds. `countFrames` reads the whole file to count its video frames exactly.
 export function probe(file: string, { countFrames = false }: { countFrames?: boolean } = {}): MediaInfo {
+  return countFrames ? read(file, true) : once(probed, file, () => read(file, false));
+}
+function read(file: string, countFrames: boolean): MediaInfo {
   let json: { streams?: Record<string, any>[]; format?: Record<string, any> };
   try {
     // Request the stream list by name. FFprobe 4.x lacks the stream_side_data section alias.
     json = JSON.parse(execFileSync(ffprobePath(), ['-v', 'error', ...(countFrames ? ['-count_packets'] : []), '-show_entries',
-      'stream=codec_type,codec_name,profile,pix_fmt,width,height,avg_frame_rate,r_frame_rate,nb_frames,nb_read_packets,duration,sample_rate,channels,color_space,color_primaries,color_transfer,color_range:stream_tags=rotate:stream_side_data_list:format=duration,size,bit_rate',
+      'stream=codec_type,codec_name,profile,pix_fmt,width,height,sample_aspect_ratio,avg_frame_rate,r_frame_rate,nb_frames,nb_read_packets,duration,sample_rate,channels,color_space,color_primaries,color_transfer,color_range:stream_tags=rotate:stream_side_data_list:format=duration,start_time,size,bit_rate',
       '-of', 'json', file], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 16 << 20 }));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw missing('ffprobe');
@@ -113,14 +135,18 @@ export function probe(file: string, { countFrames = false }: { countFrames?: boo
   }
   const format = json.format ?? {}, streams = json.streams ?? [];
   const v = streams.find(stream => stream.codec_type === 'video'), a = streams.find(stream => stream.codec_type === 'audio');
-  const duration = Number(format.duration) || Number(v?.duration) || Number(a?.duration) || 0;
-  const info: MediaInfo = { duration, bytes: Number(format.size) || 0, bitRate: Number(format.bit_rate) || 0 };
+  const start = Number(format.start_time) || 0;
+  // (a GIF and an APNG do not say how long they are, nor does what was recorded in a browser)
+  const duration = Number(format.duration) || Number(v?.duration) || Number(a?.duration) || Math.max(0, lastEnd(file, 1 / (ratio(v?.r_frame_rate) || Infinity)) - start);
+  const info: MediaInfo = { duration, start, bytes: Number(format.size) || 0, bitRate: Number(format.bit_rate) || 0 };
   if (v) {
     const fpsRatio = v.avg_frame_rate && v.avg_frame_rate !== '0/0' ? v.avg_frame_rate : v.r_frame_rate, fps = ratio(fpsRatio);
     const turned = Math.abs(Number(v.tags?.rotate ?? v.side_data_list?.find((d: Record<string, unknown>) => 'rotation' in d)?.rotation ?? 0)) % 180 === 90;
+    // (pixels that are not square, as DV and HDV have: stretched, never shrunk, as browsers do it)
+    const shape = ratio(v.sample_aspect_ratio?.replace(':', '/')) || 1, across = Math.round(v.width * Math.max(1, shape)), down = Math.round(v.height / Math.min(1, shape));
     info.video = {
       codec: v.codec_name, profile: v.profile ?? '', pixelFormat: v.pix_fmt ?? '',
-      width: turned ? v.height : v.width, height: turned ? v.width : v.height,
+      width: turned ? down : across, height: turned ? across : down,
       fps, fpsRatio,
       frames: Number(v.nb_read_packets) || Number(v.nb_frames) || Math.round(duration * fps),
       color: `${v.color_space ?? 'unknown'}/${v.color_primaries ?? 'unknown'}/${v.color_transfer ?? 'unknown'}/${v.color_range ?? 'unknown'}`,

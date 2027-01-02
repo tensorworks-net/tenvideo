@@ -117,7 +117,7 @@ export class Tracked {
     this.size = { width: data.width, height: data.height };
     this.rate = data.rate;
     this.duration = data.duration;
-    this.range = [data.first / data.rate, (data.first + data.count) / data.rate];
+    this.range = [(data.late ?? 0) + data.first / data.rate, (data.late ?? 0) + (data.first + data.count) / data.rate];
     this.model = data.model;
     this.matted = !!data.matte;
     const side = Math.max(data.width, data.height), unit = side / 1920;
@@ -132,7 +132,7 @@ export class Tracked {
 
   // The frame of the clip showing at `time`: the one video() shows
   frameAt(time: number): number {
-    return Math.max(0, Math.floor(time * this.rate + EPSILON));
+    return Math.max(0, Math.floor((time - (this.#data.late ?? 0)) * this.rate + EPSILON));
   }
 
   // Whether the target is in the picture at `time`, by the tracker's own reckoning
@@ -334,9 +334,9 @@ export async function track(file: string, options: TrackOptions): Promise<Tracke
   const info = probe(path);
   if (!info.video) throw new TenvideoError(`${file} has no video in it`);
   const stream = videoStream(path, info), total = Math.max(1, Math.round(stream.duration * stream.rate));
-  const frameOf = (seconds: number) => Math.min(total - 1, Math.max(0, Math.floor(seconds * stream.rate + EPSILON)));
-  const first = frameOf(options.from ?? 0), last = options.to === undefined ? total - 1 : Math.max(first, Math.min(total - 1, Math.ceil(options.to * stream.rate - EPSILON) - 1));
-  const at: FramePrompt[] = prompts.map(prompt => ({ frame: frameOf(prompt.at ?? first / stream.rate), box: prompt.box, points: prompt.points ?? [], not: prompt.not ?? [] }));
+  const frameOf = (seconds: number) => Math.min(total - 1, Math.max(0, Math.floor((seconds - stream.late) * stream.rate + EPSILON)));
+  const first = frameOf(options.from ?? 0), last = options.to === undefined ? total - 1 : Math.max(first, Math.min(total - 1, Math.ceil((options.to - stream.late) * stream.rate - EPSILON) - 1));
+  const at: FramePrompt[] = prompts.map(prompt => ({ frame: prompt.at === undefined ? first : frameOf(prompt.at), box: prompt.box, points: prompt.points ?? [], not: prompt.not ?? [] }));
   for (const prompt of at) if (prompt.frame < first || prompt.frame > last) throw new TenvideoError(`the target is pointed out at ${(prompt.frame / stream.rate).toFixed(2)} s, outside the part of ${basename(file)} being tracked (${(first / stream.rate).toFixed(2)} to ${((last + 1) / stream.rate).toFixed(2)} s)`);
   if (new Set(at.map(prompt => prompt.frame)).size < at.length) throw new TenvideoError('two prompts are for the same frame: put the box and the points in one');
 
@@ -363,7 +363,7 @@ export async function track(file: string, options: TrackOptions): Promise<Tracke
     try {
       log.info(`tracking ${basename(path)}: ${last - first + 1} frames with ${model.name} on ${where(model.device)}`);
       const { masks, scores, grid } = await runTracker({ file: path, stream, first, count: last - first + 1, prompts: at, model, tmpDir, log, signal: options.signal, scale: SCALE });
-      data = { width: stream.width, height: stream.height, rate: stream.rate, duration: stream.duration, first, count: last - first + 1, grid, scale: SCALE, scores, model: model.name, asked, masks };
+      data = { width: stream.width, height: stream.height, rate: stream.rate, duration: stream.duration, late: stream.late || undefined, first, count: last - first + 1, grid, scale: SCALE, scores, model: model.name, asked, masks };
       writeTrack(cached, data);
       const seconds = (Date.now() - began) / 1000, lost = scores.filter(score => !(score > 0)).length;
       log.info(`tracked ${data.count} frames in ${seconds.toFixed(0)} s (${(data.count / seconds).toFixed(2)} a second)${lost ? `; the target is out of sight in ${lost} of them` : ''}`);

@@ -17,6 +17,7 @@ export interface TrackData {
   height: number;
   rate: number;             // frames a second it was read at (as video() reads it)
   duration: number;         // the clip's length, seconds
+  late?: number;            // how long after the clip begins its picture does (its sound can begin first)
   first: number;            // which of the clip's frames the first mask is of
   count: number;            // how many frames were tracked
   grid: number;             // a mask is grid × grid scores over the whole picture

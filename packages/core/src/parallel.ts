@@ -61,11 +61,13 @@ export interface ParallelOptions {
 
 // How many workers to use when not told: one per core but one (the main thread feeds the encoders), as many as
 // the memory leaves room for, and none for a short render, where starting them costs more than they save.
-export function defaultConcurrency({ frames, frameBytes, chromium = false }: { frames: number; frameBytes: number; chromium?: boolean }): number {
+// `held`: how much the largest of the film's sources takes to be drawn from (Source.holds).
+export function defaultConcurrency({ frames, frameBytes, chromium = false, held = 0 }: { frames: number; frameBytes: number; chromium?: boolean; held?: number }): number {
   const cores = availableParallelism();
   const memory = (process as { availableMemory?: () => number }).availableMemory?.() || freemem();
-  // (a worker is a Node thread with its own modules, a few frames in flight and, for shaders and 3D, a Chromium)
-  const each = 200e6 + frameBytes * 6 + (chromium ? 400e6 : 0);
+  // (a worker is a Node thread with its own modules, a few frames in flight, for shaders and 3D a Chromium, and two sources at once,
+  // where one clip follows another)
+  const each = 200e6 + frameBytes * 6 + (chromium ? 400e6 : 0) + held * 2;
   return Math.max(1, Math.min(16, cores - 1, Math.floor((memory * 0.6) / each), Math.floor(frames / 30)));
 }
 

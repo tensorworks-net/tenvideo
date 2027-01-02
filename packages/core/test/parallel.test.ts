@@ -84,6 +84,8 @@ test('how many threads, and how the frames are shared out', () => {
   const big = defaultConcurrency({ frames: 10_000, frameBytes: 1920 * 1080 * 4 });
   assert.ok(big >= 1 && big <= 16);
   assert.equal(defaultConcurrency({ frames: 20, frameBytes: 1000 }), 1, 'a short render stays on one thread');
+  // (there is not room for a large video's decoder on every thread)
+  assert.equal(defaultConcurrency({ frames: 10_000, frameBytes: 1920 * 1080 * 4, held: 1e12 }), 1);
   for (const [workers, frames, fps] of [[4, 300, 30], [8, 3600, 60], [2, 3, 30], [16, 100, 24]]) {
     const { chunk, window } = planChunks({ workers, frames, frameBytes: 1920 * 1080 * 4, fps });
     assert.ok(chunk >= 1 && chunk <= Math.ceil(fps), `runs of at most a second (${chunk})`);

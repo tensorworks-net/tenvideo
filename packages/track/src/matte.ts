@@ -50,7 +50,7 @@ export async function runMatte(job: MatteJob): Promise<(Uint8Array | undefined)[
   const { wide, high, left, top } = padded(width, height, model.multiple), cells = (wide / model.multiple) * (high / model.multiple);
   const picture = {
     filter: [
-      (width !== stream.width || height !== stream.height) && `scale=${width}:${height}:flags=${width < stream.width ? 'area' : 'bicubic'}`,
+      (width !== stream.width || height !== stream.height || stream.stretched || stream.matrix) && `scale=${width}:${height}:flags=${width < stream.width ? 'area' : 'bicubic'}${stream.matrix ? `:in_color_matrix=${stream.matrix}` : ''}`,
       (wide !== width || high !== height) && `pad=${wide}:${high}:${left}:${top}:black`
     ].filter(Boolean).join(',') || 'null',
     bytes: wide * high * 3

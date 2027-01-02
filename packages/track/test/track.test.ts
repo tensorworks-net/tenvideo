@@ -145,6 +145,9 @@ test('a frame without the target has no shape', () => {
   assert.equal(later.present(0.5), false);
   assert.equal(later.present(1.5), true);
   assert.ok(Math.abs(later.shape(1.5).center[0] - discAt(15)[0]) < 0.5);
+  // …and one whose picture begins after its sound is that much later too
+  const late = new Tracked({ ...handMade(), late: 0.5 });
+  assert.deepEqual([late.range, late.frameAt(0.7), late.present(0.91)], [[0.5, 1.5], 6, false]);
 });
 
 test('the outline can be drawn finer or coarser, and steadied', () => {

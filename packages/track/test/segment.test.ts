@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { compileProject, createRenderer, silentLogger } from '@tensorworks-net/tenvideo';
+import { compileProject, createRenderer, ffmpegVersion, silentLogger } from '@tensorworks-net/tenvideo';
 import { objectDefinition, projectDefinitions, setParameter, type VideoProject } from '@tensorworks-net/tenvideo/project';
 import { subjectDefinition } from '@tensorworks-net/tenvideo-track/project';
-import { loadTrack, objectScript, subjectScript, useTracker } from '../src/index.ts';
+import { loadTrack, objectScript, readTrack, subjectScript, Tracked, useTracker } from '../src/index.ts';
 
 test('the subject editor drives a tracking request, a mask and a restyled outline', async () => {
   const definitions = [...projectDefinitions, subjectDefinition];
@@ -67,4 +70,24 @@ test('a video has its effect on the object pointed out in it, wherever the clip 
   assert.ok(changed(spotlit) > 0.6, `spotlight ${changed(spotlit)}`);
   assert.ok(changed(cut) > 0.6, `cutout ${changed(cut)}`);
   useTracker();
+});
+
+test('a video with something picked in it keeps all of its sound, and goes round when all of it is over', { skip: !ffmpegVersion() }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tenvideo-object-')), file = join(dir, 'long-sound.mp4');
+  // (as long as the picture of that file)
+  useTracker(async () => new Tracked({ ...readTrack(join(import.meta.dirname, '../../../examples/assets/skater.track')), duration: 1 }));
+  try {
+    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'color=s=64x36:r=10:d=1', '-f', 'lavfi', '-i', 'sine=d=3', '-c:v', 'libx264', '-c:a', 'aac', file]);
+    const spans = async (values: object, duration: number) => {
+      const project: VideoProject = { version: 1, width: 64, height: 36, fps: 10, duration, assets: [{ id: 'clip', kind: 'video' }], tracks: [{ id: 'picture', segments: [{ id: 'one', script: 'object', start: 0, duration, values: { asset: 'clip', ...values } }] }] };
+      const renderer = await createRenderer(await compileProject(project, { scripts: [objectScript], resolveAsset: () => file }), { log: silentLogger });
+      await renderer.close();
+      return renderer.audio().map(({ start, duration }) => [start, Math.round(duration * 10) / 10]);
+    };
+    for (const [values, duration] of [[{}, 3], [{ loop: true }, 5]] as const) {
+      const all = await spans(values, duration);
+      assert.deepEqual(await spans({ ...values, target: { at: 0.5, box: [1, 1, 20, 20] } }, duration), all);
+      assert.equal(all.reduce((sum, [, length]) => sum + length, 0), duration);
+    }
+  } finally { useTracker(); rmSync(dir, { recursive: true, force: true }); }
 });

@@ -154,7 +154,9 @@ export async function createRenderer(source: Source, options: RendererOptions = 
   const deep = factor > 1 || !!blur || linear;
   const log = options.log ?? consoleLogger();
   const signal = options.signal ?? new AbortController().signal;
-  const pool = new SurfacePool();
+  // (every thread has one of these, so it keeps no more than eight frames' worth for the next)
+  const area = (source.size?.width ?? 1920) * (source.size?.height ?? 1080) * (scale * factor) ** 2;
+  const pool = new SurfacePool({ budget: Math.min(768 << 20, Math.max(96 << 20, area * 4 * 8)) });
   const preview = options.preview ?? false;
 
   // ---- prepare ----
@@ -383,7 +385,7 @@ export async function render(input: Source | CompositionRef, options: RenderOpti
       // (what a thread holds while it draws: its surfaces at the size it draws at, the sum of a deep frame, and the frames it has sent)
       const surfaceBytes = width * height * 4 * supersample * supersample;
       const frameBytes = surfaceBytes + ((deep ? width * height * 16 + sentBytes : 0) + (blended ? surfaceBytes * 8 : deep ? surfaceBytes * 4 : 0)) / 6;
-      workers = options.concurrency === 'auto' ? defaultConcurrency({ frames: count, frameBytes, chromium }) : Math.min(options.concurrency, count);
+      workers = options.concurrency === 'auto' ? defaultConcurrency({ frames: count, frameBytes, chromium, held: Math.max(0, ...allSources(source).map(({ holds = 0 }) => holds)) }) : Math.min(options.concurrency, count);
       if (workers > 1 && !ref) {
         if (options.concurrency !== 'auto') throw new TenvideoError('rendering on several threads needs the composition as a module, which each thread loads for itself: render({ module: import.meta.url, export: \'film\' }, { concurrency }) (or concurrency 1)');
         workers = 1;

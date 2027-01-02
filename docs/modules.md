@@ -105,7 +105,7 @@ export function sprite(file: string): Source {
 | `context.signal` | aborted if the render is canceled |
 | `context.prepare(other)` | prepares a source this one wraps |
 
-`dispose` runs when the render is over.
+`dispose` runs when the render is over. A source that takes much memory to draw from sets `holds` in `prepare`, roughly how many bytes: the render chooses the number of threads by it.
 
 ## Sources that cannot seek: baking
 

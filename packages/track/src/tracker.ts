@@ -85,7 +85,7 @@ export async function runTracker(job: TrackerJob): Promise<{ masks: Int8Array; s
   for (const frame of prompts.keys()) if (frame < first || frame > last) throw new TenvideoError(`the target is pointed out in frame ${frame}, which is not among the frames tracked (${first} to ${last})`);
 
   // (the tracker sees every frame squeezed to its own square)
-  const picture = { filter: `scale=${size}:${size}:flags=bicubic`, bytes: size * size * 3 };
+  const picture = { filter: `scale=${size}:${size}:flags=bicubic${stream.matrix ? `:in_color_matrix=${stream.matrix}` : ''}`, bytes: size * size * 3 };
   const image = new Float32Array(3 * size * size), plane = size * size;
   const encode = async (rgb: Buffer) => {
     for (let i = 0, at = 0; i < plane; i++, at += 3) { image[i] = rgb[at]; image[plane + i] = rgb[at + 1]; image[plane * 2 + i] = rgb[at + 2]; }

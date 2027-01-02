@@ -105,6 +105,10 @@ export interface Source {
   // Loads, measures, records: whatever makes size, duration and draw() ready. Called once per render.
   prepare?(context: PrepareContext): void | Promise<void>;
 
+  // Roughly how many bytes of memory it takes to draw from it, beyond the frame that is drawn: a video's decoder, for one. By this a
+  // render works out how many threads there is room for.
+  holds?: number;
+
   // Draws the source as it is at `frame.time`, in its own coordinates: (0, 0) to (size.width, size.height). The
   // context arrives with the layer's transform (and, for a flat source, its opacity and blend mode) already set;
   // leave it as it was found (save/restore around anything changed).

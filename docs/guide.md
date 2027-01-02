@@ -236,7 +236,7 @@ What is animated is the distance along the curve, so the speed is what the timin
 | `parted({ parts })` | a picture made of named parts, for [morphing](#morphing) |
 | `text(content, style)` | text with wrapping, alignment, letter spacing, per-character or per-word animation |
 | `image(file)` | PNG, JPEG, WebP, AVIF, GIF, SVG |
-| `video(file)` | anything FFmpeg decodes, with its sound: transparency kept (VP8/VP9 WebM with alpha, ProRes 4444, PNG and QuickTime Animation, GIF, APNG); GIFs and variable frame rates at their own timing; `loop: true` to go round |
+| `video(file)` | anything FFmpeg decodes, with its sound: transparency kept (VP8/VP9 WebM with alpha, ProRes 4444, PNG and QuickTime Animation, GIF, APNG); GIFs and variable frame rates at their own timing; what was filmed in HDR (HLG, PQ) in the colors of an ordinary screen; `loop: true` to go round |
 | `frames(folder)` | an image sequence |
 | `audio(file)` | sound, with nothing to see |
 | `paint(draw)` | your own Canvas 2D drawing code, per frame |
@@ -927,7 +927,7 @@ await render({ module: import.meta.url, export: 'film', options: { title: 'Launc
 
 - **The module is loaded once per thread**, so anything it does when it is imported happens on every thread, and a function export must make the same composition every time it is called (a composition that comes out differently on a thread is an error). Randomness comes from `seeded()`, never `Math.random()`.
 - **What is slow to make is made once.** The render prepares the composition on the main thread first, so browser recordings, synthesized music and the like are in the cache before the threads start; the threads prepare with `reuse` and take them from there.
-- **Shaders and 3D scenes start a Chromium on each thread** (some 100 to 300 MB and a second or two each), and a video layer has a decoder on each thread. The default number of threads allows for the memory a Chromium takes; for a composition that is mostly one shader, fewer threads may do as well.
+- **Shaders and 3D scenes start a Chromium on each thread** (some 100 to 300 MB and a second or two each), and a video layer has a decoder on each thread. The default number of threads allows for the memory a Chromium or the decoder of a large video takes; for a composition that is mostly one shader, fewer threads may do as well.
 - **A shader with a buffer that reads itself** replays from the start of its layer whenever a thread starts a run in the middle; threads draw runs of up to a second, so such a shader pays that replay once per run.
 
 ### Several machines

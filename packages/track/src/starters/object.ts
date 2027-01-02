@@ -29,9 +29,10 @@ export default defineSegment({
   const from = loop ? 0 : Math.min(trim, target.at);
   const to = loop ? Infinity : Math.max(trim + segment.duration * speed, target.at + 0.001);
   const tracked = await follow(asset, { ...target, from, to });
-  const { size, duration } = tracked;
+  const { size } = tracked;
   const layers = effect === 'cutout'
     ? [layer(footage, { mask: matte(silhouette(tracked)) })]
     : [footage, effect === 'spotlight' ? spotlight(tracked) : outline(tracked, { color, width: Math.max(size.width, size.height) / 240 })];
-  return { layer: layer(group({ size, duration, layers }), props) };
+  // (as long as the video itself, whose sound can go on when its picture is over)
+  return { layer: layer(group({ size, layers }), props) };
 });
