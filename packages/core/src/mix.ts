@@ -1,10 +1,14 @@
 // Mixing: the clips of audio.ts as one FFmpeg filter graph. A clip's `envelope` becomes a `volume` expression in it:
 // straight lines between samples of it.
-import { wrap, type AudioClip } from './audio.ts';
-import { hasFilter } from './ffmpeg.ts';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { audioClip, wrap, type AudioClip } from './audio.ts';
+import { hasFilter, runFfmpeg } from './ffmpeg.ts';
 import { EPSILON } from './types.ts';
 
 const n = (value: number) => +value.toFixed(6);
+// Clips are cut and placed in whole samples of the mix, so that two that meet leave no gap and do not overlap
+const RATE = 48000, samples = (seconds: number) => Math.round(seconds * RATE);
 
 // atempo takes 0.5 to 2 in older FFmpegs: a bigger change is several in a row
 function tempo(speed: number): string[] {
@@ -21,9 +25,9 @@ function tempo(speed: number): string[] {
 // and atempo puts right the speed that should not have changed.
 function retime(speed: number, pitch: number, rubberband: boolean): string[] {
   if (Math.abs(pitch) < 1e-9) return tempo(speed);
-  const rate = Math.round(48000 * 2 ** (pitch / 12)), rest = speed / (rate / 48000);
+  const rate = Math.round(RATE * 2 ** (pitch / 12)), rest = speed / (rate / RATE);
   if (rubberband && Math.abs(rest - 1) > 1e-6) return [`rubberband=tempo=${n(speed)}:pitch=${n(2 ** (pitch / 12))}:pitchq=quality`];
-  return ['aresample=48000', `asetrate=${rate}`, 'aresample=48000', ...tempo(rest)];
+  return [`asetrate=${rate}`, `aresample=${RATE}`, ...tempo(rest)];
 }
 
 // ---- levels that change, as FFmpeg expressions ----
@@ -114,46 +118,85 @@ export interface AudioMixOptions {
 // The FFmpeg inputs and filter graph that play `clips` over `duration` seconds. `firstInput` is the index the
 // first audio file will have among FFmpeg's inputs (the video comes before it). Undefined when there is no sound.
 export function audioMix(clips: readonly AudioClip[], duration: number, firstInput = 1, options: AudioMixOptions = {}): AudioMix | undefined {
-  const audible = clips.filter(clip => clip.volume > 0 && clip.duration > EPSILON && clip.start < duration - EPSILON && clip.start + clip.duration > EPSILON);
+  // (cut to the composition: nothing before 0 or after its end)
+  const audible = clips.filter(clip => clip.volume > 0).map(clip => {
+    const lead = Math.max(0, -clip.start), start = Math.max(0, clip.start), length = Math.min(clip.duration - lead, duration - start);
+    const first = samples(start);
+    return { clip, lead, start, length, first, count: length > EPSILON ? samples(start + length) - first : 0 };
+  }).filter(({ count }) => count > 0);
   if (!audible.length) return undefined;
-  const rubberband = audible.some(clip => clip.pitch) ? options.rubberband ?? hasFilter('rubberband') : false;
-  const budget = Math.floor(LEVEL_BUDGET / Math.max(1, audible.filter(clip => clip.envelope).length));
+  const rubberband = audible.some(({ clip }) => clip.pitch) ? options.rubberband ?? hasFilter('rubberband') : false;
+  const budget = Math.floor(LEVEL_BUDGET / Math.max(1, audible.filter(({ clip }) => clip.envelope).length));
   const inputs: string[][] = [], chains: string[] = [], labels: string[] = [];
-  audible.forEach((clip, i) => {
-    // (cut to the composition: nothing before 0 or after its end)
-    const lead = Math.max(0, -clip.start);
-    const start = Math.max(0, clip.start), length = Math.min(clip.duration - lead, duration - start);
-    const consumed = length * clip.speed;
+  audible.forEach(({ clip, lead, start, length, first, count }, i) => {
+    const consumed = length * clip.speed, retimed = retime(clip.speed, clip.pitch ?? 0, rubberband);
+    // (what changes a sound's speed gives a little more or less of it than was asked: it is given more, and cut after)
+    const take = Math.max(1, Math.round(count * clip.speed)) + (retimed.length ? Math.ceil(0.1 * RATE * clip.speed) : 0);
     // (the stretch of the file heard; played backwards, what is cut at the front is the stretch's far end)
     let from = clip.reverse ? clip.trim + (clip.duration - lead - length) * clip.speed : clip.trim + lead * clip.speed;
-    inputs.push([...(clip.loop ? ['-stream_loop', '-1'] : []), '-i', clip.file]);
-    const read: string[] = [];
+    if (clip.cycle) from = clip.cycle.from + wrap(from - clip.cycle.from, clip.cycle.length);
+    // (in samples, and by as much of one later as the clip itself begins later than it was to: a sound cut in two then
+    // goes on in the second clip at the very sample after the last of the first)
+    const late = (first - start * RATE) * clip.speed;
+    let stop = clip.reverse ? Math.round((from + consumed) * RATE - late) : Math.round(from * RATE + late) + take, begin = Math.max(0, stop - take);
+    // (a clip from far into its file is read from a little before it, not from the file's start)
+    const skip = clip.loop || clip.cycle ? 0 : Math.max(0, Math.floor(begin / RATE) - 1);
+    begin -= skip * RATE; stop -= skip * RATE;
+    inputs.push([...(clip.loop ? ['-stream_loop', '-1'] : []), ...(skip ? ['-ss', String(skip)] : []), '-i', clip.file]);
+    // (a sound that begins after its file's picture, or has holes in it, is silent there and no earlier for it)
+    const read = [`aresample=${RATE}:async=1:first_pts=0`];
     if (clip.cycle) {
       // (the stretch it goes round, made exactly its length and repeated, then entered where the clip begins)
-      const { from: round, length: lap } = clip.cycle;
-      from = round + wrap(from - round, lap);
-      read.push(`atrim=start=${n(round)}:duration=${n(lap)}`, 'asetpts=PTS-STARTPTS', 'aresample=48000', `apad=whole_dur=${n(lap)}`,
-        `aloop=loop=-1:size=${Math.round(lap * 48000)}`, `atrim=start=${n(from - round)}:duration=${n(consumed)}`, 'asetpts=PTS-STARTPTS');
-    } else read.push(`atrim=start=${n(from)}:duration=${n(consumed)}`, 'asetpts=PTS-STARTPTS');
+      const round = samples(clip.cycle.from), lap = samples(clip.cycle.length);
+      read.push(`atrim=start_sample=${round}:end_sample=${round + lap}`, 'asetpts=PTS-STARTPTS', `apad=whole_len=${lap}`,
+        `aloop=loop=-1:size=${lap}`);
+      begin -= round; stop -= round;
+      if (begin < 0) { begin += lap; stop += lap; }
+    }
+    read.push(`atrim=start_sample=${begin}:end_sample=${stop}`, 'asetpts=PTS-STARTPTS');
     const level = clip.envelope
       ? ['asetnsamples=n=' + LEVEL_FRAME + ':p=0', 'asetpts=N/SR/TB', `volume='${levelExpression(clip.envelope, length, { offset: lead, scale: clip.volume, budget })}':eval=frame`]
       : clip.volume !== 1 ? [`volume=${n(clip.volume)}`] : [];
     const filters = [
-      ...read, ...(clip.reverse ? ['areverse'] : []), ...retime(clip.speed, clip.pitch ?? 0, rubberband),
-      'aresample=48000', 'aformat=sample_fmts=fltp:channel_layouts=stereo',
+      ...read, ...(clip.reverse ? ['areverse'] : []), ...retimed,
+      'aformat=sample_fmts=fltp:channel_layouts=stereo',
       ...level,
       ...(clip.fadeIn > 0 && lead === 0 ? [`afade=t=in:st=0:d=${n(Math.min(clip.fadeIn, length))}`] : []),
       ...(clip.fadeOut > 0 && clip.start + clip.duration <= duration + EPSILON ? [`afade=t=out:st=${n(Math.max(0, length - clip.fadeOut))}:d=${n(Math.min(clip.fadeOut, length))}`] : []),
+      ...(retimed.length ? [`atrim=end_sample=${count}`] : []),
       // (adelay sometimes only moves the timestamps on, as after atempo or a trim, and the silence is then lost on
       // the way to the file: aresample fills the gap with real silence, and the timestamps are counted afresh so
       // that the mix and its final trim agree on where the end is)
-      ...(start > 0 ? [`adelay=${Math.round(start * 1000)}:all=1`, 'aresample=48000:async=1:first_pts=0', 'asetpts=N/SR/TB'] : [])
+      ...(first > 0 ? [`adelay=${first}S:all=1`, `aresample=${RATE}:async=1:first_pts=0`, 'asetpts=N/SR/TB'] : [])
     ];
     chains.push(`[${firstInput + i}:a]${filters.join(',')}[a${i}]`);
     labels.push(`[a${i}]`);
   });
   // (summed as they are, not averaged; padded with silence and cut to the composition's exact length)
   const mixed = audible.length > 1 ? `${labels.join('')}amix=inputs=${audible.length}:normalize=0:dropout_transition=0,` : labels[0];
-  chains.push(`${mixed}apad,atrim=duration=${n(duration)}[aout]`);
+  chains.push(`${mixed}apad,atrim=end_sample=${samples(duration)}[aout]`);
   return { inputs, filter: chains.join(';'), label: 'aout' };
+}
+
+// FFmpeg is told the whole graph in one argument and opens every clip's file at once, so there can only be so many.
+const MOST_AT_ONCE = 100;
+// The same sound in fewer clips, if there are more than that: each stretch of it is mixed into a file in `folder` first
+export async function mixedDown(clips: readonly AudioClip[], duration: number, folder: string, signal?: AbortSignal): Promise<readonly AudioClip[]> {
+  if (clips.length <= MOST_AT_ONCE) return clips;
+  const inOrder = [...clips].sort((a, b) => a.start - b.start), mixed: AudioClip[] = [];
+  mkdirSync(folder, { recursive: true });
+  for (let i = 0; i < inOrder.length; i += MOST_AT_ONCE) {
+    signal?.throwIfAborted();
+    // (from a whole second on, so that every clip keeps its place to the sample)
+    const some = inOrder.slice(i, i + MOST_AT_ONCE), start = Math.floor(Math.max(0, some[0].start));
+    const length = Math.min(duration, some.reduce((end, clip) => Math.max(end, clip.start + clip.duration), 0)) - start;
+    const mix = audioMix(some.map(clip => ({ ...clip, start: clip.start - start })), length, 0);
+    if (!mix) continue;
+    const file = join(folder, `${clips.length}-${mixed.length}.wav`);
+    const running = runFfmpeg([...mix.inputs.flat(), '-filter_complex', mix.filter, '-map', `[${mix.label}]`, '-c:a', 'pcm_f32le', '-rf64', 'auto', file], 'mixing the sound');
+    running.child.stdin.end();
+    await running.done;
+    mixed.push(audioClip(file, { start, duration: length }));
+  }
+  return mixedDown(mixed, duration, folder, signal);
 }

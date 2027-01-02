@@ -19,7 +19,7 @@
 // encoders that can use them are given sixteen.
 //
 //   await render(film, { motionBlur: true, supersample: 2, formats: [prores()] });
-import { mkdirSync, readdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { dirname, extname, join, resolve as resolvePath } from 'node:path';
 import { defaultCacheDir } from './assets.ts';
@@ -30,7 +30,7 @@ import { probe, requireFfmpeg, type MediaInfo } from './ffmpeg.ts';
 import { allSources, isComposition } from './group.ts';
 import { isCompositionRef, loadComposition, type CompositionRef } from './load.ts';
 import { consoleLogger } from './log.ts';
-import { audioMix } from './mix.ts';
+import { audioMix, mixedDown } from './mix.ts';
 import { frameCount } from './project/parts.ts';
 import { shutterTimes } from './motionblur.ts';
 import { formats as outputFormats, mp4, type OutputFormat, type Sink } from './output.ts';
@@ -348,7 +348,7 @@ export async function render(input: Source | CompositionRef, options: RenderOpti
   const formats = options.formats?.length ? options.formats : [defaults ? outputFormats[defaults.format]() : mp4()];
   const ref = isCompositionRef(input) ? input : undefined;
   const sinks: { sink: Sink; format: OutputFormat }[] = [];
-  let renderer: Renderer | undefined;
+  let renderer: Renderer | undefined, sounds: string | undefined;
   try {
     if (options.concurrency !== undefined && options.concurrency !== 'auto' && !(Number.isInteger(options.concurrency) && options.concurrency >= 1)) {
       throw new TenvideoError(`concurrency is a whole number of threads, 1 or more, or 'auto'; not ${options.concurrency}`);
@@ -366,7 +366,9 @@ export async function render(input: Source | CompositionRef, options: RenderOpti
     const seconds = count / fps;
 
     // (sound, moved to the stretch being rendered: its first frame is the file's 0)
-    const clips = options.muted ? [] : renderer.audio().map(clip => ({ ...clip, start: clip.start - first / fps }));
+    const paths = outputPaths(formats, options.out, source.name ?? 'video');
+    sounds = join(dirname(paths[0]), `.sound-${process.pid}-${Math.random().toString(36).slice(2)}`);
+    const clips = options.muted ? [] : await mixedDown(renderer.audio().map(clip => ({ ...clip, start: clip.start - first / fps })), seconds, sounds, options.signal);
     const mix = audioMix(clips, seconds);
     const soundOnly = formats.filter(format => format.video === false);
     if (soundOnly.length && !mix) throw new TenvideoError(`${source.name ?? 'the composition'} has ${options.muted ? 'been muted' : 'no sound'}${options.range || options.frameRange ? ' in that stretch' : ''}: there is nothing to write as ${soundOnly.map(format => format.name).join(', ')}`);
@@ -392,7 +394,6 @@ export async function render(input: Source | CompositionRef, options: RenderOpti
       }
     }
 
-    const paths = outputPaths(formats, options.out, source.name ?? 'video');
     const made = [
       samples > 1 ? `motion blur (${samples} moments a frame)` : '', supersample > 1 ? `supersampled ${supersample}×` : '',
       blended ? 'blended in linear light' : '', layouts.some(layout => layout.endsWith('16')) ? '16 bits to the encoder' : ''
@@ -442,6 +443,7 @@ export async function render(input: Source | CompositionRef, options: RenderOpti
     throw error;
   } finally {
     await renderer?.close();
+    if (sounds) rmSync(sounds, { recursive: true, force: true });
     (log as { end?(): void }).end?.();
   }
 }

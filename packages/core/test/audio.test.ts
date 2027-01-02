@@ -2,12 +2,12 @@
 // groups. The mapping is checked as numbers; the mix is played by FFmpeg and measured, window by window.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import {
-  audio, audioClip, audioMix, composition, createRenderer, group, keyframes, layer, layerAudio, levelExpression, paint, render, silentLogger,
+  audio, audioClip, audioMix, composition, createRenderer, group, keyframes, layer, layerAudio, levelExpression, paint, render, renderSound, silentLogger,
   tween, video, wiggle, type AudioClip, type AudioMixOptions, type Source
 } from '../src/index.ts';
 import { noFfmpeg } from './helpers.ts';
@@ -64,7 +64,9 @@ const noisy = (clips: AudioClip[], duration = 10): Source => Object.assign(paint
 
 test('plain numbers make the graph they did (with the silence before a late clip made real)', () => {
   const graph = audioMix([audioClip('a.wav', { duration: 3, start: 1, volume: 0.5, fadeOut: 1, speed: 2 })], 5)!;
-  assert.equal(graph.filter, '[1:a]atrim=start=0:duration=6,asetpts=PTS-STARTPTS,atempo=2,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.5,afade=t=out:st=2:d=1,adelay=1000:all=1,aresample=48000:async=1:first_pts=0,asetpts=N/SR/TB[a0];[a0]apad,atrim=duration=5[aout]');
+  assert.equal(graph.filter, '[1:a]aresample=48000:async=1:first_pts=0,atrim=start_sample=0:end_sample=297600,asetpts=PTS-STARTPTS,atempo=2,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.5,afade=t=out:st=2:d=1,atrim=end_sample=144000,adelay=48000S:all=1,aresample=48000:async=1:first_pts=0,asetpts=N/SR/TB[a0];[a0]apad,atrim=end_sample=240000[aout]');
+  // (in whole samples, an hour in as well)
+  assert.match(audioMix([audioClip('a.wav', { duration: 1, start: 3599.123456 })], 3601)!.filter, /adelay=172757926S:all=1/);
   const [clip] = layerAudio(layer(noisy([audioClip('a.wav', { duration: 10 })]), { volume: 0.5 }), { start: 0, duration: 4 });
   assert.deepEqual(Object.keys(clip).sort(), ['duration', 'fadeIn', 'fadeOut', 'file', 'loop', 'speed', 'start', 'trim', 'volume'], 'nothing new on a plain clip');
 });
@@ -107,8 +109,8 @@ test('pitch adds up; keepPitch: false lets speed change it', () => {
   assert.equal(layerAudio(layer(sound, { speed: 2, keepPitch: false }), { start: 0, duration: 4 })[0].pitch, 14, 'an octave up for double speed');
   const shift = (options: AudioMixOptions, speed = 1, pitch = 12) => audioMix([audioClip('a.wav', { duration: 1, speed, pitch })], 1, 1, options)!.filter;
   assert.match(shift({ rubberband: true }), /rubberband=tempo=1:pitch=2:pitchq=quality/);
-  assert.match(shift({ rubberband: false }), /aresample=48000,asetrate=96000,aresample=48000,atempo=0\.5,/);
-  assert.match(shift({ rubberband: true }, 2), /asetrate=96000,aresample=48000,aresample=48000/, 'a tape\'s change is a resample, even with Rubber Band');
+  assert.match(shift({ rubberband: false }), /aresample=48000:.*,asetrate=96000,aresample=48000,atempo=0\.5,/);
+  assert.match(shift({ rubberband: true }, 2), /asetrate=96000,aresample=48000,aformat/, 'a tape\'s change is a resample, even with Rubber Band');
 });
 
 test('a level that changes is a short, shallow FFmpeg expression', () => {
@@ -137,6 +139,52 @@ test('volume as a function of time fades the sound', { skip: noFfmpeg }, async (
   about(level(ducked, 0.3), FULL, 0.01, 'before');
   about(level(ducked, 1), FULL * 0.25, 0.01, 'under the voice');
   about(level(ducked, 2), FULL, 0.01, 'after');
+});
+
+test('a sound cut in two goes on in the second part at the very next sample, wherever the cut is', { skip: noFfmpeg }, () => {
+  // (a tone that rises, so that no two stretches of it are alike; far into the file, the second part is not read from its start)
+  const rising = "0.4*sin(2*PI*(200*t+3*t*t))";
+  make('rising.wav', rising, 40);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=s=16x16:r=10:d=40', '-f', 'lavfi', '-i', `aevalsrc='${rising}':s=44100:d=40`, '-c:v', 'libx264', '-c:a', 'aac', file('rising.mp4')]);
+  for (const name of ['rising.wav', 'rising.mp4']) {
+    const whole = mix([audioClip(file(name), { start: 0.12345, trim: 1.001, duration: 30 })], 31, { rate: 48000 });
+    for (const cut of [0.70711, 1.61803, 25.00002]) {
+      const parts = mix([audioClip(file(name), { start: 0.12345, trim: 1.001, duration: cut }), audioClip(file(name), { start: 0.12345 + cut, trim: 1.001 + cut, duration: 30 - cut })], 31, { rate: 48000 });
+      assert.equal(parts.samples.length, whole.samples.length);
+      let worst = 0;
+      for (let i = 0; i < whole.samples.length; i++) worst = Math.max(worst, Math.abs(whole.samples[i] - parts.samples[i]));
+      assert.ok(worst < 1e-3, `${name} cut at ${cut}: the two differ by ${worst.toFixed(4)}`);
+    }
+  }
+});
+
+test('a clip whose speed changes ends when it should', { skip: noFfmpeg }, () => {
+  for (const speed of [0.5, 1.37, 2]) {
+    const { samples } = mix([audioClip(file('tone.wav'), { duration: 0.70711, speed })], 1, { rate: 48000 }), end = Math.round(0.70711 * 48000);
+    assert.equal(samples.subarray(end).findIndex(value => value !== 0), -1, `at ${speed}× nothing is left after its end`);
+    about(level({ samples, rate: 48000 }, 0.65), FULL, 0.03, `at ${speed}× it goes on until then`);
+  }
+});
+
+test('a sound that begins after its file\'s picture is heard that much later', { skip: noFfmpeg }, async () => {
+  const late = file('late-sound.mp4');
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=s=16x16:r=10:d=1.5', '-itsoffset', '0.5', '-i', file('burst.wav'), '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-c:a', 'aac', late]);
+  const sound = await heard(scene([layer(video(late))], 1.5));
+  about(level(sound, 0.25, 0.4), 0, 0.005, 'nothing before it');
+  about(level(sound, 0.6), FULL, 0.02, 'then the burst');
+  const trimmed = await heard(scene([layer(video(late), { trim: 0.3 })], 1));
+  about(level(trimmed, 0.1), 0, 0.005, 'nothing before it when trimmed');
+  about(level(trimmed, 0.3), FULL, 0.02, 'then the burst, trimmed');
+});
+
+test('more sounds than FFmpeg can be given at once are mixed all the same', { skip: noFfmpeg }, async () => {
+  const loud = (i: number) => 0.2 + 0.2 * (i % 4), count = 820;
+  const comp = scene(Array.from({ length: count }, (_, i) => layer(audio(file('tone.wav')), { start: i * 0.05, duration: 0.05, trim: (i % 50) * 0.05, volume: loud(i) })), count * 0.05);
+  const made = await renderSound(comp, { log: silentLogger, out: file('many.m4a') });
+  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', made!, '-ac', '1', '-ar', '8000', '-f', 'f32le', 'pipe:1'], { maxBuffer: 1 << 28 });
+  const sound = { samples: new Float32Array(raw.buffer, raw.byteOffset, raw.length / 4), rate: 8000 };
+  for (const i of [0, 1, 98, 99, 100, 101, 399, 400, 699, 818, 819]) about(level(sound, i * 0.05 + 0.025, 0.02), FULL * loud(i), 0.02, `sound ${i}`);
+  assert.deepEqual(readdirSync(dir).filter(name => name.startsWith('.')), [], 'nothing is left beside it');
 });
 
 test('levels and timing are mapped through nested groups with start, trim and speed', { skip: noFfmpeg }, async () => {

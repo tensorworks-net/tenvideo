@@ -177,10 +177,10 @@ test('the sound mix is one FFmpeg graph', () => {
   assert.equal(audioMix([], 5), undefined);
   const one = audioMix([audioClip('a.wav', { duration: 3, start: 1, volume: 0.5, fadeOut: 1 })], 5)!;
   assert.deepEqual(one.inputs, [['-i', 'a.wav']]);
-  assert.equal(one.filter, '[1:a]atrim=start=0:duration=3,asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.5,afade=t=out:st=2:d=1,adelay=1000:all=1,aresample=48000:async=1:first_pts=0,asetpts=N/SR/TB[a0];[a0]apad,atrim=duration=5[aout]');
+  assert.equal(one.filter, '[1:a]aresample=48000:async=1:first_pts=0,atrim=start_sample=0:end_sample=144000,asetpts=PTS-STARTPTS,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=0.5,afade=t=out:st=2:d=1,adelay=48000S:all=1,aresample=48000:async=1:first_pts=0,asetpts=N/SR/TB[a0];[a0]apad,atrim=end_sample=240000[aout]');
   const two = audioMix([audioClip('a.wav', { duration: 9, start: -1, speed: 4 }), audioClip('b.wav', { duration: 2, loop: true })], 5)!;
-  assert.deepEqual(two.inputs, [['-i', 'a.wav'], ['-stream_loop', '-1', '-i', 'b.wav']]);
-  // (starting a second before the composition, at four times speed: four seconds into the file; cut to the end)
-  assert.match(two.filter, /^\[1:a\]atrim=start=4:duration=20,asetpts=PTS-STARTPTS,atempo=2,atempo=2,/);
-  assert.match(two.filter, /\[a0\]\[a1\]amix=inputs=2:normalize=0:dropout_transition=0,apad,atrim=duration=5\[aout\]$/);
+  // (starting a second before the composition, at four times speed: four seconds into the file, which is read from a second before; cut to the end)
+  assert.deepEqual(two.inputs, [['-ss', '3', '-i', 'a.wav'], ['-stream_loop', '-1', '-i', 'b.wav']]);
+  assert.match(two.filter, /^\[1:a\]aresample=48000:async=1:first_pts=0,atrim=start_sample=48000:end_sample=1027200,asetpts=PTS-STARTPTS,atempo=2,atempo=2,/);
+  assert.match(two.filter, /\[a0\]\[a1\]amix=inputs=2:normalize=0:dropout_transition=0,apad,atrim=end_sample=240000\[aout\]$/);
 });
