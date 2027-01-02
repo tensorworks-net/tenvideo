@@ -46,7 +46,11 @@ export const easing = defineInput({ types: ['ease'], height: 156 }, ({ body, cha
 
   return ({ value, parameter }) => {
     select.setAttribute('aria-label', parameter.label ?? 'Easing');
+    // (a script can begin with any of Tenvideo's easings: one that is not in the list is added to it, and has no handles)
+    const other = typeof value === 'string' && !curves[value] ? value : undefined;
+    if (other && ![...select.options].some(option => option.value === other)) select.add(new Option(other.replace(/\B[A-Z]/g, c => ' ' + c.toLowerCase()).replace(/^./, c => c.toUpperCase()), other));
     select.value = typeof value === 'string' ? value : 'Custom';
+    canvas.style.visibility = other ? 'hidden' : '';
     points = [...(typeof value === 'object' ? value : curves[value ?? 'linear']?.[1] ?? curves.linear[1])];
     draw();
   };

@@ -73,10 +73,10 @@ async function withScripts(project: VideoProject, definitions: readonly SegmentD
 
 export async function compileProject(input: VideoProject, options: ProjectOptions = {}): Promise<Composition> {
   const installed = [...projectScripts, ...(options.scripts ?? [])], definitions = installed.map(s => s.definition);
-  // (all of it is checked before anything of it runs)
-  const given = await withScripts(planProject(input, definitions).project, definitions, options.loadScript);
+  // (all of it is checked before anything of it runs, and again as its own scripts say it is)
+  const plan = planProject(input, definitions), given = await withScripts(plan.project, definitions, options.loadScript);
   const scripts = [...installed, ...given.own];
-  const { project, assets, nodes, sorted } = planProject(given.project, definitions);
+  const { project, assets, nodes, sorted } = given.own.length ? planProject(given.project, definitions) : plan;
   const registry = new Map(scripts.map(s => [s.definition.id, s]));
   const held = (tracks: readonly ProjectTrack[]) => mixed(tracks).flatMap(track => track.segments.map(s => s.id));
   // Muting removes a track from the mix. Its outputs may still feed tracks in the mix.
@@ -129,7 +129,7 @@ export async function compileProject(input: VideoProject, options: ProjectOption
         default: resolved[name] = value;
       }
     }
-    const result = await registry.get(definition.id)!.build(resolved, { project, segment });
+    const result: SegmentResult = await registry.get(definition.id)!.build(resolved, { project, segment }) ?? {};
     check(!!result.layer === (definition.kind === 'layer') && !!result.transition === (definition.kind === 'transition'),
       id + ': script returned the wrong kind of result');
     if (result.transition) check(isTransition(result.transition) && result.transition.duration === segment.duration,
