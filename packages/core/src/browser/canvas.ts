@@ -31,7 +31,10 @@ export const breathe = async (): Promise<void> => {};
 
 // An image the page has, an SVG written out, a data: URL (both of which it draws too) or bytes
 export async function loadImage(source: string | URL | Uint8Array): Promise<Image> {
-  if (source instanceof Uint8Array) return createImageBitmap(new Blob([source as Uint8Array<ArrayBuffer>]));
-  const name = String(source);
-  return host().image(name.trimStart().startsWith('<') ? `data:image/svg+xml,${encodeURIComponent(name)}` : name);
+  return source instanceof Uint8Array ? createImageBitmap(new Blob([source as Uint8Array<ArrayBuffer>])) : host().image(imageName(source));
 }
+// What the page is asked for it by
+export const imageName = (source: string | URL): string => {
+  const name = String(source);
+  return name.trimStart().startsWith('<') ? `data:image/svg+xml,${encodeURIComponent(name)}` : name;
+};

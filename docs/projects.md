@@ -109,7 +109,7 @@ const film = await compileProject(project, { resolveAsset, loadScript: scriptLoa
 
 ### In a browser
 
-The files in [`src/browser`](../packages/core/src/browser) make a build of the engine that runs in a worker, so an editor's preview runs the scripts the renderer runs. A file there stands in for the file of the same path in `src`. Bundle `src/browser/index.ts` with that replacement, and give `useHost` the functions that supply media: `probe`, `image` and `frame`. `openFilm(composition)` then draws frames as `ImageBitmap`s and lists the sounds to play. Run scripts of unknown makers only in a worker of a sandboxed page, and stop the worker when it does not answer. The renderer's FFmpeg filters and some path operations are not available there.
+The files in [`src/browser`](../packages/core/src/browser) make a build of the engine that runs in a worker, so an editor's preview runs the scripts the renderer runs. A file there stands in for the file of the same path in `src`. Bundle `src/browser/index.ts` with that replacement, and give `useHost` the functions that supply media: `probe`, `image` and `frame`, and `ready` if it can prepare a picture before it is asked for. A name has to stand for the same file for as long as the worker runs. `openFilm(composition)` then draws frames as `ImageBitmap`s and lists the sounds to play. Run scripts of unknown makers only in a worker of a sandboxed page, and stop the worker when it does not answer. The renderer's FFmpeg filters and some path operations are not available there.
 
 ### What a builder gets and returns
 
