@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
 import {
-  audioClip, audioMix, composition, conicGradient, createCanvas, ellipse, image, layer, layerAudio, line, paint, path, polygon, radialGradient,
-  rect, solid, text, tween, type Source
+  audioClip, audioMix, composition, conicGradient, createCanvas, createRenderer, ellipse, image, layer, layerAudio, line, paint, path, polygon, radialGradient,
+  rect, silentLogger, solid, text, tween, type Source
 } from '../src/index.ts';
-import { near, pixel, pixels } from './helpers.ts';
+import { loadImage } from '../src/canvas.ts';
+import { statedSize } from '../src/picture-size.ts';
+import { near, noFfmpeg, pixel, pixels } from './helpers.ts';
 
 const size = [200, 100] as const;
 
@@ -84,6 +91,68 @@ test('images load from bytes and keep their pixel size unless told otherwise', a
   await pixel(composition({ size, duration: 1, layers: [sized] }), 0, 0, 0);
   assert.deepEqual(sized.size, { width: 40, height: 20 });
   await assert.rejects(pixel(composition({ size, duration: 1, layers: [image('/no/such/file.png')] }), 0, 0, 0), /could not load the image/);
+});
+
+test('a picture is decoded where it is seen, is let go of once it is over and had again if it comes back', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tenvideo-pictures-')), file = join(dir, 'one.png');
+  // (a file that changes meanwhile tells when it is read)
+  const paintFile = (color: string) => { const canvas = createCanvas(8, 4), ctx = canvas.getContext('2d'); ctx.fillStyle = color; ctx.fillRect(0, 0, 8, 4); writeFileSync(file, canvas.toBuffer('image/png')); };
+  try {
+    paintFile('#f00');
+    const one = image(file), other = image('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"><rect width="8" height="4" fill="#0f0"/></svg>');
+    const renderer = await createRenderer(composition({ size: [8, 4], fps: 30, layers: [layer(one, { duration: 1 }), layer(other, { start: 1, duration: 4 }), layer(one, { start: 5, duration: 1 })] }), { log: silentLogger });
+    assert.deepEqual(one.size, { width: 8, height: 4 });
+    const color = async (index: number) => [...(await renderer.frame(index)).ctx.getImageData(4, 2, 1, 1).data.slice(0, 3)];
+    paintFile('#00f');
+    assert.deepEqual(await color(0), [0, 0, 255], 'not before it is seen');
+    paintFile('#f00');
+    assert.deepEqual([await color(20), await color(40), await color(2)], [[0, 0, 255], [0, 255, 0], [0, 0, 255]], 'kept for a moment');
+    for (let index = 40; index < 90; index++) assert.deepEqual(await color(index), [0, 255, 0]);
+    assert.deepEqual(await color(160), [255, 0, 0]);
+    await renderer.close();
+    writeFileSync(file, 'no picture');
+    for (const broken of [file, join(dir, 'gone.png'), new Uint8Array()]) await assert.rejects(createRenderer(composition({ size: [8, 4], fps: 30, duration: 1, layers: [image(broken)] }), { log: silentLogger }), /could not load the image/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('how large a picture is shown is known from the beginning of its file', async () => {
+  const canvas = createCanvas(40, 24), ctx = canvas.getContext('2d'), dir = mkdtempSync(join(tmpdir(), 'tenvideo-pictures-'));
+  ctx.fillStyle = '#f80';
+  ctx.fillRect(0, 0, 40, 20);
+  const jpeg = canvas.toBuffer('image/jpeg'), after = (...parts: Buffer[]) => Buffer.concat([jpeg.subarray(0, 2), ...parts, jpeg.subarray(2)]);
+  // (as a phone writes that its photo is to be turned, in either order of bytes)
+  const exif = (turn: number, little: boolean) => {
+    const at = Buffer.alloc(36), short = (value: number, place: number) => little ? at.writeUInt16LE(value, place) : at.writeUInt16BE(value, place);
+    at.writeUInt16BE(0xffe1, 0); at.writeUInt16BE(34, 2); at.write(`Exif\0\0${little ? 'II' : 'MM'}`, 4, 'latin1');
+    short(42, 12); short(8, little ? 14 : 16); short(1, 18); short(0x112, 20); short(3, 22); short(1, little ? 24 : 26); short(turn, 28);
+    return at;
+  };
+  const other = Buffer.alloc(60_002); other.writeUInt16BE(0xffe2, 0); other.writeUInt16BE(60_000, 2);
+  try {
+    const same = async (bytes: Buffer, what: string) => { const { width, height } = await loadImage(bytes); assert.deepEqual(await statedSize(bytes), { width, height }, what); return width; };
+    for (const turn of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) for (const little of [false, true]) assert.equal(await same(after(other, exif(turn, little), exif(1, little)), `turned ${turn}`), turn > 4 && turn < 9 ? 24 : 40);
+    for (const kind of ['image/jpeg', 'image/png', 'image/webp'] as const) assert.equal(await same(canvas.toBuffer(kind as 'image/png'), kind), 40);
+    ctx.fillRect(0, 0, 40, 24);
+    assert.equal(await same(canvas.toBuffer('image/webp'), 'an opaque WebP'), 40);
+    const path = join(dir, 'one.jpg'), plain = join(dir, 'plain.png'), png = canvas.toBuffer('image/png');
+    writeFileSync(path, after(exif(6, true)));
+    writeFileSync(plain, png);
+    for (const source of [path, pathToFileURL(path)]) assert.deepEqual(await statedSize(source), { width: 24, height: 40 });
+    if (!noFfmpeg) {
+      for (const [name, lossless] of [['lossless.webp', '1'], ['lossy.webp', '0']] as const) {
+        execFileSync('ffmpeg', ['-v', 'error', '-i', plain, '-lossless', lossless, join(dir, name)]);
+        const { width, height } = await loadImage(join(dir, name));
+        assert.deepEqual(await statedSize(join(dir, name)), { width, height }, name);
+      }
+    }
+    // what its beginning does not tell for certain is for the canvas to find out, and what is no picture for it to say
+    const meant = Buffer.concat([png.subarray(0, 33), Buffer.from([0, 0, 0, 0, ...Buffer.from('eXIf'), 0, 0, 0, 0]), png.subarray(33)]);
+    for (const source of [meant, jpeg.subarray(0, 40), Buffer.from('no picture, though it is longer than a header'), new Uint8Array(), '<svg/>', 'https://x.test/a.png', join(dir, 'gone.png'), dir]) assert.equal(await statedSize(source), undefined);
+    // (none of it is decoded for that: this one ends where its picture would begin)
+    const cut = image(jpeg.subarray(0, jpeg.indexOf(Buffer.from([0xff, 0xda])))), renderer = await createRenderer(composition({ size: [40, 24], duration: 1, layers: [cut] }), { log: silentLogger });
+    assert.deepEqual(cut.size, { width: 40, height: 24 });
+    await renderer.close();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('a layer\'s sound is moved, cut and sped with it', () => {
