@@ -64,6 +64,9 @@ test('custom async scripts are built once each, and a mask takes two videos', as
   near(await at({ video, mask: shape, invert: true }, 1), [255, 0, 0, 255]);
   // (and nothing is hidden until there is one)
   for (const values of [{ video }, { video, mask: null }]) near(await at(values, 1), [255, 0, 0, 255]);
+  // (trimmed or sped, it is the same moment of both: this mask opens after two seconds of its own)
+  const opens = { id: 'opens', script: 'solid', start: 0, duration: 4, values: { color: 'white', opacity: { keyframes: [{ at: 0, value: 0 }, { at: 2, value: 0 }, { at: 2.01, value: 1 }] } } };
+  for (const [trim, speed, seen] of [[0, 1, 0], [1.5, 1, 255], [0, 3, 255], [0, 1.5, 0]]) near(await at({ video: { ...video, duration: 4 }, mask: opens, trim, speed }, 8), [255, 0, 0, seen].map(value => seen && value));
 });
 
 test('text is drawn in the font the host resolves, with its weight and style, and by its name without a host', async () => {
