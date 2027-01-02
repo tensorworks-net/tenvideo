@@ -4,10 +4,10 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { audio, composition, createRenderer, layer, silentLogger, solid, type Source } from '@tensorworks-net/tenvideo';
+import { audio, composition, createRenderer, keyframes, layer, silentLogger, solid, type Source } from '@tensorworks-net/tenvideo';
 import { drums, song } from '@tensorworks-net/tenvideo-synth';
 import {
-  analyser, bandEdges, bandLevels, beats, findBeats, findOnsets, level, loadAudio, meter, onsets, pulse, realFft, smoothPath, spectrum, syncOffset, waveform, waveformAt, windowFunction
+  analyser, audioSamples, bandEdges, bandLevels, beats, findBeats, findOnsets, level, loadAudio, meter, onsets, pulse, realFft, smoothPath, spectrum, syncOffset, waveform, waveformAt, windowFunction
 } from '../src/index.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'tenvideo-visualizer-'));
@@ -178,6 +178,31 @@ test('a composition\'s sound is mixed as the render will mix it', { skip: noFfmp
   assert.ok(Math.abs(sound.duration - 2) < 0.01);
   const shape = waveformAt(sound, 0, 2, 8, { normalize: false });
   assert.ok(shape[0] < 0.01 && shape[3] > 0.1 && shape[4] > 0.1 && shape[7] < 0.01, `silent, then the tone, then silent: ${shape.map(v => v.toFixed(3))}`);
+});
+
+test('a sound is mixed again when only its level changes another way', { skip: noFfmpeg }, async () => {
+  const file = tone(440, 1);
+  for (const [from, to] of [[1, 0], [0, 1]]) {
+    const film = composition({ size: [10, 10], duration: 1.5, layers: [layer(audio(file), { start: 0.5, volume: keyframes([{ at: 0, value: from }, { at: 1, value: to }]) })] });
+    const [first, last] = waveformAt(await loadAudio(film, { cacheDir: dir }), 0.5, 1.5, 4).filter((_, i) => i % 3 === 0);
+    assert.ok(from ? first > last * 1.5 : last > first * 1.5, `from ${from} to ${to}: ${first.toFixed(3)}, then ${last.toFixed(3)}`);
+  }
+});
+
+test('what follows a sound that goes round stays with it, lap after lap', () => {
+  // (a hit at the start of every lap, which is no whole number of frames or blocks long)
+  const samples = Float32Array.from({ length: 24_113 }, (_, n) => (n < 4800 ? 0.8 * Math.sin(n / 4) : 0)), sound = audioSamples(samples, 48000, { loop: true });
+  for (const options of [{}, { band: 'mid' }] as const) {
+    const at = level(sound, { ...options, attack: 0, release: 0 });
+    for (const lap of [0, 1, 50, 400]) {
+      const [hit, still] = [0.05, 0.3].map(time => at(lap * sound.duration + time, info));
+      assert.ok(hit > 0.8 && still < 0.1, `lap ${lap}: ${hit.toFixed(2)} at the hit, ${still.toFixed(2)} after it`);
+    }
+  }
+  for (const lap of [0, 1, 50, 400]) {
+    const [hit, still] = [0.05, 0.3].map(time => waveformAt(sound, lap * sound.duration + time - 0.01, lap * sound.duration + time + 0.01, 1)[0]);
+    assert.ok(hit > 0.9 && still === 0, `the shape of lap ${lap}: ${hit.toFixed(2)}, ${still.toFixed(2)}`);
+  }
 });
 
 test('waveforms: the whole file filling as it plays, a scrolling strip, a scope', { skip: noFfmpeg }, async () => {

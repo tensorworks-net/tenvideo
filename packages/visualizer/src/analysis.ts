@@ -340,11 +340,12 @@ export function levelTrack(data: AudioData, rate: number, { band, measure = 'rms
     }
     let loudest = 0;
     for (const value of values) loudest = Math.max(loudest, value);
-    const frames = values.length, loop = data.loop;
+    const frames = values.length, lap = data.duration * rate;
     track = {
       analyser: source, values, loudest,
       raw: index => {
-        if (loop) return values[((index % frames) + frames) % frames];
+        // (a lap is seldom a whole number of them: counted so, each would fall a little further behind the sound)
+        if (data.loop) index = Math.round(((index % lap) + lap) % lap);
         return index >= 0 && index < frames ? values[index] : 0;
       }
     };
@@ -386,6 +387,7 @@ export interface Envelope {
   readonly power: Float32Array;    // mean square
   readonly loudest: number;        // the highest sample in it
   readonly sampleRate: number;
+  readonly duration: number;       // seconds
   readonly loop: boolean;
 }
 
@@ -408,7 +410,7 @@ export function envelope(data: AudioData, channel?: number, block = 256): Envelo
     power[b] = sum / Math.max(1, end - b * block);
     loudest = Math.max(loudest, most);
   }
-  made = { block, peak, power, loudest, sampleRate: data.sampleRate, loop: data.loop };
+  made = { block, peak, power, loudest, sampleRate: data.sampleRate, duration: data.duration, loop: data.loop };
   forData.set(key, made);
   return made;
 }
@@ -416,6 +418,9 @@ export function envelope(data: AudioData, channel?: number, block = 256): Envelo
 // The sound's level from `from` to `to` seconds: its highest sample, or its RMS times √2 (0 to 1 at full scale)
 export function envelopeLevel(shape: Envelope, from: number, to: number, measure: 'peak' | 'rms' = 'peak'): number {
   const count = shape.peak.length, perBlock = shape.sampleRate / shape.block;
+  // (within one lap, which is seldom a whole number of blocks)
+  const laps = shape.loop && shape.duration > 0 ? Math.floor(from / shape.duration) * shape.duration : 0;
+  from -= laps; to -= laps;
   let first = Math.floor(from * perBlock), last = Math.max(first + 1, Math.ceil(to * perBlock));
   if (!shape.loop) { first = Math.max(0, first); last = Math.min(count, last); }
   let most = 0, sum = 0, n = 0;

@@ -136,11 +136,12 @@ function decodeSource(source: Source, options: DecodeOptions, who: string): Audi
     throw new TenvideoError(`${who}: ${nameOf(source)} has no length, so there is no knowing how much of its sound to look at. Give it a duration.`);
   const { channels = 'mono', sampleRate = 48000, cacheDir } = options;
   const files = clips.map(clip => { const stat = statSync(clip.file); return [resolvePath(clip.file), stat.size, stat.mtimeMs]; });
-  const key = createHash('sha1').update(JSON.stringify({ FORMAT, clips, files, duration, channels, sampleRate })).digest('hex').slice(0, 16);
-  const known = loaded.get(key);
-  if (known) return known;
   const mix = audioMix(clips, duration, 0);
   if (!mix) throw new TenvideoError(`${who}: ${nameOf(source)} is silent`);
+  // (by the mix, which has in it what a function of the clips gives: a level that changes)
+  const key = createHash('sha1').update(JSON.stringify({ FORMAT, mix, files, duration, channels, sampleRate })).digest('hex').slice(0, 16);
+  const known = loaded.get(key);
+  if (known) return known;
   const out = join(cacheDir ?? defaultCacheDir(), 'visualizer', `${slug(nameOf(source))}-${key}.f32`);
   const data = decodeTo(out, [...mix.inputs.flat(), '-filter_complex', mix.filter, '-map', `[${mix.label}]`], channels === 'all' ? 2 : 1, sampleRate, nameOf(source), false, nameOf(source));
   loaded.set(key, data);
